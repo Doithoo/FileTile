@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Shared action availability and labels for AppKit and SwiftUI context menus.
 enum ArchiveMenuAction: String, CaseIterable, Identifiable {
