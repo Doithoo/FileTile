@@ -57,6 +57,11 @@ private struct WorkspaceCommands: Commands {
                             .font: NSFont.systemFont(ofSize: 11),
                         ]
                     )
+                    credits.append(NSAttributedString(string: "\n"))
+                    credits.append(NSAttributedString(string: L10n.tr("Based on Filetor by David Praznik"), attributes: [
+                        .link: URL(string: "https://github.com/davidpraznik/Filetor")!,
+                        .font: NSFont.systemFont(ofSize: 11)
+                    ]))
                     let center = NSMutableParagraphStyle()
                     center.alignment = .center
                     credits.addAttribute(.paragraphStyle, value: center, range: NSRange(location: 0, length: credits.length))

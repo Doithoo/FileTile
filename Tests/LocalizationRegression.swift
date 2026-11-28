@@ -124,10 +124,10 @@ extension Regression {
         app.sidebarVisibility = .all
         try await Task.sleep(for: .milliseconds(300))
         snapshotLocalization(window, name: "workspace-zh-Hans")
-        let help = NSApp.mainMenu?.items.compactMap(\.submenu).first { $0.item(withTitle: "Filetor Pro 帮助") != nil }
+        let help = NSApp.mainMenu?.items.compactMap(\.submenu).first { $0.item(withTitle: "FileTile 帮助") != nil }
         try check(help?.item(withTitle: "报告问题…") != nil && help?.item(withTitle: "键盘快捷键") != nil,
                   "real native Help menu contains translated help and feedback actions")
-        if let index = help?.items.firstIndex(where: { $0.title == "Filetor Pro 帮助" }) { help?.performActionForItem(at: index) }
+        if let index = help?.items.firstIndex(where: { $0.title == "FileTile 帮助" }) { help?.performActionForItem(at: index) }
         try await until("Chinese Help menu opens") { HelpCenter.shared.window?.isVisible == true }
         if let helpWindow = HelpCenter.shared.window { snapshotLocalization(helpWindow, name: "help-zh-Hans") }
         HelpCenter.shared.window?.close()

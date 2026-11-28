@@ -10,7 +10,7 @@ enum SupportLink: CaseIterable {
         case .issue: L10n.tr("Report an Issue…")
         case .suggestion: L10n.tr("Suggest a Feature…")
         case .releases: L10n.tr("Release Notes")
-        case .project: L10n.tr("Filetor Pro on GitHub")
+        case .project: L10n.tr("FileTile on GitHub")
         }
     }
 
@@ -58,7 +58,7 @@ enum SupportLink: CaseIterable {
 struct HelpCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .help) {
-            Button(L10n.tr("Filetor Pro Help")) { HelpCenter.shared.show(.guide) }
+            Button(L10n.tr("FileTile Help")) { HelpCenter.shared.show(.guide) }
                 .keyboardShortcut("?", modifiers: .command)
             Button(L10n.tr("Keyboard Shortcuts")) { HelpCenter.shared.show(.shortcuts) }
             Divider()
@@ -97,9 +97,9 @@ enum HelpContent {
         HelpTopic(title: L10n.tr("Preview files"), symbol: "eye",
                   text: L10n.tr("Select a file or folder and press Space. Press Space or Escape again to close the preview. Built-in enhanced previews support folders, ZIP archives, common text and source files, Markdown, JSON and property lists. Images, PDFs and media use system Quick Look. Preview support for these built-in formats does not require Looq. Large inputs have preview limits.")),
         HelpTopic(title: L10n.tr("Trash and folder access"), symbol: "trash",
-                  text: L10n.tr("Trash in the sidebar opens in the active pane. Use Move Out… to choose a recovery folder. Empty Trash… permanently deletes the contents of the displayed disk’s Trash after confirmation. If access is denied, add the installed Filetor Pro app in System Settings → Privacy & Security → Full Disk Access, enable it, then fully quit and reopen the app.")),
+                  text: L10n.tr("Trash in the sidebar opens in the active pane. Use Move Out… to choose a recovery folder. Empty Trash… permanently deletes the contents of the displayed disk’s Trash after confirmation. If access is denied, add the installed FileTile app in System Settings → Privacy & Security → Full Disk Access, enable it, then fully quit and reopen the app.")),
         HelpTopic(title: L10n.tr("Updates and feedback"), symbol: "bubble.left.and.bubble.right",
-                  text: L10n.tr("Choose Filetor Pro → Check for Updates… to install a published update. Settings includes Automatically check for and install updates. Help → Release Notes shows what changed. Report an Issue… and Suggest a Feature… open a GitHub draft containing the app and macOS versions. A GitHub account and internet connection are needed to submit it; opening the draft does not submit feedback. File contents, paths and logs are not attached automatically."))
+                  text: L10n.tr("Choose FileTile → Check for Updates… to install a published update. Settings includes Automatically check for and install updates. Help → Release Notes shows what changed. Report an Issue… and Suggest a Feature… open a GitHub draft containing the app and macOS versions. A GitHub account and internet connection are needed to submit it; opening the draft does not submit feedback. File contents, paths and logs are not attached automatically."))
     ]
 }
 
@@ -135,7 +135,7 @@ final class HelpCenter {
         if window == nil {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 700, height: 600),
                                   styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-            window.title = L10n.tr("Filetor Pro Help")
+            window.title = L10n.tr("FileTile Help")
             window.identifier = NSUserInterfaceItemIdentifier("filetor-help")
             window.isReleasedWhenClosed = false
             window.tabbingMode = .disallowed
@@ -160,7 +160,7 @@ struct HelpView: View {
                     Image(nsImage: NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath))
                         .resizable().frame(width: 44, height: 44)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(L10n.tr("Filetor Pro Help")).font(.title2.bold())
+                        Text(L10n.tr("FileTile Help")).font(.title2.bold())
                         Text(L10n.tr("Guides and shortcuts for everyday file management.")).foregroundStyle(.secondary)
                     }
                     Spacer()
@@ -217,7 +217,7 @@ struct HelpView: View {
             }.id(state.page)
             Divider()
             HStack {
-                Text(L10n.tr("Filetor Pro \(ProductInfo.version)")).font(.caption).foregroundStyle(.secondary)
+                Text(L10n.tr("FileTile \(ProductInfo.version)")).font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button(L10n.tr("Report an Issue…")) { SupportLink.issue.openInBrowser() }
                 Button(L10n.tr("Copy App Information")) {

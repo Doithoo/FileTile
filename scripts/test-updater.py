@@ -69,12 +69,12 @@ def run_tests(root, dependency):
             log = case / "probe.log"
             feed = case / "appcast.xml"
             renamed = mode == "renamed"
-            app = case / "installed" / ("Filetor.app" if renamed else "Filetor Update Probe.app")
-            candidate = case / "candidate" / ("Filetor Pro.app" if renamed else "Filetor Update Probe.app")
+            app = case / "installed" / ("Filetor Pro.app" if renamed else "Filetor Update Probe.app")
+            candidate = case / "candidate" / ("FileTile.app" if renamed else "Filetor Update Probe.app")
             for bundle, build in [(app, "1"), (candidate, "2")]:
-                executable_name = ("FiletorPersonal" if build == "1" else "FiletorPro") if renamed else "UpdateProbe"
-                product_name = ("Filetor Personal" if build == "1" else "Filetor Pro") if renamed else "Filetor Update Probe"
-                version = ("0.2.0-personal.2" if build == "1" else "0.3.0") if renamed else build
+                executable_name = ("FiletorPro" if build == "1" else "FileTile") if renamed else "UpdateProbe"
+                product_name = ("Filetor Pro" if build == "1" else "FileTile") if renamed else "Filetor Update Probe"
+                version = ("0.15.8" if build == "1" else "0.17.0") if renamed else build
                 macos = bundle / "Contents/MacOS"
                 macos.mkdir(parents=True)
                 shutil.copy2(executable, macos / executable_name)
@@ -98,7 +98,7 @@ def run_tests(root, dependency):
             archive = case / "update.zip"
             subprocess.run(["ditto", "-c", "-k", "--keepParent", "--norsrc", "--noextattr", str(candidate), str(archive)], check=True)
             signature = subprocess.check_output([sign, "--account", account, "-p", str(archive)], text=True).strip()
-            release.make_feed(archive, signature, "Native updater integration fixture", feed, version="0.3.0" if renamed else "2", build=1 if mode == "no_update" else 2,
+            release.make_feed(archive, signature, "Native updater integration fixture", feed, version="0.17.0" if renamed else "2", build=1 if mode == "no_update" else 2,
                               download_url=base_url + f"/{mode}/update.zip")
             subprocess.run([sign, "--account", account, str(feed)], check=True, capture_output=True)
             if mode == "tampered_archive":
@@ -107,7 +107,7 @@ def run_tests(root, dependency):
                 feed.write_text(feed.read_text().replace("Native updater integration fixture", "Modified untrusted release notes"))
             elif mode == "unreachable":
                 feed.unlink()
-            process = subprocess.Popen([str(app / "Contents/MacOS" / ("FiletorPersonal" if renamed else "UpdateProbe"))], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            process = subprocess.Popen([str(app / "Contents/MacOS" / ("FiletorPro" if renamed else "UpdateProbe"))], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             deadline = time.monotonic() + 75
             reopened = False
             try:
@@ -138,11 +138,11 @@ def run_tests(root, dependency):
                     assert info["CFBundleVersion"] == "2"
                     assert info["CFBundleIdentifier"] == bundle_id
                     if renamed:
-                        assert info["CFBundleDisplayName"] == "Filetor Pro"
-                        assert info["CFBundleShortVersionString"] == "0.3.0"
-                        assert info["CFBundleExecutable"] == "FiletorPro"
-                        assert "LAUNCHED: FiletorPro" in text, text
-                        assert not (installed[0] / "Contents/MacOS/FiletorPersonal").exists()
+                        assert info["CFBundleDisplayName"] == "FileTile"
+                        assert info["CFBundleShortVersionString"] == "0.17.0"
+                        assert info["CFBundleExecutable"] == "FileTile"
+                        assert "LAUNCHED: FileTile" in text, text
+                        assert not (installed[0] / "Contents/MacOS/FiletorPro").exists()
                 elif mode == "no_update":
                     assert "NO_UPDATE" in text, text
                 else:

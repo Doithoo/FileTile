@@ -13,7 +13,7 @@ final class UpdateChecker: NSObject, SPUUpdaterDelegate {
     }
 
     static let shared = UpdateChecker()
-    static let repo = "Doithoo/Filetor-Pro"
+    static let repo = "Doithoo/FileTile"
     static let feedURL = "https://github.com/\(repo)/releases/latest/download/appcast.xml"
     private(set) var state: State = .idle
     private(set) var canCheck = false
@@ -121,7 +121,7 @@ final class UpdateChecker: NSObject, SPUUpdaterDelegate {
 
     var message: String {
         switch state {
-        case .idle: return L10n.tr("Updates from the Filetor Pro release channel.")
+        case .idle: return L10n.tr("Updates from the FileTile release channel.")
         case .checking: return L10n.tr("Checking for updates…")
         case .upToDate: return L10n.tr("\(ProductInfo.name) is up to date.")
         case .available(let version): return L10n.tr("Version \(version) is available.")

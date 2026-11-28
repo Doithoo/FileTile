@@ -1,24 +1,26 @@
-<img src="docs/images/filetor-pro.png" width="72" height="72" alt="">
+<img src="docs/images/filetile.png" width="72" height="72" alt="">
 
-# Filetor Pro
+# FileTile
 
 **English** · [简体中文](README.zh-CN.md)
 
-Filetor Pro is a native macOS file manager for working in several folders at once. Keep source files in one pane and a destination in another, expand a folder without losing your place, and press Space to see what’s inside a file or ZIP archive. The interface is built with SwiftUI and AppKit.
+FileTile is a native macOS file manager for working in several folders at once. Keep source files in one pane and a destination in another, expand a folder without losing your place, and press Space to see what’s inside a file or ZIP archive. The interface is built with SwiftUI and AppKit.
 
-**[Download for Apple Silicon](https://github.com/Doithoo/Filetor-Pro/releases/latest)** · [Release notes](https://github.com/Doithoo/Filetor-Pro/releases) · [Report an issue](https://github.com/Doithoo/Filetor-Pro/issues)
+**[Download for Apple Silicon](https://github.com/Doithoo/FileTile/releases/latest)** · [Release notes](https://github.com/Doithoo/FileTile/releases) · [Report an issue](https://github.com/Doithoo/FileTile/issues)
 
-![Filetor Pro with two panes: the Field Guide tab shows an expanded Manuscript folder beside a separate Delivery folder.](docs/images/workspace-en.png)
+![FileTile with two panes: the Field Guide tab shows an expanded Manuscript folder beside a separate Delivery folder.](docs/images/workspace-en.png)
 
 ## Install on macOS
 
 The published app requires **macOS 26 or later** and a **Mac with Apple silicon**. There is no Intel download. The interface and built-in help are available in English and Simplified Chinese.
 
-1. Open the [latest release](https://github.com/Doithoo/Filetor-Pro/releases/latest). Under **Assets**, download `Filetor-Pro-<version>-arm64.zip`. The *Source code* archives do not contain the app.
-2. Unzip the download, move **Filetor Pro.app** to **Applications**, then open it from there.
+1. Open the [latest release](https://github.com/Doithoo/FileTile/releases/latest). Under **Assets**, download `FileTile-<version>-arm64.zip`. The *Source code* archives do not contain the app.
+2. Unzip the download, move **FileTile.app** to **Applications**, then open it from there.
 3. If macOS blocks the first launch, see [First launch and folder access](#first-launch-and-folder-access). To change the interface language, open **Settings → General → Interface language**, choose a language, then quit and reopen the app.
 
-For subsequent releases, choose **Filetor Pro → Check for Updates…**, or enable **Settings → Updates → Automatically check for and install updates**. Sparkle verifies the signed update feed and download. Automatic updates install when you quit; you don’t have to replace the app by hand.
+Already using **Filetor Pro**? Use **Check for Updates…** in your existing app to move to FileTile with your settings intact.
+
+For subsequent releases, choose **FileTile → Check for Updates…**, or enable **Settings → Updates → Automatically check for and install updates**. Sparkle verifies the signed update feed and download. Automatic updates install when you quit; you don’t have to replace the app by hand.
 
 ## Try a two-pane workflow
 
@@ -41,13 +43,13 @@ A window supports up to 16 panes. Tabs, folder locations and split proportions r
 | Preview | Built-in previews cover folders, ZIP listings, common text and source files, Markdown, JSON and property lists. Images, PDFs and other supported media use macOS Quick Look. A ZIP preview lists entries without extracting them. |
 | Compress and extract | Create ZIPs. Extract ZIP, TAR, gzip/bzip2/xz-compressed TARs, and individual gzip or bzip2 files. For 7z, RAR, encrypted or split archives, use **Open With** to choose a compatible installed app, or **Other…** to select one manually. |
 
-For more tools, including duplicate detection, saved searches and image conversion, open **Help → Filetor Pro Help**. The guide and keyboard shortcut reference work offline.
+For more tools, including duplicate detection, saved searches and image conversion, open **Help → FileTile Help**. The guide and keyboard shortcut reference work offline.
 
 ## First launch and folder access
 
 **macOS blocked the app.** Published builds use the maintainer’s persistent signing certificate; they are not Developer ID signed or notarized by Apple. If you downloaded the release from this repository and trust it, try opening it once, then look for **Open Anyway** in **System Settings → Privacy & Security**. There is no need to disable Gatekeeper.
 
-**Trash or a protected folder won’t open.** In **Filetor Pro → Settings → Folder Access**, use **Reveal Current App** to identify the installed copy. If the location requires Full Disk Access, add that copy in **System Settings → Privacy & Security → Full Disk Access**, then quit and reopen Filetor Pro. macOS controls these permissions.
+**Trash or a protected folder won’t open.** In **FileTile → Settings → Folder Access**, use **Reveal Current App** to identify the installed copy. If the location requires Full Disk Access, add that copy in **System Settings → Privacy & Security → Full Disk Access**, then quit and reopen FileTile. macOS controls these permissions.
 
 File operations run locally. Update checks contact GitHub; the updater does not upload file contents or send a system profile. **Help → Report an Issue…** opens an editable GitHub draft with app and macOS versions. Nothing is submitted until you send it.
 
@@ -56,10 +58,10 @@ File operations run locally. Update checks contact GitHub; the updater does not 
 On a Mac with Python 3, a Swift toolchain and a compatible macOS SDK, run:
 
 ```sh
-git clone https://github.com/Doithoo/Filetor-Pro.git
-cd Filetor-Pro
+git clone https://github.com/Doithoo/FileTile.git
+cd FileTile
 FILETOR_ADHOC_BUILD=1 python3 scripts/build.py
-open ".build/pro/Filetor Pro.app"
+open ".build/pro/FileTile.app"
 ```
 
 The build script downloads and verifies a pinned Sparkle dependency on its first run. The command above signs a development copy locally; it does not require the maintainer’s certificate. The development app uses the same preferences domain as the installed release. To run the regression suite with temporary fixtures instead, use `python3 scripts/build.py --test`.
@@ -68,6 +70,6 @@ See the [development guide (Chinese)](docs/DEVELOPMENT.md) for SDK selection and
 
 ## Contributing and license
 
-[Open an issue](https://github.com/Doithoo/Filetor-Pro/issues) for a reproducible bug or a feature proposal. For a bug, include the app and macOS versions, steps to reproduce, and what you expected. For a code change, target **Doithoo/Filetor-Pro** and describe how you tested it.
+[Open an issue](https://github.com/Doithoo/FileTile/issues) for a reproducible bug or a feature proposal. For a bug, include the app and macOS versions, steps to reproduce, and what you expected. For a code change, target **Doithoo/FileTile** and describe how you tested it.
 
-Filetor Pro is independently maintained by **Doithoo**, based on [Filetor](https://github.com/davidpraznik/Filetor) by **David Praznik**, who also created the original app icon. Filetor Pro is distributed under the [MIT License](LICENSE). Sparkle and optional libwebp retain their own licenses.
+FileTile is independently maintained by **Doithoo**, based on [Filetor](https://github.com/davidpraznik/Filetor) by **David Praznik**, creator of the upstream project and its original icon. FileTile uses its own icon. FileTile is distributed under the [MIT License](LICENSE). Sparkle and optional libwebp retain their own licenses.

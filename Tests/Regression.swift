@@ -235,7 +235,7 @@ struct Regression {
         app.activeIndex = 0
         let window = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 940, height: 420), styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        window.title = "Filetor Pro — Folder Expansion Test"
+        window.title = "FileTile — Folder Expansion Test"
         let host = NSHostingView(rootView: PaneContainer(app: app, index: 0))
         window.contentView = host
         window.makeKeyAndOrderFront(nil)
@@ -388,7 +388,7 @@ struct Regression {
         try check(AppModel.hasActiveFileOperations, "background compression blocks restart before its task begins")
         try await until("background archive finishes") { !AppModel.hasActiveFileOperations }
         try check(app1.backgroundWrites == 0, "background write tracking clears after compression")
-        try check(UpdateChecker.shared.feedURLString(for: SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil).updater) == "https://github.com/Doithoo/Filetor-Pro/releases/latest/download/appcast.xml" && UpdateChecker.repo == "Doithoo/Filetor-Pro", "updater uses the canonical Filetor Pro repository feed")
+        try check(UpdateChecker.shared.feedURLString(for: SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil).updater) == "https://github.com/Doithoo/FileTile/releases/latest/download/appcast.xml" && UpdateChecker.repo == "Doithoo/FileTile", "updater uses the canonical FileTile repository feed")
 
         let host = NSHostingView(rootView: SettingsSheet(app: app1).background(Color(nsColor: .windowBackgroundColor)))
         let size = host.fittingSize

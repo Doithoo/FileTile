@@ -130,7 +130,7 @@ extension Regression {
         app.active.viewMode = 0
         let window = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 1100, height: 700), styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        window.title = "Filetor Pro — Multi-pane Regression"
+        window.title = "FileTile — Multi-pane Regression"
         let host = NSHostingView(rootView: DualPaneView(app: app)
             .background(Color(nsColor: .windowBackgroundColor))
             .floatingPanel(isPresented: Binding(get: { app.pendingPaneChoice != nil }, set: { if !$0 { app.pendingPaneChoice = nil } })) {

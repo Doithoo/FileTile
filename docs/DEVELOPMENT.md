@@ -1,6 +1,6 @@
-# Filetor Pro 开发与验证
+# FileTile 开发与验证
 
-这是由 Doithoo 持续维护的 Filetor Pro，基于 David Praznik 的 Filetor。保留上游原生 SwiftUI / AppKit 实现。更新使用原生 Sparkle 组件，更新说明采用纯文本，没有加入 WebView 或常驻后台服务。代码及产品版本发布在自己的 `Doithoo/Filetor-Pro` 仓库，没有向上游提交 PR。
+这是由 Doithoo 持续维护的 FileTile，基于 David Praznik 的 Filetor。保留上游原生 SwiftUI / AppKit 实现。更新使用原生 Sparkle 组件，更新说明采用纯文本，没有加入 WebView 或常驻后台服务。代码及产品版本发布在自己的 `Doithoo/FileTile` 仓库，没有向上游提交 PR。
 
 ## 使用重点
 
@@ -23,31 +23,31 @@
 python3 scripts/build.py --test
 python3 scripts/test-updater.py
 python3 scripts/build.py
-open ".build/pro/Filetor Pro.app"
+open ".build/pro/FileTile.app"
 ```
 
-构建结果在 `.build/pro/Filetor Pro.app`。测试使用临时文件夹，包含文件操作、展开模型、递归文件监听、窗口隔离及原生 AppKit 按钮/键盘交互；界面截图在 `.build/pro/folder-expansion.png`。测试不会修改原版 Filetor 的设置或操作实际用户文档。
+构建结果在 `.build/pro/FileTile.app`。测试使用临时文件夹，包含文件操作、展开模型、递归文件监听、窗口隔离及原生 AppKit 按钮/键盘交互；界面截图在 `.build/pro/folder-expansion.png`。测试不会修改原版 Filetor 的设置或操作实际用户文档。
 
-该脚本针对本机 Command Line Tools 和 macOS 26+，默认使用已安装的 26.5 SDK，以避开本机 27.x CLT 缺少 SwiftUI 编译插件的问题；可通过 `SDKROOT` 指定 SDK。需要支持默认 MainActor 隔离的 Swift 编译器。已有 Homebrew 静态 libwebp 时会链接它；否则使用系统可用的图像格式。应用图标来自仓库内的 `Resources/FiletorPro.icns`，保留原作者署名；构建不依赖已安装的应用。
+该脚本针对本机 Command Line Tools 和 macOS 26+，默认使用已安装的 26.5 SDK，以避开本机 27.x CLT 缺少 SwiftUI 编译插件的问题；可通过 `SDKROOT` 指定 SDK。需要支持默认 MainActor 隔离的 Swift 编译器。已有 Homebrew 静态 libwebp 时会链接它；否则使用系统可用的图像格式。应用图标来自仓库内的 `Filetor/FileTile.icns`，由 FileTile 的 WebP 原稿导出；构建不依赖已安装的应用。
 
-Filetor Pro 使用固定 Bundle ID `com.doithoo.Filetor.personal`，设置和原版隔离。更新源固定为自己的 `Doithoo/Filetor-Pro` Release，不检查上游发布。首次构建会下载 SHA-256 固定的 Sparkle 2.10.1，后续使用已校验的本地缓存。0.6.2 起应用采用固定本机证书签名，更新包及更新清单另有 Ed25519 签名。本机构建不代表完成了其他 macOS 版本、Intel 或网络卷兼容性验证。
+FileTile 使用固定 Bundle ID `com.doithoo.Filetor.personal`，设置和原版隔离。更新源固定为自己的 `Doithoo/FileTile` Release，不检查上游发布。首次构建会下载 SHA-256 固定的 Sparkle 2.10.1，后续使用已校验的本地缓存。0.6.2 起应用采用固定本机证书签名，更新包及更新清单另有 Ed25519 签名。本机构建不代表完成了其他 macOS 版本、Intel 或网络卷兼容性验证。
 
 ## Xcode 开发环境
 
 本机已安装并初始化 Xcode 27.2（27B52），系统开发工具目录为
-`/Applications/Xcode.app/Contents/Developer`。可直接打开 `Filetor.xcodeproj`，
-选择 `Filetor` scheme 和 My Mac。Swift Package Manager 锁定 Sparkle 2.10.1
+`/Applications/Xcode.app/Contents/Developer`。可直接打开 `FileTile.xcodeproj`，
+选择 `FileTile` scheme 和 My Mac。Swift Package Manager 锁定 Sparkle 2.10.1
 及 libwebp 1.6.0；Sparkle 的 JSON 工程精确版本字段使用 `version`。
 
 无开发者团队的本机构建验证命令：
 
 ```sh
-xcodebuild -project Filetor.xcodeproj -scheme Filetor -configuration Debug \
+xcodebuild -project FileTile.xcodeproj -scheme FileTile -configuration Debug \
   -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/xcode-validation \
   -disableAutomaticPackageResolution CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual build
 ```
 
-首次检出可先执行 `xcodebuild -resolvePackageDependencies -project Filetor.xcodeproj`。
+首次检出可先执行 `xcodebuild -resolvePackageDependencies -project FileTile.xcodeproj`。
 Xcode 的 Debug 构建与已安装应用使用相同 Bundle ID；运行时会读取现有偏好，
 日常自动验证继续使用独立设置和临时文件的 `scripts/build.py --test`。
 发布脚本暂保留 26.5 SDK 基线；安装 Xcode 本身不代表升级应用版本或替换现有安装。
@@ -64,7 +64,7 @@ Xcode 的 Debug 构建与已安装应用使用相同 Bundle ID；运行时会读
 | 路径 | 用途 |
 | --- | --- |
 | `Filetor/` | Swift 源码、应用配置和可编辑图标资源 |
-| `Filetor.xcodeproj/` | Xcode 项目、共享工作区与依赖锁文件 |
+| `FileTile.xcodeproj/` | Xcode 项目、共享工作区与依赖锁文件 |
 | `Resources/` | 命令行构建所需的打包资源及来源说明 |
 | `Tests/` | Swift 回归测试与更新测试应用 |
 | `scripts/` | 当前构建、测试、签名与发布工具 |
@@ -90,7 +90,7 @@ Xcode 的 Debug 构建与已安装应用使用相同 Bundle ID；运行时会读
 
 0.6.2 起安装包使用固定的本机证书身份，发布脚本与 Xcode 工程统一固定证书指纹，禁止发布流程退回临时签名。首次从旧签名迁移需要移除系统设置中旧的完整磁盘访问条目，再通过 Reveal Current App 定位当前安装包重新添加一次。授权由 macOS 管理，不能通过复制偏好设置继承，也不修改 TCC 数据库。固定身份的跨版本验证与实际授权保留验证分别记录，不将签名测试当作已验证权限。
 
-权限提示区分授权探测失败和具体目录仍被拒绝；从系统设置返回时刷新状态并重试失败的废纸篓。实际应用进程会在 `~/Library/Application Support/Filetor Pro/Diagnostics/folder-access.json` 保存最小诊断，不保存任何废纸篓文件名或内容。发布与证书说明见 [UPDATES.md](UPDATES.md)。
+权限提示区分授权探测失败和具体目录仍被拒绝；从系统设置返回时刷新状态并重试失败的废纸篓。实际应用进程会在 `~/Library/Application Support/FileTile/Diagnostics/folder-access.json` 保存最小诊断，不保存任何废纸篓文件名或内容。发布与证书说明见 [UPDATES.md](UPDATES.md)。
 
 ## 自动更新
 
@@ -129,7 +129,7 @@ Xcode 的 Debug 构建与已安装应用使用相同 Bundle ID；运行时会读
 
 空格、工具栏和右键菜单共用 `SystemQuickLook` 路由，`BuiltinPreviewKind` 决定使用内置窗口还是系统预览。`BuiltinPreviewController` 管理普通文件夹、ZIP、代码/文本、Markdown、JSON 和 plist；未覆盖的文件继续使用 `QLPreviewPanel`，混合多选的系统文件使用 `QLPreviewView`。保留选择跟随、跨窗口接管、空格/Esc 关闭及关闭工作区释放预览。应用包和符号链接不作为可展开目录。信息侧栏仍仅显示缩略图和元数据。
 
-`FolderPreviewReader` 使用最多 2 个后台操作逐层读取；单目录最多 3,000 项，整个预览树最多 10,000 项，截断时明确提示，不把读取子集当作完整列表。只统计当前层项目，不递归计算文件夹大小。展开时加载子目录，关闭或切换后取消操作并丢弃过期结果。隐藏项目开关只影响本次预览；刷新重新加载当前树。空目录、读取失败、磁盘不可用均有独立反馈。当前没有自动监听目录变动，使用刷新按钮更新；内置预览仅用于 Filetor Pro，不替换 Finder 的系统扩展，ZIP、代码和 Markdown 的内置预览从 0.8.0 提供。
+`FolderPreviewReader` 使用最多 2 个后台操作逐层读取；单目录最多 3,000 项，整个预览树最多 10,000 项，截断时明确提示，不把读取子集当作完整列表。只统计当前层项目，不递归计算文件夹大小。展开时加载子目录，关闭或切换后取消操作并丢弃过期结果。隐藏项目开关只影响本次预览；刷新重新加载当前树。空目录、读取失败、磁盘不可用均有独立反馈。当前没有自动监听目录变动，使用刷新按钮更新；内置预览仅用于 FileTile，不替换 Finder 的系统扩展，ZIP、代码和 Markdown 的内置预览从 0.8.0 提供。
 
 目录及展开内容后台读取，切换路径后丢弃过期结果。只有可见标签页订阅递归文件事件；隐藏或关闭标签页时取消搜索、展开及目录大小任务。多个窗口显示同一目录时共享监听。列表和图标视图提供常用文件右键操作。
 
@@ -149,7 +149,7 @@ ZIP 预览只读取中央目录，支持普通 ZIP 和单卷 ZIP64，按层级�
 
 文本读取后台队列最多并发 2 项，打开文件时拒绝符号链接、设备和 FIFO。读取上限 1 MB，展示上限 160,000 个字符 / 10,000 行；切换或关闭取消并丢弃旧结果。UTF-8 及带 BOM 的 UTF-16/32 可用；不猜测其他编码。代码高亮是轻量词法高亮，非编译器级语法分析。JSON 校验后按原始 token 缩进，保留大整数、转义和键顺序；无效 JSON 显示原文与提示。二进制 plist 转成 XML，不提供原始二进制视图。
 
-Markdown 用原生富文本呈现常见标题、列表、引用、代码块、粗体/斜体和行内代码，Source 可查看原始内容；不执行 HTML、不加载远程/本地图片、不激活链接，复杂表格和扩展语法可能保留文本形式。使用原生文本查找栏和复制；查找输入中的空格不会关闭预览。此阶段提供 Filetor Pro 内置能力，不改变 Finder，也不宣称覆盖 Looq 的所有格式。
+Markdown 用原生富文本呈现常见标题、列表、引用、代码块、粗体/斜体和行内代码，Source 可查看原始内容；不执行 HTML、不加载远程/本地图片、不激活链接，复杂表格和扩展语法可能保留文本形式。使用原生文本查找栏和复制；查找输入中的空格不会关闭预览。此阶段提供 FileTile 内置能力，不改变 Finder，也不宣称覆盖 Looq 的所有格式。
 
 ## 当前边界
 
@@ -167,9 +167,9 @@ Markdown 用原生富文本呈现常见标题、列表、引用、代码块、�
 - 278 项回归检查，覆盖文件操作、界面、更新设置迁移、跨窗口共享、原工具栏保留和后台写操作重启保护；包含文件夹/ZIP/文本进入内置预览、图片等保留系统预览、选择跟随、多选顺序、非当前列表子项、预览不改变文件选择、跨窗口交接和关闭释放检查。新增行高迁移、隐藏扩展名重命名、中文组合搜索、路径补全与导航选择、缩略图并发/取消/缓存失效及真实图像生成检查；鼠标导航检查覆盖工具栏迁移、逐层浏览、最近访问、取消、双栏隔离，并向原生窗口发送鼠标事件验证实际按钮和下拉操作。
 - 另有 31 项真实 `WindowGroup` 导航检查，完整加载主窗口，覆盖鼠标打开、关闭后重开、侧栏显示、工具栏溢出和菜单备用入口，并确认系统工具栏保持隐藏；另覆盖右侧信息面板按钮连续开关、状态保存、显示简介入口独立、窄窗口溢出和空工具栏。地址栏检查覆盖完整路径选中、中文组合输入、Tab 补全、鼠标和键盘选择候选、无效路径、文件定位、窗格切换、外部点击取消及对应窗格搜索应用。`scripts/build.py --test` 和发布流程自动执行；单独运行可使用 `.build/pro/FiletorRegression --navigation-scene`。主窗口使用 SwiftUI 工具栏可见性控制，禁止通过反复设置 `window.toolbar = nil` 隐藏工具栏，以免原生弹出面板在打开时被销毁。
 - 历史系统预览兼容性已检查 Looq 的文件夹、压缩包和代码预览扩展。0.7.0 起普通文件夹改走内置预览，不依赖这些扩展；0.8.0 同样内置 ZIP、代码/文本、Markdown、JSON 和 plist，未覆盖的格式继续依赖系统所选扩展。
-- 更新专项测试在临时应用中实际执行下载、校验、替换和重启，验证偏好保留、旧名称/旧可执行文件升级到 Filetor Pro，以及自动后台下载后退出安装；另验证篡改更新包、篡改清单、无新版本和服务器失败分支。
+- 更新专项测试在临时应用中实际执行下载、校验、替换和重启，验证偏好保留、旧名称/旧可执行文件升级到 FileTile，以及自动后台下载后退出安装；另验证篡改更新包、篡改清单、无新版本和服务器失败分支。
 - 优化构建完成，`codesign --verify --deep --strict` 通过。
-- 体验确认后，Filetor Pro 已替换安装到 `/Applications/Filetor Pro.app`，保留 `com.doithoo.Filetor.personal` 身份和新的工作区状态；原版自定义工具栏（项目、顺序、文字标签）、侧栏、信息面板及文件列表列配置已迁入 Filetor Pro。Dock 原有位置指向 Filetor Pro；原版已移入废纸篓，`~/Applications` 中不再保留第二份安装。
+- 体验确认后，FileTile 已替换安装到 `/Applications/FileTile.app`，保留 `com.doithoo.Filetor.personal` 身份和新的工作区状态；原版自定义工具栏（项目、顺序、文字标签）、侧栏、信息面板及文件列表列配置已迁入 FileTile。Dock 原有位置指向 FileTile；原版已移入废纸篓，`~/Applications` 中不再保留第二份安装。
 - WebP 静态链接，运行时不依赖 Homebrew 动态库；Sparkle 框架随应用打包。
 - 已检查展开列表截图。完整应用的跨进程 UI 自动化未运行（当前没有辅助功能自动化权限）；功能测试使用应用自身的 AppKit 控件进行。没有进行网络盘、长时间运行或内存压力基准测试。
 

@@ -102,9 +102,9 @@ struct SettingsSheet: View {
                 }
                 .onChange(of: language) { _, value in L10n.save(value) }
                 if language != L10n.launchSelection {
-                    Text(L10n.tr("Quit and reopen Filetor Pro to apply the new language to all windows and menus."))
+                    Text(L10n.tr("Quit and reopen FileTile to apply the new language to all windows and menus."))
                         .font(.callout).foregroundStyle(.secondary)
-                    Button(L10n.tr("Quit Filetor Pro")) { NSApp.terminate(nil) }
+                    Button(L10n.tr("Quit FileTile")) { NSApp.terminate(nil) }
                         .disabled(AppModel.hasActiveFileOperations)
                 }
             }

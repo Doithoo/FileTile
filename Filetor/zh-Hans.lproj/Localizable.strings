@@ -1,4 +1,4 @@
-/* Filetor Pro interface strings. Keep {0}, {1}, … placeholders unchanged. */
+/* FileTile interface strings. Keep {0}, {1}, … placeholders unchanged. */
 "\n\nYou cannot undo this. Items added at the top level after this confirmation was prepared are not included.\n\n" = "\n\n此操作无法撤销。不包含生成此确认信息后新增的顶层项目。\n\n";
 "\nCompleted items are remembered. Retry Redo after resolving the problem." = "\n已记住完成的项目。解决问题后请再次重做。";
 "\nCompleted items are remembered. Retry Undo after resolving the problem." = "\n已记住完成的项目。解决问题后请再次撤销。";
@@ -103,7 +103,7 @@
 "Checking for updates…" = "正在检查更新…";
 "Choose" = "选择";
 "Choose File → New Window for an independent workspace. Use + in a pane’s tab bar for a new tab. Right-click empty space to split horizontally (top/bottom) or vertically (left/right). Drag a divider to resize; double-click it to balance. Drag the dotted tab-bar grip to move a whole pane: drop in another pane’s center to swap, or at an edge to place it there. Closing the last tab closes its pane; closing the last pane closes the window." = "选择“文件 → 新建窗口”可创建独立工作区。点击窗格标签栏中的 + 可新建标签页。在空白处点按右键可水平分割（上下）或垂直分割（左右）。拖动分隔线可调整大小，双击可均分。拖动标签栏的点状手柄可移动整个窗格：放到其他窗格中央可交换位置，放到边缘可排列在该侧。关闭最后一个标签页会关闭该窗格；关闭最后一个窗格会关闭窗口。";
-"Choose Filetor Pro → Check for Updates… to install a published update. Settings includes Automatically check for and install updates. Help → Release Notes shows what changed. Report an Issue… and Suggest a Feature… open a GitHub draft containing the app and macOS versions. A GitHub account and internet connection are needed to submit it; opening the draft does not submit feedback. File contents, paths and logs are not attached automatically." = "选择“Filetor Pro → 检查更新…”可安装已发布的更新。设置中提供“自动检查并安装更新”选项。“帮助 → 更新说明”可查看版本变化。“报告问题…”和“功能建议…”会打开包含应用和 macOS 版本的 GitHub 草稿。提交需要 GitHub 账号和网络连接；打开草稿不会自动提交反馈，也不会自动附加文件内容、路径或日志。";
+"Choose FileTile → Check for Updates… to install a published update. Settings includes Automatically check for and install updates. Help → Release Notes shows what changed. Report an Issue… and Suggest a Feature… open a GitHub draft containing the app and macOS versions. A GitHub account and internet connection are needed to submit it; opening the draft does not submit feedback. File contents, paths and logs are not attached automatically." = "选择“FileTile → 检查更新…”可安装已发布的更新。设置中提供“自动检查并安装更新”选项。“帮助 → 更新说明”可查看版本变化。“报告问题…”和“功能建议…”会打开包含应用和 macOS 版本的 GitHub 草稿。提交需要 GitHub 账号和网络连接；打开草稿不会自动提交反馈，也不会自动附加文件内容、路径或日志。";
 "Choose a destination pane" = "选择目标窗格";
 "Choose a regular folder to create a file." = "请选择普通文件夹以创建文件。";
 "Choose an application to open the selected files." = "请选择用于打开所选文件的应用。";
@@ -265,9 +265,9 @@
 "File operations are still running" = "文件操作尚未完成";
 "File preview text" = "文件预览文字";
 "Files" = "文件";
-"Filetor Pro Help" = "Filetor Pro 帮助";
-"Filetor Pro on GitHub" = "Filetor Pro 项目主页";
-"Filetor Pro {0}" = "Filetor Pro {0}";
+"FileTile Help" = "FileTile 帮助";
+"FileTile on GitHub" = "FileTile 项目主页";
+"FileTile {0}" = "FileTile {0}";
 "Filter files by name in the selected pane" = "按名称筛选当前窗格中的文件";
 "Filter selected pane" = "筛选当前窗格";
 "Find" = "查找";
@@ -449,7 +449,7 @@
 "Open new windows with two panes" = "新窗口默认显示两个窗格";
 "Open this Mac’s Trash in the selected pane. Right-click for other disks." = "在当前窗格中打开本机废纸篓。右键可选择其他磁盘。";
 "Open this folder" = "打开此文件夹";
-"Open this folder in Filetor Pro" = "在 Filetor Pro 中打开此文件夹";
+"Open this folder in FileTile" = "在 FileTile 中打开此文件夹";
 "Open with" = "打开方式";
 "Opening…" = "正在打开…";
 "Optimize" = "优化";
@@ -490,8 +490,8 @@
 "Purple" = "紫色";
 "Quality" = "质量";
 "Quick Look" = "快速查看";
-"Quit Filetor Pro" = "退出 Filetor Pro";
-"Quit and reopen Filetor Pro to apply the new language to all windows and menus." = "退出并重新打开 Filetor Pro 后，所有窗口和菜单将使用新语言。";
+"Quit FileTile" = "退出 FileTile";
+"Quit and reopen FileTile to apply the new language to all windows and menus." = "退出并重新打开 FileTile 后，所有窗口和菜单将使用新语言。";
 "Reading" = "阅读";
 "Reading ZIP directory…" = "正在读取 ZIP 目录…";
 "Reading file…" = "正在读取文件…";
@@ -674,7 +674,7 @@
 "Touch — Set Modified Date to Now" = "将修改时间设为现在";
 "Trash" = "废纸篓";
 "Trash and folder access" = "废纸篓与文件夹权限";
-"Trash in the sidebar opens in the active pane. Use Move Out… to choose a recovery folder. Empty Trash… permanently deletes the contents of the displayed disk’s Trash after confirmation. If access is denied, add the installed Filetor Pro app in System Settings → Privacy & Security → Full Disk Access, enable it, then fully quit and reopen the app." = "侧栏中的“废纸篓”会在当前窗格打开。“移出…”可选择恢复文件的目标文件夹。“清倒废纸篓…”会在确认后永久删除当前显示磁盘的废纸篓内容。如果访问被拒绝，请在“系统设置 → 隐私与安全性 → 完全磁盘访问权限”中添加已安装的 Filetor Pro 并开启权限，然后完全退出并重新打开应用。";
+"Trash in the sidebar opens in the active pane. Use Move Out… to choose a recovery folder. Empty Trash… permanently deletes the contents of the displayed disk’s Trash after confirmation. If access is denied, add the installed FileTile app in System Settings → Privacy & Security → Full Disk Access, enable it, then fully quit and reopen the app." = "侧栏中的“废纸篓”会在当前窗格打开。“移出…”可选择恢复文件的目标文件夹。“清倒废纸篓…”会在确认后永久删除当前显示磁盘的废纸篓内容。如果访问被拒绝，请在“系统设置 → 隐私与安全性 → 完全磁盘访问权限”中添加已安装的 FileTile 并开启权限，然后完全退出并重新打开应用。";
 "Trash on Disk" = "磁盘废纸篓";
 "Trash on this disk" = "此磁盘的废纸篓";
 "Trash on this disk is already empty." = "此磁盘的废纸篓已经为空。";
@@ -694,7 +694,7 @@
 "Updates" = "更新";
 "Updates and feedback" = "更新与反馈";
 "Updates download in the background and install when you quit. You can also check and install now." = "更新在后台下载，并在退出应用时安装。你也可以立即检查并安装更新。";
-"Updates from the Filetor Pro release channel." = "从 Filetor Pro 官方发布渠道获取更新。";
+"Updates from the FileTile release channel." = "从 FileTile 官方发布渠道获取更新。";
 "Use the sidebar to open favorites, disks and Trash. Click a breadcrumb’s arrow to browse its subfolders. The Go To toolbar button opens a folder browser; click blank space in the path bar to enter a full path. Path entry supports Chinese names and Tab completion. Search filters the active pane, with an option to include subfolders." = "使用侧栏可打开收藏夹、磁盘和废纸篓。点击路径导航中的箭头可浏览子文件夹。工具栏的“前往”按钮可打开文件夹浏览器；点击路径栏空白处可输入完整路径。路径输入支持中文名称和 Tab 补全。搜索会筛选当前窗格，并可选择包含子文件夹。";
 "User Guide" = "使用指南";
 "Version {0} is available." = "版本 {0} 已发布。";
@@ -719,7 +719,7 @@
 "ZIP directory not found. The archive may be incomplete or encrypted." = "未找到 ZIP 目录，压缩包可能不完整或已加密。";
 "macOS asks for each folder separately" = "macOS 会分别请求文件夹访问权限";
 "macOS denied access to this Trash folder even though the Full Disk Access probe succeeded. Check this disk’s availability and folder permissions, then retry." = "完全磁盘访问权限检查已通过，但 macOS 仍拒绝访问此废纸篓。请检查磁盘是否可用及文件夹权限后重试。";
-"macOS is not applying Full Disk Access to this running copy. If Filetor Pro is already enabled in System Settings, remove that entry and add the current app again, then quit and reopen it. Reveal Current App locates the exact copy to add." = "macOS 尚未将完全磁盘访问权限应用于当前运行的版本。如果系统设置中已启用 Filetor Pro，请移除旧条目并重新添加当前应用，再退出并重新打开。点击“显示当前应用位置”可找到需要添加的应用。";
+"macOS is not applying Full Disk Access to this running copy. If FileTile is already enabled in System Settings, remove that entry and add the current app again, then quit and reopen it. Reveal Current App locates the exact copy to add." = "macOS 尚未将完全磁盘访问权限应用于当前运行的版本。如果系统设置中已启用 FileTile，请移除旧条目并重新添加当前应用，再退出并重新打开。点击“显示当前应用位置”可找到需要添加的应用。";
 "macOS may request permission when {0} opens Desktop, Documents, Downloads, an external disk or a network disk." = "{0} 打开桌面、文稿、下载、外部磁盘或网络磁盘时，macOS 可能请求访问权限。";
 "pdf, jpg, txt" = "pdf, jpg, txt";
 "psd, ai, svg" = "psd, ai, svg";
@@ -761,3 +761,4 @@
 "↑ ↓ to move" = "↑ ↓ 选择";
 "⌥ ⌘ K to close" = "按 ⌥ ⌘ K 关闭";
 "{0} available of {1}" = "{0} 可用，共 {1}";
+"Based on Filetor by David Praznik" = "基于 David Praznik 的 Filetor 开发";

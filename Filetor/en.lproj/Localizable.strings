@@ -1,4 +1,4 @@
-/* Filetor Pro interface strings. Keep {0}, {1}, … placeholders unchanged. */
+/* FileTile interface strings. Keep {0}, {1}, … placeholders unchanged. */
 "\n\nYou cannot undo this. Items added at the top level after this confirmation was prepared are not included.\n\n" = "\n\nYou cannot undo this. Items added at the top level after this confirmation was prepared are not included.\n\n";
 "\nCompleted items are remembered. Retry Redo after resolving the problem." = "\nCompleted items are remembered. Retry Redo after resolving the problem.";
 "\nCompleted items are remembered. Retry Undo after resolving the problem." = "\nCompleted items are remembered. Retry Undo after resolving the problem.";
@@ -103,7 +103,7 @@
 "Checking for updates…" = "Checking for updates…";
 "Choose" = "Choose";
 "Choose File → New Window for an independent workspace. Use + in a pane’s tab bar for a new tab. Right-click empty space to split horizontally (top/bottom) or vertically (left/right). Drag a divider to resize; double-click it to balance. Drag the dotted tab-bar grip to move a whole pane: drop in another pane’s center to swap, or at an edge to place it there. Closing the last tab closes its pane; closing the last pane closes the window." = "Choose File → New Window for an independent workspace. Use + in a pane’s tab bar for a new tab. Right-click empty space to split horizontally (top/bottom) or vertically (left/right). Drag a divider to resize; double-click it to balance. Drag the dotted tab-bar grip to move a whole pane: drop in another pane’s center to swap, or at an edge to place it there. Closing the last tab closes its pane; closing the last pane closes the window.";
-"Choose Filetor Pro → Check for Updates… to install a published update. Settings includes Automatically check for and install updates. Help → Release Notes shows what changed. Report an Issue… and Suggest a Feature… open a GitHub draft containing the app and macOS versions. A GitHub account and internet connection are needed to submit it; opening the draft does not submit feedback. File contents, paths and logs are not attached automatically." = "Choose Filetor Pro → Check for Updates… to install a published update. Settings includes Automatically check for and install updates. Help → Release Notes shows what changed. Report an Issue… and Suggest a Feature… open a GitHub draft containing the app and macOS versions. A GitHub account and internet connection are needed to submit it; opening the draft does not submit feedback. File contents, paths and logs are not attached automatically.";
+"Choose FileTile → Check for Updates… to install a published update. Settings includes Automatically check for and install updates. Help → Release Notes shows what changed. Report an Issue… and Suggest a Feature… open a GitHub draft containing the app and macOS versions. A GitHub account and internet connection are needed to submit it; opening the draft does not submit feedback. File contents, paths and logs are not attached automatically." = "Choose FileTile → Check for Updates… to install a published update. Settings includes Automatically check for and install updates. Help → Release Notes shows what changed. Report an Issue… and Suggest a Feature… open a GitHub draft containing the app and macOS versions. A GitHub account and internet connection are needed to submit it; opening the draft does not submit feedback. File contents, paths and logs are not attached automatically.";
 "Choose a destination pane" = "Choose a destination pane";
 "Choose a regular folder to create a file." = "Choose a regular folder to create a file.";
 "Choose an application to open the selected files." = "Choose an application to open the selected files.";
@@ -265,9 +265,9 @@
 "File operations are still running" = "File operations are still running";
 "File preview text" = "File preview text";
 "Files" = "Files";
-"Filetor Pro Help" = "Filetor Pro Help";
-"Filetor Pro on GitHub" = "Filetor Pro on GitHub";
-"Filetor Pro {0}" = "Filetor Pro {0}";
+"FileTile Help" = "FileTile Help";
+"FileTile on GitHub" = "FileTile on GitHub";
+"FileTile {0}" = "FileTile {0}";
 "Filter files by name in the selected pane" = "Filter files by name in the selected pane";
 "Filter selected pane" = "Filter selected pane";
 "Find" = "Find";
@@ -449,7 +449,7 @@
 "Open new windows with two panes" = "Open new windows with two panes";
 "Open this Mac’s Trash in the selected pane. Right-click for other disks." = "Open this Mac’s Trash in the selected pane. Right-click for other disks.";
 "Open this folder" = "Open this folder";
-"Open this folder in Filetor Pro" = "Open this folder in Filetor Pro";
+"Open this folder in FileTile" = "Open this folder in FileTile";
 "Open with" = "Open with";
 "Opening…" = "Opening…";
 "Optimize" = "Optimize";
@@ -490,8 +490,8 @@
 "Purple" = "Purple";
 "Quality" = "Quality";
 "Quick Look" = "Quick Look";
-"Quit Filetor Pro" = "Quit Filetor Pro";
-"Quit and reopen Filetor Pro to apply the new language to all windows and menus." = "Quit and reopen Filetor Pro to apply the new language to all windows and menus.";
+"Quit FileTile" = "Quit FileTile";
+"Quit and reopen FileTile to apply the new language to all windows and menus." = "Quit and reopen FileTile to apply the new language to all windows and menus.";
 "Reading" = "Reading";
 "Reading ZIP directory…" = "Reading ZIP directory…";
 "Reading file…" = "Reading file…";
@@ -674,7 +674,7 @@
 "Touch — Set Modified Date to Now" = "Touch — Set Modified Date to Now";
 "Trash" = "Trash";
 "Trash and folder access" = "Trash and folder access";
-"Trash in the sidebar opens in the active pane. Use Move Out… to choose a recovery folder. Empty Trash… permanently deletes the contents of the displayed disk’s Trash after confirmation. If access is denied, add the installed Filetor Pro app in System Settings → Privacy & Security → Full Disk Access, enable it, then fully quit and reopen the app." = "Trash in the sidebar opens in the active pane. Use Move Out… to choose a recovery folder. Empty Trash… permanently deletes the contents of the displayed disk’s Trash after confirmation. If access is denied, add the installed Filetor Pro app in System Settings → Privacy & Security → Full Disk Access, enable it, then fully quit and reopen the app.";
+"Trash in the sidebar opens in the active pane. Use Move Out… to choose a recovery folder. Empty Trash… permanently deletes the contents of the displayed disk’s Trash after confirmation. If access is denied, add the installed FileTile app in System Settings → Privacy & Security → Full Disk Access, enable it, then fully quit and reopen the app." = "Trash in the sidebar opens in the active pane. Use Move Out… to choose a recovery folder. Empty Trash… permanently deletes the contents of the displayed disk’s Trash after confirmation. If access is denied, add the installed FileTile app in System Settings → Privacy & Security → Full Disk Access, enable it, then fully quit and reopen the app.";
 "Trash on Disk" = "Trash on Disk";
 "Trash on this disk" = "Trash on this disk";
 "Trash on this disk is already empty." = "Trash on this disk is already empty.";
@@ -694,7 +694,7 @@
 "Updates" = "Updates";
 "Updates and feedback" = "Updates and feedback";
 "Updates download in the background and install when you quit. You can also check and install now." = "Updates download in the background and install when you quit. You can also check and install now.";
-"Updates from the Filetor Pro release channel." = "Updates from the Filetor Pro release channel.";
+"Updates from the FileTile release channel." = "Updates from the FileTile release channel.";
 "Use the sidebar to open favorites, disks and Trash. Click a breadcrumb’s arrow to browse its subfolders. The Go To toolbar button opens a folder browser; click blank space in the path bar to enter a full path. Path entry supports Chinese names and Tab completion. Search filters the active pane, with an option to include subfolders." = "Use the sidebar to open favorites, disks and Trash. Click a breadcrumb’s arrow to browse its subfolders. The Go To toolbar button opens a folder browser; click blank space in the path bar to enter a full path. Path entry supports Chinese names and Tab completion. Search filters the active pane, with an option to include subfolders.";
 "User Guide" = "User Guide";
 "Version {0} is available." = "Version {0} is available.";
@@ -719,7 +719,7 @@
 "ZIP directory not found. The archive may be incomplete or encrypted." = "ZIP directory not found. The archive may be incomplete or encrypted.";
 "macOS asks for each folder separately" = "macOS asks for each folder separately";
 "macOS denied access to this Trash folder even though the Full Disk Access probe succeeded. Check this disk’s availability and folder permissions, then retry." = "macOS denied access to this Trash folder even though the Full Disk Access probe succeeded. Check this disk’s availability and folder permissions, then retry.";
-"macOS is not applying Full Disk Access to this running copy. If Filetor Pro is already enabled in System Settings, remove that entry and add the current app again, then quit and reopen it. Reveal Current App locates the exact copy to add." = "macOS is not applying Full Disk Access to this running copy. If Filetor Pro is already enabled in System Settings, remove that entry and add the current app again, then quit and reopen it. Reveal Current App locates the exact copy to add.";
+"macOS is not applying Full Disk Access to this running copy. If FileTile is already enabled in System Settings, remove that entry and add the current app again, then quit and reopen it. Reveal Current App locates the exact copy to add." = "macOS is not applying Full Disk Access to this running copy. If FileTile is already enabled in System Settings, remove that entry and add the current app again, then quit and reopen it. Reveal Current App locates the exact copy to add.";
 "macOS may request permission when {0} opens Desktop, Documents, Downloads, an external disk or a network disk." = "macOS may request permission when {0} opens Desktop, Documents, Downloads, an external disk or a network disk.";
 "pdf, jpg, txt" = "pdf, jpg, txt";
 "psd, ai, svg" = "psd, ai, svg";
@@ -761,3 +761,4 @@
 "↑ ↓ to move" = "↑ ↓ to move";
 "⌥ ⌘ K to close" = "⌥ ⌘ K to close";
 "{0} available of {1}" = "{0} available of {1}";
+"Based on Filetor by David Praznik" = "Based on Filetor by David Praznik";

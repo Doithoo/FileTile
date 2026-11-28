@@ -37,7 +37,7 @@ enum FolderAccess {
         if hasFullDiskAccess {
             return L10n.tr("macOS denied access to this Trash folder even though the Full Disk Access probe succeeded. Check this disk’s availability and folder permissions, then retry.")
         }
-        return L10n.tr("macOS is not applying Full Disk Access to this running copy. If Filetor Pro is already enabled in System Settings, remove that entry and add the current app again, then quit and reopen it. Reveal Current App locates the exact copy to add.")
+        return L10n.tr("macOS is not applying Full Disk Access to this running copy. If FileTile is already enabled in System Settings, remove that entry and add the current app again, then quit and reopen it. Reveal Current App locates the exact copy to add.")
     }
 
     /// Written by the actual GUI process, so diagnosis does not confuse a
@@ -70,7 +70,7 @@ enum FolderAccess {
                 }
             }
             let directory = FileManager.default.homeDirectoryForCurrentUser
-                .appending(path: "Library/Application Support/Filetor Pro/Diagnostics")
+                .appending(path: "Library/Application Support/FileTile/Diagnostics")
             do {
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
                 try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys])

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Filetor Pro with a checksum-pinned Sparkle updater."""
+"""Build FileTile with a checksum-pinned Sparkle updater."""
 import os
 import platform
 import sys
@@ -78,11 +78,11 @@ info = {
     "SUEnableAutomaticChecks": True, "SUAutomaticallyUpdate": True,
     "SUScheduledCheckInterval": 3600, "SUSendProfileInfo": False,
     "SUVerifyUpdateBeforeExtraction": True, "SURequireSignedFeed": True,
-    "NSHumanReadableCopyright": "© 2026 David Praznik; Filetor Pro modifications © 2026 Doithoo.",
+    "NSHumanReadableCopyright": "© 2026 David Praznik; FileTile modifications © 2026 Doithoo.",
 }
 # The licensed icon is bundled with the source, so clean builds need no installed app.
-shutil.copy2(root / "Resources/FiletorPro.icns", resources / "FiletorPro.icns")
-info["CFBundleIconFile"] = "FiletorPro"
+shutil.copy2(root / "Filetor/FileTile.icns", resources / "FileTile.icns")
+info["CFBundleIconFile"] = "FileTile"
 (resources / "LICENSE.txt").write_text((root / "LICENSE").read_text())
 if (webp / "COPYING").exists():
     shutil.copy2(webp / "COPYING", resources / "libwebp-LICENSE.txt")

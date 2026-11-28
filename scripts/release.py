@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare and publish signed Filetor Pro releases to Doithoo/Filetor-Pro."""
+"""Prepare and publish signed FileTile releases to Doithoo/FileTile."""
 import argparse
 import os
 import code_signing
@@ -54,11 +54,11 @@ def make_feed(archive, signature, notes, destination, *, version=None, build=Non
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--publish", action="store_true", help="Publish the prepared release to Doithoo/Filetor-Pro")
+    parser.add_argument("--publish", action="store_true", help="Publish the prepared release to Doithoo/FileTile")
     parser.add_argument("--notes", type=Path, default=ROOT / "docs/releases" / (CONFIG["version"] + ".md"))
     args = parser.parse_args()
-    if CONFIG["repository"] != "Doithoo/Filetor-Pro":
-        raise RuntimeError("This release script is restricted to the Filetor Pro repository")
+    if CONFIG["repository"] != "Doithoo/FileTile":
+        raise RuntimeError("This release script is restricted to the FileTile repository")
     if platform.machine() != "arm64":
         raise RuntimeError("This release channel currently targets Apple Silicon")
     if capture("git", "status", "--porcelain"):
@@ -68,7 +68,7 @@ def main():
     revision = capture("git", "rev-parse", "HEAD")
     output = ROOT / ".build/releases" / CONFIG["version"]
     tag = "v" + CONFIG["version"]
-    archive = output / f"Filetor-Pro-{CONFIG['version']}-arm64.zip"
+    archive = output / f"FileTile-{CONFIG['version']}-arm64.zip"
     feed = output / "appcast.xml"
     manifest = output / "release.json"
     notes = args.notes.read_text()
@@ -121,7 +121,7 @@ def main():
     # HEAD must already be pushed, so the release always points to reviewable source.
     remote = capture("gh", "api", f"repos/{repo}/commits/{revision}", "--jq", ".sha")
     if remote != revision:
-        raise RuntimeError("Push the release commit to the Filetor Pro repository first")
+        raise RuntimeError("Push the release commit to the FileTile repository first")
     releases = json.loads(capture("gh", "api", f"repos/{repo}/releases?per_page=100"))
     for release in releases:
         if not release["draft"] and release["tag_name"] == tag:

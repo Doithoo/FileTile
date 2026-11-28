@@ -107,7 +107,7 @@ extension Regression {
 
         let window = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 1200, height: 720), styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        window.title = "Filetor Pro — Pane Movement"
+        window.title = "FileTile — Pane Movement"
         let host = NSHostingView(rootView: DualPaneView(app: app).background(Color(nsColor: .windowBackgroundColor)))
         window.contentView = host
         window.makeKeyAndOrderFront(nil)

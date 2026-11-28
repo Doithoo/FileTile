@@ -101,7 +101,7 @@ def main():
     chinese = read_strings(ROOT / "zh-Hans.lproj/Localizable.strings")
     assert english.keys() == chinese.keys(), "Language key sets differ"
     neutral = {"AirDrop", "PNG", "JPEG", "HEIC", "TIFF", "WebP", "PDF",
-               "Filetor Pro {0}", "pdf, jpg, txt", "psd, ai, svg", "px", "smb://server/share", "{0} {1}"}
+               "FileTile {0}", "pdf, jpg, txt", "psd, ai, svg", "px", "smb://server/share", "{0} {1}"}
     for key, value in chinese.items():
         assert english[key] == key, f"English fallback differs from source: {key}"
         assert value.strip(), f"Empty translation: {key}"

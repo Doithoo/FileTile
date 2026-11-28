@@ -82,7 +82,7 @@ final class BuiltinPreviewController: NSObject, NSWindowDelegate, NSOutlineViewD
         refresh = button("arrow.clockwise", L10n.tr("Refresh folder preview"), #selector(reload))
         open = NSButton(title: L10n.tr("Open Folder"), target: self, action: #selector(openCurrentFolder))
         open.bezelStyle = .rounded
-        open.toolTip = L10n.tr("Open this folder in Filetor Pro")
+        open.toolTip = L10n.tr("Open this folder in FileTile")
         heading.font = .systemFont(ofSize: 16, weight: .semibold)
         heading.lineBreakMode = .byTruncatingMiddle
         path.font = .systemFont(ofSize: 11)

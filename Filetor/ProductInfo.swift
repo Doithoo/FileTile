@@ -2,7 +2,7 @@ import Foundation
 
 /// Product branding is independent of the stable preferences and update identity.
 enum ProductInfo {
-    static let name = "Filetor Pro"
+    static let name = "FileTile"
     static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Development"
     }
