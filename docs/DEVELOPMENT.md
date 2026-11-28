@@ -28,7 +28,7 @@ open ".build/pro/FileTile.app"
 
 构建结果在 `.build/pro/FileTile.app`。测试使用临时文件夹，包含文件操作、展开模型、递归文件监听、窗口隔离及原生 AppKit 按钮/键盘交互；界面截图在 `.build/pro/folder-expansion.png`。测试不会修改原版 Filetor 的设置或操作实际用户文档。
 
-该脚本针对本机 Command Line Tools 和 macOS 26+，默认使用已安装的 26.5 SDK，以避开本机 27.x CLT 缺少 SwiftUI 编译插件的问题；可通过 `SDKROOT` 指定 SDK。需要支持默认 MainActor 隔离的 Swift 编译器。已有 Homebrew 静态 libwebp 时会链接它；否则使用系统可用的图像格式。应用图标来自仓库内的 `Filetor/FileTile.icns`，由 FileTile 的 WebP 原稿导出；构建不依赖已安装的应用。
+该脚本针对本机 Command Line Tools 和 macOS 26+，默认使用已安装的 26.5 SDK，以避开本机 27.x CLT 缺少 SwiftUI 编译插件的问题；可通过 `SDKROOT` 指定 SDK。需要支持默认 MainActor 隔离的 Swift 编译器。已有 Homebrew 静态 libwebp 时会链接它；否则使用系统可用的图像格式。应用图标使用 `Filetor/FileTile.icon`；命令行发布与 Xcode 均通过完整 Xcode 的 actool 编译原生图标目录，不依赖已安装的应用。
 
 FileTile 使用固定 Bundle ID `com.doithoo.Filetor.personal`，设置和原版隔离。更新源固定为自己的 `Doithoo/FileTile` Release，不检查上游发布。首次构建会下载 SHA-256 固定的 Sparkle 2.10.1，后续使用已校验的本地缓存。0.6.2 起应用采用固定本机证书签名，更新包及更新清单另有 Ed25519 签名。本机构建不代表完成了其他 macOS 版本、Intel 或网络卷兼容性验证。
 
@@ -63,7 +63,7 @@ Xcode 的 Debug 构建与已安装应用使用相同 Bundle ID；运行时会读
 
 | 路径 | 用途 |
 | --- | --- |
-| `Filetor/` | Swift 源码、应用配置和打包用的 ICNS 图标 |
+| `Filetor/` | Swift 源码、应用配置和原生图标目录 |
 | `FileTile.xcodeproj/` | Xcode 项目、共享工作区与依赖锁文件 |
 | `Resources/` | FileTile 图标的 WebP 原稿及来源说明 |
 | `Tests/` | Swift 回归测试与更新测试应用 |

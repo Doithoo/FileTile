@@ -7,6 +7,7 @@ from pathlib import Path
 import plistlib
 import shutil
 import subprocess
+import tempfile
 import code_signing
 from build_support import APP_PATH, BUILD_DIR, BUNDLE_ID, CONFIG, EXECUTABLE, FEED_URL, PRODUCT_NAME, sparkle
 
@@ -80,9 +81,21 @@ info = {
     "SUVerifyUpdateBeforeExtraction": True, "SURequireSignedFeed": True,
     "NSHumanReadableCopyright": "© 2026 David Praznik; FileTile modifications © 2026 Doithoo.",
 }
-# The licensed icon is bundled with the source, so clean builds need no installed app.
-shutil.copy2(root / "Filetor/FileTile.icns", resources / "FileTile.icns")
-info["CFBundleIconFile"] = "FileTile"
+# Use the same native icon catalog as Xcode. The catalog name tells macOS
+# to apply the system mask once instead of framing a legacy bitmap icon.
+with tempfile.TemporaryDirectory(dir=out) as temporary:
+    catalog = Path(temporary)
+    metadata = catalog / "icon.plist"
+    subprocess.run(["xcrun", "actool", str(root / "Filetor/FileTile.icon"),
+                    "--compile", str(catalog), "--platform", "macosx", "--target-device", "mac",
+                    "--minimum-deployment-target", CONFIG["minimum_system_version"], "--app-icon", "FileTile",
+                    "--output-partial-info-plist", str(metadata)], check=True)
+    icon_info = plistlib.loads(metadata.read_bytes())
+    if icon_info.get("CFBundleIconName") != "FileTile":
+        raise RuntimeError("Missing native FileTile icon in the compiled asset catalog")
+    for filename in ("Assets.car", "FileTile.icns"):
+        shutil.copy2(catalog / filename, resources / filename)
+    info.update(icon_info)
 (resources / "LICENSE.txt").write_text((root / "LICENSE").read_text())
 if (webp / "COPYING").exists():
     shutil.copy2(webp / "COPYING", resources / "libwebp-LICENSE.txt")

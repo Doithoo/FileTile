@@ -55,7 +55,7 @@ FileTile（文件格）是一款原生 macOS 文件管理器，适合经常需�
 
 ## 从源码构建
 
-在安装了 Python 3、Swift 工具链和兼容 macOS SDK 的 Mac 上运行：
+在安装了 Python 3 并已选择 Xcode 26 或更新版本作为开发工具目录（含 Swift 工具链、macOS SDK 和图标编译器） 的 Mac 上运行：
 
 ```sh
 git clone https://github.com/Doithoo/FileTile.git

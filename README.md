@@ -55,7 +55,7 @@ File operations run locally. Update checks contact GitHub; the updater does not 
 
 ## Build from source
 
-On a Mac with Python 3, a Swift toolchain and a compatible macOS SDK, run:
+On a Mac with Python 3 and Xcode 26 or later selected as the active developer directory (including the Swift toolchain, macOS SDK and icon compiler), run:
 
 ```sh
 git clone https://github.com/Doithoo/FileTile.git
