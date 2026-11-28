@@ -13,7 +13,7 @@ The signed feed specifies an increasing numeric build, Apple Silicon hardware an
 ## Publish the next improvement
 
 1. Implement and review the change. Use standard `MAJOR.MINOR.PATCH` versions (for example `0.3.1` or `0.4.0`). Increment `version` and `build` in `scripts/release-config.json`; keep `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `FileTile.xcodeproj/project.xcproj` aligned. The build must be greater than the previous release, even when the visible version changes.
-2. Write `docs/releases/<version>.md`. Keep release descriptions suitable for the FileTile repository's public repository.
+2. Write `docs/releases/<version>.md`. Keep release descriptions suitable for FileTile users.
 3. Run `python3 scripts/build.py --test`. For updater changes, also run `python3 scripts/test-updater.py`.
 4. Commit the intended source changes with an English Conventional Commit, then push the branch to `origin` (`Doithoo/FileTile`). Do not create an upstream pull request.
 5. Run `python3 scripts/release.py`. It requires a clean checkout, runs regression checks, builds, verifies the application signature, creates a ZIP preserving framework symlinks, signs both archive and appcast, and records the source commit plus checksums under `.build/releases/<version>/`.
