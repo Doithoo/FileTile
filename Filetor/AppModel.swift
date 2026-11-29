@@ -577,9 +577,13 @@ final class AppModel {
         transferClosures([TransferRecord(src: url, dst: url, moved: false, trashed: nil)])
     }
 
-    func trash(_ urls: Set<URL>, completion: ((Set<URL>) -> Void)? = nil) {
+    @ObservationIgnored var playTrashSound: () -> Void = TrashSound.play
+
+    func trash(_ urls: Set<URL>, from pane: PaneModel? = nil, completion: ((Set<URL>) -> Void)? = nil) {
         // Off the main thread: on a network disk trashItem can take a while before it fails, which showed the spinning wheel.
         // The toolbar progress ring only shows up when it takes longer than a moment, so quick trashing causes no flicker.
+        guard !urls.isEmpty else { completion?([]); return }
+        let selection = pane.flatMap { TrashSelection($0, targets: urls) }
         let job = TransferJob(title: L10n.tr("Moving to Trash"))
         backgroundWrites += 1
         Task {
@@ -591,8 +595,11 @@ final class AppModel {
             let r = await Task.detached(priority: .userInitiated) { Self.trashAll(urls, control: job.control) }.value
             shower.cancel()
             transfers.jobs.removeAll { $0.id == job.id }
+            let moved = Set(r.moved.map(\.original))
+            if let pane, pane === active { selection?.apply(to: pane, moved: moved) }
+            if !moved.isEmpty, r.failed.isEmpty, r.noTrash.isEmpty, !job.control.cancelled { playTrashSound() }
             finishTrash(failed: r.failed, noTrash: r.noTrash, moved: r.moved)
-            completion?(Set(r.moved.map(\.original)))
+            completion?(moved)
         }
     }
 

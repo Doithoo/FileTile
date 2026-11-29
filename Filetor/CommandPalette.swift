@@ -30,7 +30,7 @@ struct AppCommand: Identifiable {
         AppCommand(id: "duplicate", title: L10n.tr("Duplicate"), keys: "⌘ D", isEnabled: hasSelection) { $0.duplicate($0.active.selection) },
         AppCommand(id: "copyTo", title: L10n.tr("Copy to…"), isEnabled: hasSelection) { $0.chooseFolderAndTransfer($0.active.selection, move: false) },
         AppCommand(id: "moveTo", title: L10n.tr("Move to…"), isEnabled: hasSelection) { $0.chooseFolderAndTransfer($0.active.selection, move: true) },
-        AppCommand(id: "trash", title: L10n.tr("Move to Trash"), keys: "⌘ ⌫", isEnabled: hasSelection) { $0.trash($0.active.selection) },
+        AppCommand(id: "trash", title: L10n.tr("Move to Trash"), keys: "⌘ ⌫", isEnabled: hasSelection) { $0.trash($0.active.selection, from: $0.active) },
         AppCommand(id: "deleteNow", title: L10n.tr("Delete Immediately…"), keys: "⌥ ⌘ ⌫", isEnabled: hasSelection) { $0.deleteImmediately($0.active.selection) },
         AppCommand(id: "copyOther", title: L10n.tr("Copy to Other Pane"), keys: "F5", isEnabled: hasSelection) { $0.transfer($0.active.selection, move: false) },
         AppCommand(id: "moveOther", title: L10n.tr("Move to Other Pane"), keys: "F6", isEnabled: hasSelection) { $0.transfer($0.active.selection, move: true) },

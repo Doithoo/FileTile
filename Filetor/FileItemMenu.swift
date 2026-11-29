@@ -39,7 +39,7 @@ struct FileItemMenu: View {
         Button(L10n.tr("Get Info")) { app.getInfo(targets) }
         ArchiveContextActions(urls: targets, app: app, pane: pane)
         if !targets.allSatisfy({ TrashLocation.contains($0) }) {
-            Button(L10n.tr("Move to Trash")) { app.activate(pane); app.trash(targets) }
+            Button(L10n.tr("Move to Trash")) { app.activate(pane); app.trash(targets, from: pane) }
         }
         Button(L10n.tr("Delete Immediately…"), role: .destructive) { app.activate(pane); app.deleteImmediately(targets) }
     }

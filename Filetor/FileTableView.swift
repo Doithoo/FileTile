@@ -877,7 +877,10 @@ struct FileTableView: NSViewRepresentable {
             }
             menu.addItem(.separator())
             if !urls.allSatisfy({ TrashLocation.contains($0) }) {
-                menu.addItem(item(L10n.tr("Move to Trash")) { [weak self] in self?.parent.app.trash(urls) })
+                menu.addItem(item(L10n.tr("Move to Trash")) { [weak self] in
+                    guard let self else { return }
+                    parent.app.trash(urls, from: parent.pane)
+                })
             }
             menu.addItem(item(L10n.tr("Delete Immediately…")) { [weak self] in self?.parent.app.deleteImmediately(Set(urls)) })
         }

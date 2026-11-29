@@ -134,7 +134,7 @@ private struct WorkspaceCommands: Commands {
                     .disabled(app.active.selection.isEmpty)
                 Button(L10n.tr("Move to…")) { app.chooseFolderAndTransfer(app.active.selection, move: true) }
                     .disabled(app.active.selection.isEmpty)
-                Button(L10n.tr("Move to Trash")) { app.trash(app.active.selection) }
+                Button(L10n.tr("Move to Trash")) { app.trash(app.active.selection, from: app.active) }
                     .keyboardShortcut(.delete, modifiers: .command)
                     .disabled(app.active.selection.isEmpty)
                 Button(L10n.tr("Delete Immediately…")) { app.deleteImmediately(app.active.selection) }

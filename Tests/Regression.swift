@@ -456,6 +456,7 @@ struct Regression {
                 try await navigationWorkspaceUITests(root)
             } else if CommandLine.arguments.contains("--trash-only") {
                 try await trashDeletionTests(root)
+                try await trashFeedbackTests(root)
             } else if CommandLine.arguments.contains("--archive-actions-only") {
                 try archiveTests(root)
                 try await archiveActionsTests(root)
@@ -490,6 +491,7 @@ struct Regression {
                 try await navigationTests(root)
                 try await sidebarToolbarTests(root)
                 try await trashDeletionTests(root)
+                try await trashFeedbackTests(root)
                 try await multiPaneTests(root)
                 try await paneDragTests(root)
                 try await folderExpansionTests(root)
