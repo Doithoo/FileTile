@@ -11,13 +11,25 @@ extension Regression {
         let redirected = root.appending(path: "redirected-listing")
         try fm.createSymbolicLink(at: redirected, withDestinationURL: first)
         let combined = try TrashLocation.read(roots: [first, second, second, missing, redirected], hidden: false)
-        try check(Set(combined.items.map(\.url)) == [localFile, externalFile] && combined.items.count == 2
-                  && Set(combined.items.map(\.folder)) == ["Local", "T9"],
+        try check(Set(combined.items.map(\.url)) == [localFile, externalFile] && combined.items.count == 2,
                   "combined Trash keeps same-named files on distinct disks with their original paths")
         try check(combined.issues.count == 1 && !fm.fileExists(atPath: missing.path),
                   "a missing Trash is not created and a redirected root cannot hide or duplicate other disks")
         try check(try TrashLocation.read(roots: [second], hidden: true).items.count == 2,
                   "external Trash respects the hidden-files setting")
+        let selection = try TrashDeletion.snapshot(roots: [first, second], selection: [localFile, externalFile])
+        try check(!selection.emptying && Set(selection.items.map(\.url)) == [localFile, externalFile],
+                  "a selection can span disks without including neighboring hidden items")
+        try check((try? TrashDeletion.snapshot(roots: [first, second, redirected])) == nil
+                  && FileOperationSafety.exists(externalFile) && FileOperationSafety.exists(localFile),
+                  "a redirected root aborts the entire preflight without modifying other disks")
+        let batch = try TrashDeletion.snapshot(roots: [first, second, second, missing])
+        let arrival = try file(second, "arrived-after-confirmation")
+        for item in batch.items { try batch.remove(item) }
+        try check(batch.items.count == 3 && (try fm.contentsOfDirectory(atPath: first.path)).isEmpty
+                  && (try fm.contentsOfDirectory(atPath: second.path)) == [arrival.lastPathComponent]
+                  && !fm.fileExists(atPath: missing.path),
+                  "one confirmation empties both fixture disks, includes hidden items and preserves later arrivals")
         let trash = try folder(root, "Trash fixture")
         let nested = try folder(trash, "Nested")
         let child = try file(nested, "child")
@@ -79,7 +91,7 @@ extension Regression {
         app.playTrashSound = { cues.append($0) }
         defer { app.stop() }
         app.groups.forEach { $0.current.navigate(to: trash) }
-        app.requestTrashDeletion(root: trash)
+        app.requestTrashDeletion(selection: [late])
         try await until("non-Trash rejected") { !app.preparingTrashDeletion }
         try check(app.pendingTrashDeletion == nil && app.alert != nil && contents(late) == "new-root",
                   "production entry point refuses an ordinary directory")
@@ -131,7 +143,7 @@ extension Regression {
         try check(cues.isEmpty, "cancelled and partially failed emptying never plays a completion cue")
         app.alert = nil
         try await until("earlier confirmation closes") { window.attachedSheet == nil }
-        app.pendingTrashDeletion = try TrashDeletion.snapshot(root: trash)
+        app.pendingTrashDeletion = try TrashDeletion.snapshot(roots: [trash, second])
         try await until("final Trash confirmation appears") { window.attachedSheet != nil }
         func buttons(_ view: NSView) -> [NSButton] {
             (view as? NSButton).map { [$0] } ?? view.subviews.flatMap(buttons)
@@ -145,8 +157,8 @@ extension Regression {
         try check(app.trashDeletionJob != nil || !FileOperationSafety.exists(failed),
                   "native Empty Trash confirmation starts the captured deletion")
         try await until("Trash deletion completes") { app.trashDeletionJob == nil }
-        try check(try fm.contentsOfDirectory(atPath: trash.path).isEmpty,
-                  "confirmed deletion empties the fixture and leaves the Trash directory intact")
+        try check((try fm.contentsOfDirectory(atPath: trash.path)).isEmpty && (try fm.contentsOfDirectory(atPath: second.path)).isEmpty,
+                  "one native confirmation empties both disks and leaves each Trash directory intact")
         try check(cues == [.emptyTrash], "successful emptying plays the distinct Finder empty Trash cue once")
         try check(app.alert == nil && !app.transfers.hasActive, "successful Trash deletion finishes progress without an error")
     }

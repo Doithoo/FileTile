@@ -1,5 +1,4 @@
 /* FileTile interface strings. Keep {0}, {1}, … placeholders unchanged. */
-"\n\nYou cannot undo this. Items added at the top level after this confirmation was prepared are not included.\n\n" = "\n\nYou cannot undo this. Items added at the top level after this confirmation was prepared are not included.\n\n";
 "\nCompleted items are remembered. Retry Redo after resolving the problem." = "\nCompleted items are remembered. Retry Redo after resolving the problem.";
 "\nCompleted items are remembered. Retry Undo after resolving the problem." = "\nCompleted items are remembered. Retry Undo after resolving the problem.";
 "\nEncrypted or unsupported archives can be opened with another application using Open With." = "\nEncrypted or unsupported archives can be opened with another application using Open With.";
@@ -49,7 +48,6 @@
 "Add to Favorites" = "Add to Favorites";
 "After name" = "After name";
 "AirDrop" = "AirDrop";
-"All {0} top-level items in this disk’s Trash, including hidden items and folder contents, will be permanently deleted. This ignores the current filter and selection. Other disks are not included." = "All {0} top-level items in this disk’s Trash, including hidden items and folder contents, will be permanently deleted. This ignores the current filter and selection. Other disks are not included.";
 "Allow access to Trash" = "Allow access to Trash";
 "Allow access to your folders" = "Allow access to your folders";
 "Alternating row colours" = "Alternating row colours";
@@ -94,7 +92,6 @@
 "Cancelled" = "Cancelled";
 "Cancelled; completed results were kept" = "Cancelled; completed results were kept";
 "Cancelling…" = "Cancelling…";
-"Cannot open Trash on this disk: {0}" = "Cannot open Trash on this disk: {0}";
 "Cannot open folder" = "Cannot open folder";
 "Cannot prepare Trash deletion: {0}" = "Cannot prepare Trash deletion: {0}";
 "Check for Updates…" = "Check for Updates…";
@@ -231,11 +228,9 @@
 "Empty" = "Empty";
 "Empty File" = "Empty File";
 "Empty Trash" = "Empty Trash";
-"Empty Trash on “{0}”?" = "Empty Trash on “{0}”?";
 "Empty Trash?" = "Empty Trash?";
 "Empty Trash…" = "Empty Trash…";
 "Empty ZIP archive" = "Empty ZIP archive";
-"Emptying Trash on {0}" = "Emptying Trash on {0}";
 "Enclosing" = "Enclosing";
 "Enclosing Folder" = "Enclosing Folder";
 "Encrypted " = "Encrypted ";
@@ -447,7 +442,6 @@
 "Open in Other Pane" = "Open in Other Pane";
 "Open in Terminal" = "Open in Terminal";
 "Open new windows with two panes" = "Open new windows with two panes";
-"Open this Mac’s Trash in the selected pane. Right-click for other disks." = "Open this Mac’s Trash in the selected pane. Right-click for other disks.";
 "Open this folder" = "Open this folder";
 "Open this folder in FileTile" = "Open this folder in FileTile";
 "Open with" = "Open with";
@@ -470,7 +464,6 @@
 "Pane {0} — {1}" = "Pane {0} — {1}";
 "Paste" = "Paste";
 "Path" = "Path";
-"Permanently delete everything in this disk’s Trash, regardless of the filter or selection" = "Permanently delete everything in this disk’s Trash, regardless of the filter or selection";
 "Pictures" = "Pictures";
 "Pink" = "Pink";
 "Preparing sync folders…" = "Preparing sync folders…";
@@ -652,7 +645,6 @@
 "The system did not return a recovery location for {0}." = "The system did not return a recovery location for {0}.";
 "The undo recovery item is unavailable." = "The undo recovery item is unavailable.";
 "The {0} largest files in {1}, {2} together." = "The {0} largest files in {1}, {2} together.";
-"The {0} selected items and their folder contents will be permanently deleted from Trash on “{1}”." = "The {0} selected items and their folder contents will be permanently deleted from Trash on “{1}”.";
 "This Mac" = "This Mac";
 "This binary property list is too large to preview (1 MB limit)." = "This binary property list is too large to preview (1 MB limit).";
 "This file contains binary data rather than readable text." = "This file contains binary data rather than readable text.";
@@ -674,10 +666,7 @@
 "Touch — Set Modified Date to Now" = "Touch — Set Modified Date to Now";
 "Trash" = "Trash";
 "Trash and folder access" = "Trash and folder access";
-"Trash in the sidebar opens in the active pane. Use Move Out… to choose a recovery folder. Empty Trash… permanently deletes the contents of the displayed disk’s Trash after confirmation. If access is denied, add the installed FileTile app in System Settings → Privacy & Security → Full Disk Access, enable it, then fully quit and reopen the app." = "Trash in the sidebar opens in the active pane. Use Move Out… to choose a recovery folder. Empty Trash… permanently deletes the contents of the displayed disk’s Trash after confirmation. If access is denied, add the installed FileTile app in System Settings → Privacy & Security → Full Disk Access, enable it, then fully quit and reopen the app.";
-"Trash on Disk" = "Trash on Disk";
-"Trash on this disk" = "Trash on this disk";
-"Trash on this disk is already empty." = "Trash on this disk is already empty.";
+"Trash in the sidebar opens in the active pane. Use Move Out… to choose a recovery folder. Empty Trash… permanently deletes the current user’s Trash contents on this Mac and connected disks after confirmation. If access is denied, add the installed FileTile app in System Settings → Privacy & Security → Full Disk Access, enable it, then fully quit and reopen the app." = "Trash in the sidebar opens in the active pane. Use Move Out… to choose a recovery folder. Empty Trash… permanently deletes the current user’s Trash contents on this Mac and connected disks after confirmation. If access is denied, add the installed FileTile app in System Settings → Privacy & Security → Full Disk Access, enable it, then fully quit and reopen the app.";
 "Trash was redirected. Nothing was deleted." = "Trash was redirected. Nothing was deleted.";
 "Truncated ZIP directory entry." = "Truncated ZIP directory entry.";
 "Truncated ZIP filename or metadata." = "Truncated ZIP filename or metadata.";
@@ -762,9 +751,10 @@
 "⌥ ⌘ K to close" = "⌥ ⌘ K to close";
 "{0} available of {1}" = "{0} available of {1}";
 "Based on Filetor by David Praznik" = "Based on Filetor by David Praznik";
-"Trash on connected disks" = "Trash on connected disks";
-"Empty Trash on Disk…" = "Empty Trash on Disk…";
 "Open Trash from this Mac and connected disks in the selected pane." = "Open Trash from this Mac and connected disks in the selected pane.";
 "Disk" = "Disk";
 "The Trash path is a symbolic link and cannot be browsed." = "The Trash path is a symbolic link and cannot be browsed.";
-"Select items from one disk’s Trash at a time to delete permanently." = "Select items from one disk’s Trash at a time to delete permanently.";
+"Trash is already empty." = "Trash is already empty.";
+"Emptying Trash" = "Emptying Trash";
+"Permanently delete all {0} items in Trash on this Mac and connected disks, including hidden items and folder contents? This cannot be undone." = "Permanently delete all {0} items in Trash on this Mac and connected disks, including hidden items and folder contents? This cannot be undone.";
+"Permanently delete the {0} selected items and their contents? This cannot be undone." = "Permanently delete the {0} selected items and their contents? This cannot be undone.";

@@ -64,10 +64,7 @@ enum TrashLocation {
                 guard root.resolvingSymlinksInPath().path == root.path else {
                     throw FileOperationSafety.failure(L10n.tr("The Trash path is a symbolic link and cannot be browsed."))
                 }
-                let name = diskName(root)
-                result.items += try PaneModel.readDirectory(root, hidden: hidden).map {
-                    var item = $0; item.folder = name; return item
-                }
+                result.items += try PaneModel.readDirectory(root, hidden: hidden)
             } catch is CancellationError { throw CancellationError() }
             catch {
                 let ns = error as NSError
@@ -79,11 +76,6 @@ enum TrashLocation {
         }
         return result
     }
-
-    nonisolated static func url(on volume: URL) throws -> URL {
-        try FileManager.default.url(for: .trashDirectory, in: .userDomainMask,
-                                    appropriateFor: volume, create: false)
-    }
 }
 
 extension AppModel {
@@ -93,22 +85,5 @@ extension AppModel {
         active.clearSearch(); active.clearTag()
         if active.currentURL.standardizedFileURL == url.standardizedFileURL { active.load() }
         else { active.navigate(to: url) }
-    }
-
-    func openTrash(on volume: URL) {
-        let pane = active
-        showGoToFolder = false
-        showSearchPopup = false
-        let origin = pane.currentURL
-        Task {
-            let result = await Task.detached(priority: .userInitiated) {
-                Result { try TrashLocation.url(on: volume) }
-            }.value
-            guard active === pane, pane.currentURL == origin else { return }
-            switch result {
-            case .success(let url): openTrash(at: url)
-            case .failure(let error): alert = L10n.tr("Cannot open Trash on this disk: \(error.localizedDescription)")
-            }
-        }
     }
 }

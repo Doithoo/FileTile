@@ -21,7 +21,6 @@ final class PaneModel: Identifiable {
     @ObservationIgnored private var loadGeneration = UUID()
     @ObservationIgnored private var lastRecordedDirectory: URL?
     var combinedTrash: Bool { tagFilter == nil && TrashLocation.isCombined(currentURL) }
-    private(set) var trashRoots: [URL] = []
     var revision = 0
     var criteria = SearchCriteria() { didSet { invalidateRows(); if !treeActive { cancelExpandAll() }; if searchSubfolders { restartSearch() } } }
     var hasSearchFilters: Bool { !filter.isEmpty || !criteria.isEmpty }
@@ -93,11 +92,7 @@ final class PaneModel: Identifiable {
     }
 
     private func ordered(_ list: [FileItem], foldersFirst: Bool) -> [FileItem] {
-        let sized = combinedTrash && !searchActive ? list.map { item in
-            var row = withApplicationSize(item)
-            if row.folder.isEmpty, let root = TrashLocation.root(containing: row.url) { row.folder = TrashLocation.diskName(root) }
-            return row
-        } : applicationSizes.isEmpty ? list : list.map(withApplicationSize)
+        let sized = applicationSizes.isEmpty ? list : list.map(withApplicationSize)
         let sorted = sized.sorted(using: sortOrder)
         guard foldersFirst else { return sorted }
         return sorted.filter { $0.isDirectory } + sorted.filter { !$0.isDirectory }
@@ -589,7 +584,6 @@ final class PaneModel: Identifiable {
             switch result {
             case .success(let (items, descendants, listing)):
                 if let listing {
-                    self.trashRoots = listing.roots
                     self.syncTrashWatches(listing.roots)
                     self.trashAccessDenied = listing.denied
                     if !listing.issues.isEmpty { self.errorMessage = listing.issues.joined(separator: "\n") }
@@ -735,7 +729,6 @@ final class PaneModel: Identifiable {
     private func stopWatching() {
         extraTrashWatches.values.forEach { DirectoryMonitor.shared.remove($0) }
         extraTrashWatches.removeAll()
-        trashRoots = []
         if let watchID { DirectoryMonitor.shared.remove(watchID) }
         watchID = nil
         watchedURL = nil

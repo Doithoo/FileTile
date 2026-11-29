@@ -116,7 +116,6 @@ struct SidebarView: View {
     }
 
     @State private var tick = 0
-    @State private var trashRoots: [URL] = []
 
     private var devices: [Place] {
         _ = tick
@@ -236,24 +235,12 @@ struct SidebarView: View {
         .toolbarHelp(L10n.tr("Open Trash from this Mac and connected disks in the selected pane."))
         .accessibilityLabel(L10n.tr("Trash"))
         .accessibilityIdentifier("sidebar-trash")
-        .task(id: tick) {
-            let roots = await Task.detached(priority: .utility) { TrashLocation.mountedRoots() }.value
-            if !Task.isCancelled { trashRoots = roots }
-        }
         .contextMenu {
             Button(L10n.tr("Open Trash")) { app.openTrash(at: trashURL) }
             Button(L10n.tr("Open in New Tab")) { app.activeGroup.newTab(at: trashURL) }
             Button(L10n.tr("Open in New Window")) { app.openWindow?(trashURL) }
             Divider()
-            ChooseTrashToEmpty(roots: trashRoots, app: app)
-            let disks = devices.filter { $0.url.path != "/" }
-            if !disks.isEmpty {
-                Menu(L10n.tr("Trash on Disk")) {
-                    ForEach(disks) { disk in
-                        Button(disk.name) { app.openTrash(on: disk.url) }
-                    }
-                }
-            }
+            EmptyTrashButton(app: app)
         }
     }
 

@@ -128,10 +128,6 @@ struct FileTableView: NSViewRepresentable {
                 table.sortDescriptors = [NSSortDescriptor(key: key, ascending: asc)]
             }
         }
-        if let fc = table.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier("folder")) {
-            let title = pane.combinedTrash && !pane.searchActive ? L10n.tr("Disk") : L10n.tr("Folder")
-            if fc.title != title { fc.title = title }
-        }
         if let fc = table.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier("folder")), fc.isHidden == showFolder {
             fc.isHidden = !showFolder
             c.fitName(force: true)

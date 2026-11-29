@@ -28,16 +28,15 @@ struct FileListView: View {
             BreadcrumbBar(pane: pane, app: app)
                 .zIndex(1)
             Divider()
-            if let trashRoot = TrashLocation.root(containing: pane.currentURL) {
+            if TrashLocation.contains(pane.currentURL) {
                 HStack(spacing: 8) {
-                    Image(systemName: "trash")
                     if let job = app.trashDeletionJob {
                         ProgressView(value: job.fraction).frame(width: 50)
                         Text(job.currentName).lineLimit(1)
                         Button(L10n.tr("Stop")) { app.transfers.cancel(job) }
                             .help(L10n.tr("Stop before the next item; completed deletions cannot be undone"))
-                    } else {
-                        Text(app.preparingTrashDeletion ? L10n.tr("Preparing…") : (pane.combinedTrash ? L10n.tr("Trash on connected disks") : L10n.tr("Trash on this disk"))).lineLimit(1)
+                    } else if app.preparingTrashDeletion {
+                        Text(L10n.tr("Preparing…"))
                     }
                     Spacer(minLength: 0)
                     Button(L10n.tr("Move Out…")) {
@@ -46,11 +45,7 @@ struct FileListView: View {
                     }
                     .disabled(pane.selection.isEmpty)
                     .help(L10n.tr("Move selected items out of Trash to a folder you choose"))
-                    if pane.combinedTrash {
-                        ChooseTrashToEmpty(roots: pane.trashRoots, app: app)
-                    } else {
-                        EmptyTrashButton(root: trashRoot, app: app, revision: pane.revision)
-                    }
+                    EmptyTrashButton(app: app)
                 }
                 .font(.caption).foregroundStyle(.secondary).padding(8)
                 Divider()
@@ -144,7 +139,7 @@ struct FileListView: View {
             scale: scale,
             striped: striped,
             compact: compactRows,
-            showFolder: pane.searchActive || pane.tagFilter != nil || pane.combinedTrash,
+            showFolder: pane.searchActive || pane.tagFilter != nil,
             rowSize: UserDefaults.standard.object(forKey: "listRowHeight") == nil ? nil : DisplayPreferences.rowHeight(rowHeight),
             showExtensions: showExtensions, previews: previews
         )

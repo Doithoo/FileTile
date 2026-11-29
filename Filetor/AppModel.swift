@@ -635,13 +635,8 @@ final class AppModel {
     /// Asks first, then deletes without the Trash. This cannot be undone.
     func deleteImmediately(_ urls: Set<URL>) {
         guard !urls.isEmpty else { return }
-        if let first = urls.first, let root = TrashLocation.root(containing: first),
-           urls.allSatisfy({ TrashLocation.root(containing: $0) == root }) {
-            requestTrashDeletion(root: root, selection: urls)
-            return
-        }
         if urls.contains(where: TrashLocation.contains) {
-            alert = L10n.tr("Select items from one disk’s Trash at a time to delete permanently.")
+            requestTrashDeletion(selection: urls)
             return
         }
         pendingDelete = FileOperationSafety.topLevel(Array(urls))

@@ -1,5 +1,4 @@
 /* FileTile interface strings. Keep {0}, {1}, … placeholders unchanged. */
-"\n\nYou cannot undo this. Items added at the top level after this confirmation was prepared are not included.\n\n" = "\n\n此操作无法撤销。不包含生成此确认信息后新增的顶层项目。\n\n";
 "\nCompleted items are remembered. Retry Redo after resolving the problem." = "\n已记住完成的项目。解决问题后请再次重做。";
 "\nCompleted items are remembered. Retry Undo after resolving the problem." = "\n已记住完成的项目。解决问题后请再次撤销。";
 "\nEncrypted or unsupported archives can be opened with another application using Open With." = "\n加密或不支持的压缩包可通过“打开方式”选择其他应用处理。";
@@ -49,7 +48,6 @@
 "Add to Favorites" = "添加到个人收藏";
 "After name" = "名称之后";
 "AirDrop" = "AirDrop";
-"All {0} top-level items in this disk’s Trash, including hidden items and folder contents, will be permanently deleted. This ignores the current filter and selection. Other disks are not included." = "将永久删除此磁盘废纸篓中的全部 {0} 个顶层项目，包括隐藏项目和文件夹内容。此操作不受当前筛选和选择范围影响，也不包含其他磁盘。";
 "Allow access to Trash" = "允许访问废纸篓";
 "Allow access to your folders" = "允许访问文件夹";
 "Alternating row colours" = "交替显示行背景色";
@@ -94,7 +92,6 @@
 "Cancelled" = "已取消";
 "Cancelled; completed results were kept" = "已取消；已完成的结果已保留";
 "Cancelling…" = "正在取消…";
-"Cannot open Trash on this disk: {0}" = "无法打开此磁盘的废纸篓：{0}";
 "Cannot open folder" = "无法打开文件夹";
 "Cannot prepare Trash deletion: {0}" = "无法准备废纸篓删除操作：{0}";
 "Check for Updates…" = "检查更新…";
@@ -231,11 +228,9 @@
 "Empty" = "空白";
 "Empty File" = "空白文件";
 "Empty Trash" = "清倒废纸篓";
-"Empty Trash on “{0}”?" = "清倒“{0}”的废纸篓？";
 "Empty Trash?" = "清倒废纸篓？";
 "Empty Trash…" = "清倒废纸篓…";
 "Empty ZIP archive" = "空 ZIP 压缩包";
-"Emptying Trash on {0}" = "正在清倒 {0} 的废纸篓";
 "Enclosing" = "上一级文件夹";
 "Enclosing Folder" = "上一级文件夹";
 "Encrypted " = "已加密 ";
@@ -447,7 +442,6 @@
 "Open in Other Pane" = "在其他窗格中打开";
 "Open in Terminal" = "在终端中打开";
 "Open new windows with two panes" = "新窗口默认显示两个窗格";
-"Open this Mac’s Trash in the selected pane. Right-click for other disks." = "在当前窗格中打开本机废纸篓。右键可选择其他磁盘。";
 "Open this folder" = "打开此文件夹";
 "Open this folder in FileTile" = "在 FileTile 中打开此文件夹";
 "Open with" = "打开方式";
@@ -470,7 +464,6 @@
 "Pane {0} — {1}" = "窗格 {0} — {1}";
 "Paste" = "粘贴";
 "Path" = "路径";
-"Permanently delete everything in this disk’s Trash, regardless of the filter or selection" = "永久删除此磁盘废纸篓中的所有内容，不受筛选或选择范围影响";
 "Pictures" = "图片";
 "Pink" = "粉色";
 "Preparing sync folders…" = "正在准备同步文件夹…";
@@ -652,7 +645,6 @@
 "The system did not return a recovery location for {0}." = "系统未返回 {0} 的恢复位置。";
 "The undo recovery item is unavailable." = "用于撤销的恢复项目不可用。";
 "The {0} largest files in {1}, {2} together." = "{1} 中最大的 {0} 个文件，共计 {2}。";
-"The {0} selected items and their folder contents will be permanently deleted from Trash on “{1}”." = "将永久删除“{1}”废纸篓中选中的 {0} 个项目及其文件夹内容。";
 "This Mac" = "本机";
 "This binary property list is too large to preview (1 MB limit)." = "此二进制属性列表太大，无法预览（上限为 1 MB）。";
 "This file contains binary data rather than readable text." = "此文件包含二进制数据，无法作为文本阅读。";
@@ -674,10 +666,7 @@
 "Touch — Set Modified Date to Now" = "将修改时间设为现在";
 "Trash" = "废纸篓";
 "Trash and folder access" = "废纸篓与文件夹权限";
-"Trash in the sidebar opens in the active pane. Use Move Out… to choose a recovery folder. Empty Trash… permanently deletes the contents of the displayed disk’s Trash after confirmation. If access is denied, add the installed FileTile app in System Settings → Privacy & Security → Full Disk Access, enable it, then fully quit and reopen the app." = "侧栏中的“废纸篓”会在当前窗格打开。“移出…”可选择恢复文件的目标文件夹。“清倒废纸篓…”会在确认后永久删除当前显示磁盘的废纸篓内容。如果访问被拒绝，请在“系统设置 → 隐私与安全性 → 完全磁盘访问权限”中添加已安装的 FileTile 并开启权限，然后完全退出并重新打开应用。";
-"Trash on Disk" = "磁盘废纸篓";
-"Trash on this disk" = "此磁盘的废纸篓";
-"Trash on this disk is already empty." = "此磁盘的废纸篓已经为空。";
+"Trash in the sidebar opens in the active pane. Use Move Out… to choose a recovery folder. Empty Trash… permanently deletes the current user’s Trash contents on this Mac and connected disks after confirmation. If access is denied, add the installed FileTile app in System Settings → Privacy & Security → Full Disk Access, enable it, then fully quit and reopen the app." = "侧栏中的“废纸篓”会在当前窗格打开。“移出…”可选择恢复文件的目标文件夹。“清倒废纸篓…”会在确认后永久删除本机及已连接磁盘上属于当前用户的废纸篓内容。如果访问被拒绝，请在“系统设置 → 隐私与安全性 → 完全磁盘访问权限”中添加已安装的 FileTile 并开启权限，然后完全退出并重新打开应用。";
 "Trash was redirected. Nothing was deleted." = "废纸篓位置已被重定向，未删除任何内容。";
 "Truncated ZIP directory entry." = "ZIP 目录条目不完整。";
 "Truncated ZIP filename or metadata." = "ZIP 文件名或元数据不完整。";
@@ -762,9 +751,10 @@
 "⌥ ⌘ K to close" = "按 ⌥ ⌘ K 关闭";
 "{0} available of {1}" = "{0} 可用，共 {1}";
 "Based on Filetor by David Praznik" = "基于 David Praznik 的 Filetor 开发";
-"Trash on connected disks" = "本机及已连接磁盘的废纸篓";
-"Empty Trash on Disk…" = "选择磁盘清倒废纸篓…";
 "Open Trash from this Mac and connected disks in the selected pane." = "在当前窗格中打开本机及已连接磁盘的废纸篓。";
 "Disk" = "磁盘";
 "The Trash path is a symbolic link and cannot be browsed." = "废纸篓路径是符号链接，无法浏览。";
-"Select items from one disk’s Trash at a time to delete permanently." = "要永久删除，请每次只选择同一磁盘废纸篓中的项目。";
+"Trash is already empty." = "废纸篓已经为空。";
+"Emptying Trash" = "正在清倒废纸篓";
+"Permanently delete all {0} items in Trash on this Mac and connected disks, including hidden items and folder contents? This cannot be undone." = "要永久删除本机及已连接磁盘废纸篓中的全部 {0} 个项目吗？隐藏项目和文件夹内容也会删除。此操作无法撤销。";
+"Permanently delete the {0} selected items and their contents? This cannot be undone." = "要永久删除所选的 {0} 个项目及其内容吗？此操作无法撤销。";

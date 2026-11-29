@@ -21,24 +21,54 @@ nonisolated struct TrashDeletion {
     struct Item {
         let url: URL
         let identity: Identity
+        let root: URL
+        let rootIdentity: Identity
     }
-    let root: URL
-    let rootIdentity: Identity
     let items: [Item]
     let emptying: Bool
-    let diskName: String
 
-    nonisolated static func capture(root: URL, selection: Set<URL>? = nil) throws -> TrashDeletion {
-        guard TrashLocation.isRoot(root) else {
+    nonisolated static func capture(selection: Set<URL>?) throws -> TrashDeletion {
+        let roots = TrashLocation.mountedRoots()
+        guard roots.allSatisfy(TrashLocation.isRoot) else {
             throw FileOperationSafety.failure(L10n.tr("This location is not a supported Trash folder."))
         }
-        return try snapshot(root: root, selection: selection)
+        return try snapshot(roots: roots, selection: selection)
+    }
+
+    /// Snapshot all participating roots before showing a single confirmation.
+    /// An unused volume may have no Trash yet. Other preflight errors abort the batch.
+    nonisolated static func snapshot(roots: [URL], selection: Set<URL>? = nil) throws -> TrashDeletion {
+        var items: [Item] = [], seen = Set<String>()
+        var remaining = selection ?? []
+        for candidate in roots {
+            let root = candidate.standardizedFileURL
+            guard seen.insert(root.path).inserted else { continue }
+            let subset = selection?.filter { $0.standardizedFileURL.path.hasPrefix(root.path + "/") }
+            if subset?.isEmpty == true { continue }
+            do {
+                let identity: Identity
+                do { identity = try Identity(root) }
+                catch let error as NSError where selection == nil && error.domain == NSPOSIXErrorDomain && error.code == Int(ENOENT) {
+                    continue
+                }
+                items += try snapshot(root: root, identity: identity, selection: subset).items
+                if let subset { remaining.subtract(subset) }
+            } catch {
+                throw FileOperationSafety.failure("\(TrashLocation.diskName(root)): \(error.localizedDescription)")
+            }
+        }
+        guard remaining.isEmpty else {
+            throw FileOperationSafety.failure(L10n.tr("The selection is outside Trash or passes through a symbolic link."))
+        }
+        return TrashDeletion(items: items, emptying: selection == nil)
     }
 
     /// Internal engine accepts a fixture root so tests never touch real Trash.
     nonisolated static func snapshot(root: URL, selection: Set<URL>? = nil) throws -> TrashDeletion {
-        let root = root.standardizedFileURL
-        let identity = try Identity(root)
+        return try snapshot(root: root.standardizedFileURL, identity: Identity(root), selection: selection)
+    }
+
+    private nonisolated static func snapshot(root: URL, identity: Identity, selection: Set<URL>?) throws -> TrashDeletion {
         guard identity.isDirectory, root.resolvingSymlinksInPath().path == root.path else {
             throw FileOperationSafety.failure(L10n.tr("Trash was redirected. Nothing was deleted."))
         }
@@ -50,14 +80,14 @@ nonisolated struct TrashDeletion {
                   url.deletingLastPathComponent().resolvingSymlinksInPath().path == url.deletingLastPathComponent().path else {
                 throw FileOperationSafety.failure(L10n.tr("The selection is outside Trash or passes through a symbolic link."))
             }
-            return Item(url: url, identity: try Identity(url))
+            return Item(url: url, identity: try Identity(url), root: root, rootIdentity: identity)
         }
-        let disk = (try? root.resourceValues(forKeys: [.volumeNameKey]))?.volumeName ?? root.path
-        return TrashDeletion(root: root, rootIdentity: identity, items: items, emptying: selection == nil, diskName: disk)
+        return TrashDeletion(items: items, emptying: selection == nil)
     }
 
     nonisolated func remove(_ item: Item) throws {
-        guard try Identity(root) == rootIdentity,
+        let root = item.root
+        guard try Identity(root) == item.rootIdentity,
               root.resolvingSymlinksInPath().path == root.path,
               item.url.path != root.path, item.url.path.hasPrefix(root.path + "/"),
               item.url.deletingLastPathComponent().resolvingSymlinksInPath().path == item.url.deletingLastPathComponent().path,
@@ -67,27 +97,27 @@ nonisolated struct TrashDeletion {
         try FileManager.default.removeItem(at: item.url)
     }
 
-    var title: String { emptying ? L10n.tr("Empty Trash on “\(diskName)”?") : L10n.tr("Delete Selected Items Immediately?") }
+    var title: String { emptying ? L10n.tr("Empty Trash?") : L10n.tr("Delete Selected Items Immediately?") }
     var message: String {
-        let scope = emptying
-            ? L10n.tr("All \(items.count) top-level items in this disk’s Trash, including hidden items and folder contents, will be permanently deleted. This ignores the current filter and selection. Other disks are not included.")
-            : L10n.tr("The \(items.count) selected items and their folder contents will be permanently deleted from Trash on “\(diskName)”.")
-        return scope + L10n.tr("\n\nYou cannot undo this. Items added at the top level after this confirmation was prepared are not included.\n\n") + root.path
+        if emptying {
+            return L10n.tr("Permanently delete all \(items.count) items in Trash on this Mac and connected disks, including hidden items and folder contents? This cannot be undone.")
+        }
+        return L10n.tr("Permanently delete the \(items.count) selected items and their contents? This cannot be undone.")
     }
 }
 
 extension AppModel {
-    func requestTrashDeletion(root: URL, selection: Set<URL>? = nil) {
+    func requestTrashDeletion(selection: Set<URL>? = nil) {
         guard !preparingTrashDeletion, trashDeletionJob == nil, pendingTrashDeletion == nil else { return }
         preparingTrashDeletion = true
         Task {
             let result = await Task.detached(priority: .userInitiated) {
-                Result { try TrashDeletion.capture(root: root, selection: selection) }
+                Result { try TrashDeletion.capture(selection: selection) }
             }.value
             preparingTrashDeletion = false
             switch result {
             case .success(let snapshot):
-                if snapshot.items.isEmpty { alert = L10n.tr("Trash on this disk is already empty.") }
+                if snapshot.items.isEmpty { alert = L10n.tr("Trash is already empty.") }
                 else { pendingTrashDeletion = snapshot }
             case .failure(let error): alert = L10n.tr("Cannot prepare Trash deletion: \(error.localizedDescription)")
             }
@@ -97,7 +127,7 @@ extension AppModel {
     func confirmTrashDeletion() {
         guard let snapshot = pendingTrashDeletion else { return }
         pendingTrashDeletion = nil
-        let job = TransferJob(title: snapshot.emptying ? L10n.tr("Emptying Trash on \(snapshot.diskName)") : L10n.tr("Deleting selected Trash items"))
+        let job = TransferJob(title: snapshot.emptying ? L10n.tr("Emptying Trash") : L10n.tr("Deleting selected Trash items"))
         trashDeletionJob = job
         transfers.jobs.append(job)
         Task {
@@ -114,7 +144,7 @@ extension AppModel {
                     }.value
                     switch result {
                     case .success: deleted += 1
-                    case .failure(let error): failures.append("\(item.url.lastPathComponent): \(error.localizedDescription)")
+                    case .failure(let error): failures.append("\(TrashLocation.diskName(item.root)) / \(item.url.lastPathComponent): \(error.localizedDescription)")
                     }
                     job.fraction = Double(index + 1) / Double(snapshot.items.count)
                 }
@@ -139,36 +169,10 @@ extension AppModel {
 }
 
 struct EmptyTrashButton: View {
-    let root: URL
-    let app: AppModel
-    var revision: Int = 0
-    @State private var hasItems = false
-    var body: some View {
-        Button(L10n.tr("Empty Trash…")) { app.requestTrashDeletion(root: root) }
-            .disabled(!hasItems || app.preparingTrashDeletion || app.trashDeletionJob != nil)
-            .help(L10n.tr("Permanently delete everything in this disk’s Trash, regardless of the filter or selection"))
-            .task(id: "\(root.path):\(revision)") {
-                let value = await Task.detached(priority: .utility) {
-                    guard TrashLocation.isRoot(root) else { return false }
-                    return (try? FileManager.default.contentsOfDirectory(atPath: root.path).isEmpty == false) ?? false
-                }.value
-                if !Task.isCancelled { hasItems = value }
-            }
-    }
-}
-
-/// A combined listing is not a deletion target. Choose a physical disk first;
-/// the existing confirmation still snapshots and revalidates only that root.
-struct ChooseTrashToEmpty: View {
-    let roots: [URL]
     let app: AppModel
     var body: some View {
-        Menu(L10n.tr("Empty Trash on Disk…")) {
-            ForEach(roots, id: \.self) { root in
-                Button(TrashLocation.diskName(root)) { app.requestTrashDeletion(root: root) }
-            }
-        }
-        .fixedSize()
-        .disabled(roots.isEmpty || app.preparingTrashDeletion || app.trashDeletionJob != nil)
+        Button(L10n.tr("Empty Trash…")) { app.requestTrashDeletion() }
+            .disabled(app.preparingTrashDeletion || app.trashDeletionJob != nil || app.pendingTrashDeletion != nil)
+            .accessibilityIdentifier("empty-unified-trash")
     }
 }
