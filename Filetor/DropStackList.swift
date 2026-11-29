@@ -30,7 +30,7 @@ struct DropStackList: NSViewRepresentable {
         table.dataSource = c
         table.delegate = c
         table.setDraggingSourceOperationMask([.copy, .move], forLocal: true)
-        table.setDraggingSourceOperationMask(.copy, forLocal: false)
+        table.setDraggingSourceOperationMask([.copy, .move], forLocal: false)
         let col = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("file"))
         col.resizingMask = .autoresizingMask
         table.addTableColumn(col)

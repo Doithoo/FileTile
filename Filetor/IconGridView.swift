@@ -34,6 +34,8 @@ struct IconGridView: View {
                     .background(RoundedRectangle(cornerRadius: 8).fill(selected ? Color.primary.opacity(0.08) : Color.clear))
                     .contentShape(Rectangle())
                     .draggable(item.url)
+                    .dragConfiguration(.init(operationsWithinApp: .init(allowMove: true),
+                                             operationsOutsideApp: .init(allowMove: true)))
                     .contextMenu { FileItemMenu(item: item, pane: pane, app: app) }
                     .onTapGesture(count: 2) { pane.open([item.url]) }
                     .onTapGesture {
@@ -45,9 +47,18 @@ struct IconGridView: View {
                             pane.selection = [item.url]
                         }
                     }
+                    .anchorPreference(key: FolderDropFrames.self, value: .bounds) {
+                        item.isDirectory && !item.isPackage ? [item.url: $0] : [:]
+                    }
                 }
             }
             .padding(12)
+        }
+        .overlayPreferenceValue(FolderDropFrames.self) { anchors in
+            GeometryReader { geometry in
+                IconFileDropSurface(app: app, directory: pane.currentURL,
+                                    folders: anchors.mapValues { geometry[$0] })
+            }
         }
         .focusable()
         .focusEffectDisabled()

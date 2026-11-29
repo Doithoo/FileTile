@@ -450,6 +450,8 @@ struct Regression {
                 try await paneDragTests(root)
             } else if CommandLine.arguments.contains("--multi-pane-only") {
                 try await multiPaneTests(root)
+            } else if CommandLine.arguments.contains("--file-drop-only") {
+                try await fileDropTests(root)
             } else if CommandLine.arguments.contains("--file-context-only") {
                 try await fileContextActionsTests(root)
             } else if CommandLine.arguments.contains("--navigation-workspace-only") {
@@ -482,6 +484,7 @@ struct Regression {
                 try await paneTests(root)
                 try await liveDirectoryTests(root)
                 try await managerTests(root)
+                try await fileDropTests(root)
                 try await fileContextActionsTests(root)
                 try await nativeUITests(root)
                 try await folderPreviewTests(root)

@@ -1,0 +1,64 @@
+import AppKit
+import SwiftUI
+
+private final class FileDragTestSource: NSView, NSDraggingSource {
+    var file: URL!
+    override func mouseDown(with event: NSEvent) {}
+    override func mouseDragged(with event: NSEvent) {
+        let item = NSDraggingItem(pasteboardWriter: file as NSURL)
+        item.setDraggingFrame(bounds, contents: NSImage(systemSymbolName: "doc", accessibilityDescription: nil)!)
+        beginDraggingSession(with: [item], event: event, source: self)
+    }
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        [.move, .copy]
+    }
+}
+
+extension Regression {
+    static func iconFileDropTest(_ root: URL) async throws {
+        let dir = try folder(root, "icon-target").resolvingSymlinksInPath()
+        let images = try folder(dir, "Images")
+        let app = AppModel(), pane = app.active
+        defer { app.stop() }
+        pane.navigate(to: dir)
+        try await until("icon drop rows ready") { !pane.loading }
+        let frame = NSRect(x: 200, y: 200, width: 500, height: 250)
+        let window = NSWindow(contentRect: frame, styleMask: .titled, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let content = NSView(frame: NSRect(origin: .zero, size: frame.size))
+        let source = FileDragTestSource(frame: NSRect(x: 10, y: 90, width: 50, height: 50))
+        source.file = try file(root, "drag.txt", "grid")
+        let host = NSHostingView(rootView: IconGridView(pane: pane, app: app, scale: 1))
+        host.frame = NSRect(x: 100, y: 0, width: 400, height: 250)
+        content.addSubview(source); content.addSubview(host); window.contentView = content
+        window.makeKeyAndOrderFront(nil)
+        defer { window.orderOut(nil); window.contentView = nil; window.close() }
+        try await Task.sleep(for: .milliseconds(180))
+        let origin = NSPoint(x: 32, y: 110), target = NSPoint(x: 166, y: 205)
+        func event(_ type: NSEvent.EventType, _ point: NSPoint) -> NSEvent {
+            NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                               windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1)!
+        }
+        func warp(_ screen: NSPoint) {
+            CGWarpMouseCursorPosition(CGPoint(x: screen.x, y: NSScreen.screens[0].frame.maxY - screen.y))
+        }
+        let previous = NSEvent.mouseLocation
+        defer { warp(previous) }
+        let enter = Timer(timeInterval: 0.2, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                warp(window.convertPoint(toScreen: target))
+                NSApp.postEvent(event(.leftMouseDragged, target), atStart: true)
+            }
+        }
+        let drop = Timer(timeInterval: 0.6, repeats: false) { _ in
+            MainActor.assumeIsolated { NSApp.postEvent(event(.leftMouseUp, target), atStart: true) }
+        }
+        RunLoop.main.add(enter, forMode: .common); RunLoop.main.add(drop, forMode: .common)
+        defer { enter.invalidate(); drop.invalidate() }
+        warp(window.convertPoint(toScreen: origin))
+        window.sendEvent(event(.leftMouseDown, origin))
+        window.sendEvent(event(.leftMouseDragged, NSPoint(x: origin.x + 10, y: origin.y)))
+        try await until("native drop into icon folder") { contents(images.appending(path: "drag.txt")) == "grid" }
+        try check(!FileOperationSafety.exists(source.file), "native drag onto a folder icon moves the file on the same volume")
+    }
+}
