@@ -91,7 +91,7 @@ final class IconFileDropView: NSView {
                                     recheck: perform)
         highlight = decision.operation.isEmpty || perform ? nil : folder?.value
         if perform, !decision.operation.isEmpty {
-            app?.dropTransfer(decision.urls, into: target, move: decision.operation == .move)
+            app?.transferFiles(decision.urls, into: target, move: decision.operation == .move, fromDrop: true)
         }
         return decision.operation
     }

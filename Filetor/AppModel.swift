@@ -743,17 +743,17 @@ final class AppModel {
         }
     }
 
-    func dropTransfer(_ urls: [URL], into dir: URL, move: Bool) {
+    func transferFiles(_ urls: [URL], into dir: URL, move: Bool, fromDrop: Bool = false) {
         let items = urls
             .filter { $0 != dir && !(move && $0.deletingLastPathComponent() == dir) }
             .map { (src: $0, dstDir: dir) }
-        transfers.start(items: items, move: move)
+        transfers.start(items: items, move: move, fromDrop: fromDrop)
     }
 
     func transfer(_ urls: Set<URL>, move: Bool) {
         guard !urls.isEmpty else { return }
         chooseOtherPane(from: active, title: move ? L10n.tr("Move to Pane") : L10n.tr("Copy to Pane")) { [weak self] target in
-            self?.dropTransfer(Array(urls), into: target.directory, move: move)
+            self?.transferFiles(Array(urls), into: target.directory, move: move)
         }
     }
 }

@@ -8,7 +8,7 @@ extension Regression {
         let app = AppModel(), pane = app.active
         defer { app.stop() }
         var thuds = 0
-        app.transfers.playMoveSound = { thuds += 1 }
+        app.transfers.playTransferSound = { thuds += 1 }
         pane.navigate(to: dir)
         try await until("drop folder loads") { !pane.loading }
         let model = FileTableView(pane: pane, app: app, items: pane.sortedItems, selection: [],
@@ -39,11 +39,11 @@ extension Regression {
         try await until("copy-only drop finishes") { !app.transfers.hasActive }
         try check(contents(photo) == "original" && contents(nested) == "original", "copy-only drop preserves the source")
 
-        try check(thuds == 1, "a copy-only drop does not play the move sound")
+        try check(thuds == 2, "a copy-only drop plays exactly one completion sound")
         let a = try file(dir, "a.txt"), b = try file(dir, "b.txt")
-        app.dropTransfer([a, b], into: destination, move: true)
+        app.transferFiles([a, b], into: destination, move: true, fromDrop: true)
         try await until("batch move finishes") { !app.transfers.hasActive }
-        try check(thuds == 2 && !FileOperationSafety.exists(a) && !FileOperationSafety.exists(b),
+        try check(thuds == 3 && !FileOperationSafety.exists(a) && !FileOperationSafety.exists(b),
                   "a batch move plays once for the whole transfer")
         app.transfers.start(items: [(nested, destination)], move: true)
         try await until("no-op finishes") { !app.transfers.hasActive }
@@ -54,8 +54,17 @@ extension Regression {
         let good = try file(dir, "valid.txt")
         app.transfers.start(items: [(good, destination), (dir.appending(path: "missing"), destination)], move: true)
         try await until("partially failed move finishes") { !app.transfers.hasActive }
-        try check(thuds == 2 && app.alert != nil && !FileOperationSafety.exists(good) && FileOperationSafety.exists(photo),
+        try check(thuds == 3 && app.alert != nil && !FileOperationSafety.exists(good) && FileOperationSafety.exists(photo),
                   "no-op, skipped, cancelled and partially failed moves stay silent")
+
+        let plain = try file(dir, "menu-copy.txt")
+        app.transferFiles([plain], into: destination, move: false)
+        try await until("ordinary copy finishes") { !app.transfers.hasActive }
+        try check(thuds == 3 && contents(destination.appending(path: plain.lastPathComponent)) == "fixture",
+                  "a non-drag copy stays silent")
+        app.transfers.start(items: [(photo, destination)], move: false, fromDrop: true, conflict: .skip)
+        try await until("skipped copy drop finishes") { !app.transfers.hasActive }
+        try check(thuds == 3, "a drop with no copied items stays silent")
 
         let systemFile = URL(fileURLWithPath: "/System/Library/CoreServices/SystemVersion.plist")
         if FileDrop.device(systemFile, followLink: false) != FileDrop.device(dir, followLink: true) {
@@ -85,6 +94,7 @@ extension Regression {
             try check(coordinator.tableView(table, validateDrop: fixture, proposedRow: row, proposedDropOperation: .on) == .copy &&
                       coordinator.tableView(table, acceptDrop: fixture, row: row, dropOperation: .on), "cross-volume folder drop proposes and accepts copy")
             try await until("cross-volume drop finishes") { !app.transfers.hasActive }
+            try check(thuds == 4, "cross-volume drag emits one completion sound")
             try check(contents(fileURL) == "keep" && contents(destination.appending(path: fileURL.lastPathComponent)) == "keep",
                       "cross-volume drag copies contents and preserves the original on the other volume")
         }

@@ -168,7 +168,7 @@ extension AppModel {
         panel.message = move ? L10n.tr("Choose the folder to move the selection to") : L10n.tr("Choose the folder to copy the selection to")
         panel.directoryURL = active.currentURL
         guard panel.runModal() == .OK, let dir = panel.url else { return }
-        dropTransfer(Array(urls), into: dir, move: move)
+        transferFiles(Array(urls), into: dir, move: move)
     }
 
     func openApps(for urls: Set<URL>) -> [URL] {

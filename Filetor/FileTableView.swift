@@ -583,7 +583,7 @@ struct FileTableView: NSViewRepresentable {
             let drop = fileDrop.resolve(board: info.draggingPasteboard, target: target,
                                         allowed: info.draggingSourceOperationMask, flags: NSEvent.modifierFlags, recheck: true)
             guard !drop.operation.isEmpty else { return false }
-            parent.app.dropTransfer(drop.urls, into: target, move: drop.operation == .move)
+            parent.app.transferFiles(drop.urls, into: target, move: drop.operation == .move, fromDrop: true)
             return true
         }
 
