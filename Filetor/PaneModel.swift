@@ -37,7 +37,7 @@ final class PaneModel: Identifiable {
     var searching = false
     var foldersScanned = 0
     /// Name of the tag whose files are shown (a Spotlight search over the whole Mac), nil in a normal folder.
-    var tagFilter: String? { didSet { invalidateRows(); if !treeActive { cancelExpandAll() } } }
+    private(set) var tagFilter: String? { didSet { invalidateRows() } }
     /// Set when the list shows a saved search (tagFilter then holds its name).
     var savedSearchID: UUID?
     var tagResults: [FileItem] = [] { didSet { invalidateRows() } }
@@ -77,7 +77,15 @@ final class PaneModel: Identifiable {
                 : hasSearchFilters ? items.filter { criteria.matches($0, name: filter) } : items
         }
         let top = ordered(visible, foldersFirst: foldersFirst)
-        let result = treeActive && !expanded.isEmpty ? flatten(top, foldersFirst: foldersFirst) : top
+        var result = top
+        tagDepths.removeAll(keepingCapacity: true)
+        if treeActive && !expanded.isEmpty {
+            if tagFilter != nil {
+                result = flattenTagResults(top, foldersFirst: foldersFirst)
+            } else {
+                result = flatten(top, foldersFirst: foldersFirst)
+            }
+        }
         cachedRows = (foldersFirst, result)
         return result
     }
@@ -101,7 +109,12 @@ final class PaneModel: Identifiable {
     @ObservationIgnored private var expandAllTask: Task<Void, Never>?
     @ObservationIgnored private var expandAllGeneration = UUID()
 
-    var canExpandAll: Bool { treeActive && !loading && items.contains(where: \.expandable) }
+    @ObservationIgnored private var tagDepths: [URL: Int] = [:]
+    private var directoryTree: (open: Set<URL>, children: [URL: [FileItem]])?
+    var directoryExpansions: Set<URL> { directoryTree?.open ?? expanded }
+    private var treeRoots: [FileItem] { tagFilter == nil ? items : tagResults }
+
+    var canExpandAll: Bool { treeActive && !loading && treeRoots.contains(where: \.expandable) }
     var canCollapseAll: Bool { treeActive && (expandingAll || !expanded.isEmpty) }
 
     func cancelExpandAll() {
@@ -123,7 +136,7 @@ final class PaneModel: Identifiable {
         let generation = UUID()
         expandAllGeneration = generation
         expandingAll = true
-        let root = currentURL, hidden = showHidden, roots = items
+        let root = currentURL, hidden = showHidden, roots = treeRoots
         expandAllTask = Task { [weak self] in
             let worker = Task.detached(priority: .userInitiated) {
                 try FolderExpansion.read(roots: roots, hidden: hidden, limits: limits)
@@ -148,12 +161,13 @@ final class PaneModel: Identifiable {
         }
     }
 
-    /// The tree is only used in the plain list of a folder, not in search results, tag views or filtered lists.
-    var treeActive: Bool { viewMode == 0 && tagFilter == nil && !searchActive && !hasSearchFilters }
+    /// Both directory and tag lists can be browsed in place; search results stay flat.
+    var treeActive: Bool { viewMode == 0 && savedSearchID == nil && !hasSearchFilters }
 
     /// How deep a row is below the folder that is shown (0 = directly inside it).
     func level(of url: URL) -> Int {
         guard treeActive else { return 0 }
+        if tagFilter != nil { return tagDepths[url] ?? 0 }
         return max(0, url.pathComponents.count - currentURL.pathComponents.count - 1)
     }
 
@@ -166,6 +180,32 @@ final class PaneModel: Identifiable {
             }
         }
         return out
+    }
+
+    // A tag match is a root unless an open, reachable folder already displays it.
+    // Discover these edges first: the child can sort before its tagged parent.
+    private func flattenTagResults(_ roots: [FileItem], foldersFirst: Bool) -> [FileItem] {
+        var nested = Set<URL>(), visited = Set<URL>()
+        func discover(_ folder: FileItem) {
+            guard folder.expandable, expanded.contains(folder.url),
+                  visited.insert(folder.url).inserted, let list = children[folder.url] else { return }
+            for item in list {
+                nested.insert(item.url)
+                discover(item)
+            }
+        }
+        roots.forEach(discover)
+        var rows = [FileItem]()
+        func append(_ item: FileItem, depth: Int) {
+            guard tagDepths[item.url] == nil else { return }
+            tagDepths[item.url] = depth
+            rows.append(depth == 0 ? item : Self.withParentFolder(item))
+            if item.expandable, expanded.contains(item.url), let list = children[item.url] {
+                for child in ordered(list, foldersFirst: foldersFirst) { append(child, depth: depth + 1) }
+            }
+        }
+        for root in roots where !nested.contains(root.url) { append(root, depth: 0) }
+        return rows
     }
 
     nonisolated static func readDirectory(_ dir: URL, hidden: Bool, explicitRoot: Bool = false) throws -> [FileItem] {
@@ -187,7 +227,8 @@ final class PaneModel: Identifiable {
     func expand(_ url: URL) {
         let url = url.standardizedFileURL
         guard treeActive, !loadingFolders.contains(url), FileItem(url: url).expandable,
-              url.path.hasPrefix(currentURL.path == "/" ? "/" : currentURL.path + "/") else { return }
+              (tagFilter != nil ? sortedItems.contains { $0.url == url }
+                                : url.path.hasPrefix(currentURL.path == "/" ? "/" : currentURL.path + "/")) else { return }
         expanded.insert(url)
         loadingFolders.insert(url)
         expansionErrors[url] = nil
@@ -222,7 +263,8 @@ final class PaneModel: Identifiable {
         }
         expanded = expanded.filter { $0 != url && !$0.path.hasPrefix(prefix) }
         children = children.filter { $0.key != url && !$0.key.path.hasPrefix(prefix) }
-        selection = selection.filter { !$0.path.hasPrefix(prefix) }
+        if tagFilter == nil { selection = selection.filter { !$0.path.hasPrefix(prefix) } }
+        else if !selection.isEmpty { selection.formIntersection(sortedItems.map(\.url)) }
     }
 
     func collapseAll() {
@@ -232,7 +274,8 @@ final class PaneModel: Identifiable {
         loadingFolders.removeAll()
         expanded.removeAll()
         children.removeAll()
-        selection = selection.filter { $0.deletingLastPathComponent() == currentURL }
+        if tagFilter == nil { selection = selection.filter { $0.deletingLastPathComponent() == currentURL } }
+        else { selection.formIntersection(tagResults.map(\.url)) }
     }
 
     func setVisible(_ value: Bool, owner: UUID? = nil) {
@@ -403,7 +446,26 @@ final class PaneModel: Identifiable {
         }
     }
 
+    private func switchQueryTree(entering: Bool) {
+        cancelExpansions()
+        loadTask?.cancel()
+        loadGeneration = UUID()
+        loading = false
+        expansionErrors.removeAll()
+        errorMessage = nil
+        if entering {
+            if tagFilter == nil { directoryTree = (expanded, children) }
+            expanded = []
+            children = [:]
+        } else if let tree = directoryTree {
+            expanded = tree.open
+            children = tree.children
+            directoryTree = nil
+        }
+    }
+
     func showSaved(_ search: SavedSearch) {
+        switchQueryTree(entering: true)
         savedSearchID = search.id
         tagFilter = search.name
         tagResults = []
@@ -414,6 +476,7 @@ final class PaneModel: Identifiable {
     }
 
     func showTag(_ name: String) {
+        switchQueryTree(entering: true)
         savedSearchID = nil
         let onNetwork = (try? currentURL.resourceValues(forKeys: [.volumeIsLocalKey]))?.volumeIsLocal == false
         tagScanRoot = onNetwork ? currentURL : nil
@@ -426,6 +489,8 @@ final class PaneModel: Identifiable {
     }
 
     func clearTag() {
+        guard tagFilter != nil else { return }
+        switchQueryTree(entering: false)
         tagTask?.cancel()
         tagFilter = nil
         savedSearchID = nil
@@ -458,14 +523,20 @@ final class PaneModel: Identifiable {
         }
     }
 
-    private func showTagResults(_ urls: [URL], finished: Bool) {
-        let home = NSHomeDirectory()
-        tagResults = urls.map { url in
-            var item = FileItem(url: url)
-            var parent = url.deletingLastPathComponent().path
-            if parent.hasPrefix(home) { parent = "~" + String(parent.dropFirst(home.count)) }
-            item.folder = parent
-            return item
+    private static func withParentFolder(_ item: FileItem) -> FileItem {
+        var row = item
+        row.folder = (item.url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath
+        return row
+    }
+
+    func showTagResults(_ urls: [URL], finished: Bool) {
+        var seen = Set<URL>()
+        tagResults = urls.compactMap { url in
+            // Spotlight emits paths without a directory hint. Match the URL identity
+            // returned by directory enumeration, including its trailing slash.
+            let canonical = URL(fileURLWithPath: url.path)
+            guard seen.insert(canonical.standardizedFileURL).inserted else { return nil }
+            return Self.withParentFolder(FileItem(url: canonical))
         }
         if finished { tagSearching = false }
     }
@@ -480,14 +551,19 @@ final class PaneModel: Identifiable {
         let root = currentURL
         let hidden = showHidden
         let base = root.path == "/" ? "/" : root.path + "/"
-        let openFolders = expanded.filter { $0.path.hasPrefix(base) }.sorted { $0.pathComponents.count < $1.pathComponents.count }
-        if !keepSelection { selection.removeAll(); items = []; children = [:] }
+        let isQuery = tagFilter != nil
+        let openFolders = expanded.filter { isQuery || $0.path.hasPrefix(base) }.sorted { $0.pathComponents.count < $1.pathComponents.count }
+        if !keepSelection {
+            selection.removeAll()
+            if !isQuery { items = [] }
+            children = [:]
+        }
         loading = true
         errorMessage = nil
         trashAccessDenied = false
         loadTask = Task { [weak self] in
             let worker = Task.detached(priority: .userInitiated) {
-                let items = try Self.readDirectory(root, hidden: hidden, explicitRoot: true)
+                let items = isQuery ? nil : try Self.readDirectory(root, hidden: hidden, explicitRoot: true)
                 var descendants: [URL: [FileItem]] = [:]
                 for url in openFolders {
                     try Task.checkCancellation()
@@ -501,8 +577,8 @@ final class PaneModel: Identifiable {
             defer { if self.needsDirectoryRefresh { self.refreshVisibleDirectory() } }
             switch result {
             case .success(let (items, descendants)):
-                self.items = items
-                if self.isVisible && self.lastRecordedDirectory != root {
+                if let items { self.items = items }
+                if !isQuery, self.isVisible && self.lastRecordedDirectory != root {
                     RecentFolders.shared.record(root)
                     self.lastRecordedDirectory = root
                 }
@@ -510,9 +586,10 @@ final class PaneModel: Identifiable {
                 let completedMeanwhile = self.children.filter { !openFolders.contains($0.key) && self.expanded.contains($0.key) }
                 self.children = descendants.filter { self.expanded.contains($0.key) }
                     .merging(completedMeanwhile) { _, newer in newer }
-                for url in Array(self.expanded) where url.path.hasPrefix(base) && self.children[url] == nil && !self.loadingFolders.contains(url) {
+                for url in Array(self.expanded) where (isQuery || url.path.hasPrefix(base)) && self.children[url] == nil && !self.loadingFolders.contains(url) {
                     self.expand(url)
                 }
+                guard let items else { self.revision += 1; return }
                 TagStore.shared.remember(items.flatMap(\.tags))
                 let present = Set(items.map(\.url)).union(self.children.values.flatMap { $0.map(\.url) })
                 if self.tagFilter == nil && !self.searchActive {

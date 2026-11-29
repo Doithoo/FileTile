@@ -71,6 +71,45 @@ extension Regression {
         try await Task.sleep(for: .milliseconds(100))
         try check(!pane.expandingAll && pane.expanded.isEmpty, "closing or hiding a pane cancels its pending work")
 
+        // Spotlight supplies absolute paths with no directory hint. The tagged
+        // locations need not belong to the folder that was open in the pane.
+        let tagsPane = PaneModel(url: empty)
+        defer { tagsPane.stop() }
+        tagsPane.showTag("FileTile-regression-" + UUID().uuidString)
+        try await until("empty fixture tag query") { !tagsPane.tagSearching }
+        let matches = [b, a, b].map { URL(fileURLWithPath: $0.path, isDirectory: false) }
+        tagsPane.showTagResults(matches, finished: true)
+        tagsPane.sortOrder = [KeyPathComparator(\FileItem.name, comparator: .localizedStandard, order: .reverse)]
+        try check(tagsPane.treeActive && tagsPane.canExpandAll && tagsPane.sortedItems.count == 2 &&
+                  tagsPane.level(of: b) == 0, "tagged folders from different depths start at level zero")
+        tagsPane.toggleExpanded(a)
+        try await until("open a tagged folder outside current directory") { !tagsPane.loadingFolders.contains(a) }
+        tagsPane.toggleExpanded(b)
+        try await until("open nested tag result") { !tagsPane.loadingFolders.contains(b) }
+        let rows = tagsPane.sortedItems
+        try check(rows.map(\.url) == [a, b, leaf] && tagsPane.level(of: b) == 1 && tagsPane.level(of: leaf) == 2,
+                  "tagged child appears only under its expanded parent; untagged grandchild is visible")
+        try check(rows.last?.folder == (b.path as NSString).abbreviatingWithTildeInPath, "untagged child has correct Folder column")
+        tagsPane.selection = [b, leaf]
+        tagsPane.collapse(a)
+        try check(Set(tagsPane.sortedItems.map(\.url)) == [a, b] && tagsPane.level(of: b) == 0 && tagsPane.selection == [b],
+                  "collapse restores tagged descendant as a root and clears only vanished selections")
+        tagsPane.expandAll(limits: .init(folders: 2, items: 100, depth: 10))
+        try await until("expand overlapping tagged roots") { !tagsPane.expandingAll }
+        try check(tagsPane.sortedItems.map(\.url) == [a, b, leaf] && tagsPane.errorMessage == nil &&
+                  PaneSnapshot(tagsPane).expanded.isEmpty, "bulk expansion reads each tag folder once without changing restored directory")
+        let added = try file(b, "new.txt")
+        tagsPane.load()
+        try await until("refresh expanded tag folder") { !tagsPane.loading }
+        try check(tagsPane.sortedItems.contains { $0.url == added } && tagsPane.level(of: added) == 2,
+                  "refresh re-reads expanded folders outside the current directory")
+        try fm.removeItem(at: added)
+        tagsPane.filter = "中文"
+        try check(!tagsPane.treeActive && tagsPane.sortedItems.map(\.url) == [b], "filtering a tag keeps matches flat")
+        tagsPane.filter = ""
+        tagsPane.clearTag()
+        try check(tagsPane.expanded.isEmpty, "leaving a tag restores the directory tree")
+
         let suite = "FolderExpansionToolbar-\(UUID())"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -138,5 +177,25 @@ extension Regression {
         try await Task.sleep(for: .milliseconds(100))
         try check(helpViews(host).filter { $0.toolTip?.contains("Use List View without search filters") == true }.count == 2,
                   "disabled icon-only controls explain how to enable folder expansion")
+
+        active.viewMode = 0
+        active.showTag("FileTile-disclosure-" + UUID().uuidString)
+        try await until("tag view query ends") { !active.tagSearching }
+        active.showTagResults([b], finished: true)
+        func tableIn(_ view: NSView) -> NSTableView? {
+            if let table = view as? NSTableView { return table }
+            return view.subviews.lazy.compactMap(tableIn).first
+        }
+        func triangle() -> NSButton? {
+            guard let table = tableIn(host), table.numberOfRows > 0 else { return nil }
+            return table.view(atColumn: 0, row: 0, makeIfNecessary: true)?.subviews.compactMap { $0 as? NSButton }.first
+        }
+        try await until("tagged folder disclosure appears") { tableIn(host)?.numberOfRows == 1 && triangle() != nil }
+        triangle()?.performClick(nil)
+        try await until("tag disclosure reveals untagged file") { tableIn(host)?.numberOfRows == 2 && active.expanded.contains(b) }
+        triangle()?.performClick(nil)
+        try await until("tag disclosure collapses") { tableIn(host)?.numberOfRows == 1 && active.expanded.isEmpty }
+        try check(active.tagFilter != nil && active.sortedItems.map(\.url) == [b], "clicking the native disclosure opens and closes the folder without leaving the tag")
+
     }
 }

@@ -69,9 +69,9 @@ struct FileListView: View {
             }
             table
                 .overlay {
-                    if pane.loading && pane.items.isEmpty {
+                    if pane.tagFilter == nil && pane.loading && pane.items.isEmpty {
                         ProgressView(L10n.tr("Loading folder…"))
-                    } else if let message = pane.errorMessage, pane.items.isEmpty {
+                    } else if let message = pane.errorMessage, pane.tagFilter == nil && pane.items.isEmpty {
                         ContentUnavailableView {
                             Label(pane.trashAccessDenied ? L10n.tr("Allow access to Trash") : L10n.tr("Cannot open folder"), systemImage: "lock")
                         } description: {
@@ -138,7 +138,7 @@ struct FileListView: View {
             showExtensions: showExtensions, previews: previews
         )
         .safeAreaInset(edge: .bottom) {
-            if let error = pane.errorMessage, !pane.items.isEmpty {
+            if let error = pane.errorMessage, pane.tagFilter != nil || !pane.items.isEmpty {
                 HStack {
                     Text(error).font(.caption).foregroundStyle(.orange)
                     Spacer()
@@ -155,7 +155,7 @@ struct FileListView: View {
 
     private var statusText: String {
         if let tag = pane.tagFilter {
-            let n = pane.sortedItems.count
+            let n = pane.filter.isEmpty ? pane.tagResults.count : pane.sortedItems.count
             let count = n == 1 ? L10n.tr("1 item") : L10n.tr("\(n) items")
             return (pane.tagSearching ? L10n.tr("Searching, ") : "") + (pane.savedSearchID != nil ? L10n.tr("\(count) in \(tag)") : L10n.tr("\(count) tagged \(tag)"))
         }

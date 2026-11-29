@@ -16,7 +16,11 @@ nonisolated enum FolderExpansion {
 
     static func read(roots: [FileItem], hidden: Bool, limits: Limits) throws -> Result {
         var result = Result()
-        var queue = roots.filter(\.expandable).map { ($0.url, 1) }
+        var scheduled = Set<URL>()
+        func enqueue(_ items: [FileItem], depth: Int) -> [(URL, Int)] {
+            items.compactMap { $0.expandable && scheduled.insert($0.url).inserted ? ($0.url, depth) : nil }
+        }
+        var queue = enqueue(roots, depth: 1)
         var index = 0
         var count = roots.count
         while index < queue.count {
@@ -40,7 +44,7 @@ nonisolated enum FolderExpansion {
                 }
                 count += children.count
                 result.children[url] = children
-                queue += children.filter(\.expandable).map { ($0.url, depth + 1) }
+                queue += enqueue(children, depth: depth + 1)
             } catch is CancellationError {
                 throw CancellationError()
             } catch {

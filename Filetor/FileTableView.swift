@@ -102,7 +102,7 @@ struct FileTableView: NSViewRepresentable {
         c.parent = self
         guard let table = c.table else { return }
 
-        let settings: [CGFloat] = [scale, striped ? 1 : 0, effectiveRowHeight, showExtensions ? 1 : 0, previews ? 1 : 0]
+        let settings: [CGFloat] = [scale, striped ? 1 : 0, effectiveRowHeight, showExtensions ? 1 : 0, previews ? 1 : 0, pane.treeActive ? 1 : 0]
         let settingsChanged = settings != c.lastSettings
         let itemsChanged = items != c.items
         let treeState = pane.expanded.symmetricDifference(pane.loadingFolders)
@@ -136,7 +136,7 @@ struct FileTableView: NSViewRepresentable {
             // Reloading while a name is being edited would end the edit, so it waits until the edit is over.
             if c.renaming {
                 c.needsReload = true
-            } else if !settingsChanged, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+            } else if pane.tagFilter == nil, !settingsChanged, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
                       let change = Coordinator.blockChange(from: oldItems, to: items) {
                 // A folder was opened or closed in place: its rows slide in or out instead of the list jumping.
                 c.animate(change)

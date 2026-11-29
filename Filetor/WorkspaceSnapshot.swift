@@ -22,7 +22,7 @@ struct PaneSnapshot: Codable {
         path = pane.currentURL.path
         view = pane.viewMode
         hidden = pane.showHidden
-        expanded = pane.expanded.map(\.path)
+        expanded = pane.directoryExpansions.map(\.path)
         sort = pane.sortOrder.first.map { FileTableView.Coordinator.key(for: $0) } ?? "name"
         ascending = pane.sortOrder.first?.order != .reverse
     }
