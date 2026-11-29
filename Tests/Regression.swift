@@ -442,6 +442,7 @@ struct Regression {
                 try await liveDirectoryTests(root)
             } else if CommandLine.arguments.contains("--quality-only") {
                 try await qualityTests(root)
+                try await applicationSizeTests(root)
             } else if CommandLine.arguments.contains("--help-only") {
                 try await helpTests()
             } else if CommandLine.arguments.contains("--folder-expansion-only") {
@@ -498,6 +499,7 @@ struct Regression {
                 try await multiPaneTests(root)
                 try await paneDragTests(root)
                 try await folderExpansionTests(root)
+                try await applicationSizeTests(root)
                 try await helpTests()
             }
             print("\nAll \(checks) regression checks passed.")

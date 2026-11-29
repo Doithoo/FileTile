@@ -74,7 +74,7 @@ final class PaneModel: Identifiable {
             visible = filter.isEmpty ? tagResults : tagResults.filter { $0.name.localizedCaseInsensitiveContains(filter) }
         } else {
             visible = searchActive ? searchResults
-                : hasSearchFilters ? items.filter { criteria.matches($0, name: filter) } : items
+                : hasSearchFilters ? items.filter { criteria.matches(withApplicationSize($0), name: filter) } : items
         }
         let top = ordered(visible, foldersFirst: foldersFirst)
         var result = top
@@ -91,7 +91,8 @@ final class PaneModel: Identifiable {
     }
 
     private func ordered(_ list: [FileItem], foldersFirst: Bool) -> [FileItem] {
-        let sorted = list.sorted(using: sortOrder)
+        let sized = applicationSizes.isEmpty ? list : list.map(withApplicationSize)
+        let sorted = sized.sorted(using: sortOrder)
         guard foldersFirst else { return sorted }
         return sorted.filter { $0.isDirectory } + sorted.filter { !$0.isDirectory }
     }
@@ -718,13 +719,71 @@ final class PaneModel: Identifiable {
         }
     }
 
+    struct ApplicationSizeRequest: Equatable, Sendable {
+        let urls: Set<URL>
+        let revision: Int
+    }
+
+    @ObservationIgnored private var applicationSizes = [URL: Int64]() { didSet { invalidateRows() } }
+
+    private func withApplicationSize(_ item: FileItem) -> FileItem {
+        guard let size = applicationSizes[item.url], item.isApplicationBundle else { return item }
+        var row = item
+        row.size = size
+        row.sizeCalculated = true
+        return row
+    }
+
+    var applicationSizeRequest: ApplicationSizeRequest? {
+        let roots = tagFilter != nil ? tagResults : searchActive ? searchResults : items
+        var urls = Set(roots.lazy.filter(\.isApplicationBundle).map(\.url))
+        if treeActive {
+            for folder in expanded {
+                if let list = children[folder] { urls.formUnion(list.lazy.filter(\.isApplicationBundle).map(\.url)) }
+            }
+        }
+        return urls.isEmpty ? nil : .init(urls: urls, revision: revision)
+    }
+
+    /// Bound to the lifetime of the list, so navigating away also cancels a slow volume scan.
+    func loadApplicationSizes(_ request: ApplicationSizeRequest?) async {
+        guard let request else {
+            if !applicationSizes.isEmpty { applicationSizes = [:] }
+            return
+        }
+        let worker = Task.detached(priority: .utility) { [weak self] in
+            var indexed = [URL: Int64](), missing = [URL]()
+            for url in request.urls {
+                guard !Task.isCancelled else { return }
+                if let size = ApplicationBundleSize.indexed(url) { indexed[url] = size }
+                else { missing.append(url) }
+            }
+            await self?.setApplicationSizes(indexed)
+            for url in missing {
+                guard !Task.isCancelled else { return }
+                if let size = ApplicationBundleSize.measure(url) {
+                    await self?.setMeasuredApplicationSize(size, at: url)
+                }
+            }
+        }
+        await withTaskCancellationHandler { await worker.value } onCancel: { worker.cancel() }
+    }
+
+    private func setApplicationSizes(_ sizes: [URL: Int64]) {
+        if !Task.isCancelled && sizes != applicationSizes { applicationSizes = sizes }
+    }
+
+    private func setMeasuredApplicationSize(_ size: Int64, at url: URL) {
+        if !Task.isCancelled { applicationSizes[url] = size }
+    }
+
     @ObservationIgnored private var sizeTask: Task<Void, Never>?
 
     /// Calculates the total size of every folder in the background when "Calculate all folder sizes" is on.
     private func startFolderSizes() {
         sizeTask?.cancel()
         guard isVisible, UserDefaults.standard.bool(forKey: "calculateFolderSizes") else { return }
-        let folders = items.filter(\.isDirectory).map(\.url)
+        let folders = items.filter { $0.isDirectory && !$0.isApplicationBundle }.map(\.url)
         guard !folders.isEmpty else { return }
         let dir = currentURL
         sizeTask = Task { [weak self] in

@@ -125,7 +125,8 @@ struct FileListView: View {
     }
 
     private var listTable: some View {
-        FileTableView(
+        let request = pane.applicationSizeRequest
+        return FileTableView(
             pane: pane, app: app,
             items: pane.sortedItems,
             selection: pane.selection,
@@ -137,6 +138,7 @@ struct FileListView: View {
             rowSize: UserDefaults.standard.object(forKey: "listRowHeight") == nil ? nil : DisplayPreferences.rowHeight(rowHeight),
             showExtensions: showExtensions, previews: previews
         )
+        .task(id: request) { await pane.loadApplicationSizes(request) }
         .safeAreaInset(edge: .bottom) {
             if let error = pane.errorMessage, pane.tagFilter != nil || !pane.items.isEmpty {
                 HStack {
