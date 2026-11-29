@@ -96,8 +96,9 @@ with tempfile.TemporaryDirectory(dir=out) as temporary:
     for filename in ("Assets.car", "FileTile.icns"):
         shutil.copy2(catalog / filename, resources / filename)
     info.update(icon_info)
-for sound in ("TrashClick.wav", "MoveThud.wav"):
-    shutil.copy2(root / "Filetor" / sound, resources / sound)
+# Incremental local bundles may still contain the retired synthetic cues.
+for obsolete in ("TrashClick.wav", "MoveThud.wav"):
+    (resources / obsolete).unlink(missing_ok=True)
 (resources / "LICENSE.txt").write_text((root / "LICENSE").read_text())
 if (webp / "COPYING").exists():
     shutil.copy2(webp / "COPYING", resources / "libwebp-LICENSE.txt")

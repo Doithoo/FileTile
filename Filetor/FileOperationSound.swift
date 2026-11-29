@@ -1,24 +1,14 @@
 import AudioToolbox
-import Foundation
 
-/// App-lifetime sounds played through macOS's interface sound effects channel.
-struct FileOperationSound {
-    static let trash = Self("TrashClick")
-    static let move = Self("MoveThud")
-
-    private let id: SystemSoundID?
-
-    private init(_ name: String) {
-        var sound: SystemSoundID = 0
-        if let url = Bundle.main.url(forResource: name, withExtension: "wav"),
-           AudioServicesCreateSystemSoundID(url as CFURL, &sound) == noErr {
-            id = sound
-        } else {
-            id = nil
-        }
-    }
+/// The system-owned cues used by Finder on macOS 26. These desktop IDs
+/// have no public symbolic constants. Keep the mapping here and recheck
+/// it on new macOS releases; never dispose or ship system-owned sounds.
+enum FileOperationSound: SystemSoundID {
+    case transfer = 1
+    case moveToTrash = 16
+    case emptyTrash = 13
 
     func play() {
-        if let id { AudioServicesPlaySystemSound(id) }
+        AudioServicesPlaySystemSound(rawValue)
     }
 }

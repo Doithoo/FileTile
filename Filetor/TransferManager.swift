@@ -32,7 +32,7 @@ final class TransferManager {
     var jobs: [TransferJob] = []
     private var queue: [ConflictRequest] = []
 
-    @ObservationIgnored var playTransferSound: () -> Void = { FileOperationSound.move.play() }
+    @ObservationIgnored var playTransferSound: () -> Void = { FileOperationSound.transfer.play() }
     var onFinished: (() -> Void)?
     var onError: ((String) -> Void)?
     var onCompleted: ((_ move: Bool, _ records: [TransferRecord], _ batch: UUID?) -> Void)?
@@ -45,7 +45,7 @@ final class TransferManager {
         return active.map(\.fraction).reduce(0, +) / Double(active.count)
     }
 
-    func start(items: [(src: URL, dstDir: URL)], move: Bool, fromDrop: Bool = false, conflict: ConflictChoice? = nil, batch: UUID? = nil,
+    func start(items: [(src: URL, dstDir: URL)], move: Bool, conflict: ConflictChoice? = nil, batch: UUID? = nil,
                completion: (([TransferRecord]) -> Void)? = nil) {
         guard !items.isEmpty else { return }
         let verb = move ? L10n.tr("Moving") : L10n.tr("Copying")
@@ -84,7 +84,7 @@ final class TransferManager {
             TransferScheduler.shared.release(job.id)
             if !job.control.cancelled && failures.isEmpty {
                 job.fraction = 1
-                if fromDrop ? !engine.records.isEmpty : (move && engine.records.contains(where: \.moved)) {
+                if batch == nil && !engine.records.isEmpty {
                     playTransferSound()
                 }
             }

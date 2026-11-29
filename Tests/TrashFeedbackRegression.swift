@@ -9,7 +9,7 @@ extension Regression {
         pane.navigate(to: dir)
         try await until("fixture rows loaded") { pane.sortedItems.count == 3 && !pane.loading }
         var sounds = 0
-        app.playTrashSound = { sounds += 1 }
+        app.playTrashSound = { if $0 == .moveToTrash { sounds += 1 } }
         guard let trash = ToolCatalog.buttons.first(where: { $0.id == "trash" }) else {
             throw FileOperationSafety.failure("Missing Trash toolbar button")
         }

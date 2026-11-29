@@ -577,7 +577,7 @@ final class AppModel {
         transferClosures([TransferRecord(src: url, dst: url, moved: false, trashed: nil)])
     }
 
-    @ObservationIgnored var playTrashSound: () -> Void = { FileOperationSound.trash.play() }
+    @ObservationIgnored var playTrashSound: (FileOperationSound) -> Void = { $0.play() }
 
     func trash(_ urls: Set<URL>, from pane: PaneModel? = nil, completion: ((Set<URL>) -> Void)? = nil) {
         // Off the main thread: on a network disk trashItem can take a while before it fails, which showed the spinning wheel.
@@ -597,7 +597,7 @@ final class AppModel {
             transfers.jobs.removeAll { $0.id == job.id }
             let moved = Set(r.moved.map(\.original))
             if let pane, pane === active { selection?.apply(to: pane, moved: moved) }
-            if !moved.isEmpty, r.failed.isEmpty, r.noTrash.isEmpty, !job.control.cancelled { playTrashSound() }
+            if !moved.isEmpty, r.failed.isEmpty, r.noTrash.isEmpty, !job.control.cancelled { playTrashSound(.moveToTrash) }
             finishTrash(failed: r.failed, noTrash: r.noTrash, moved: r.moved)
             completion?(moved)
         }
@@ -743,11 +743,11 @@ final class AppModel {
         }
     }
 
-    func transferFiles(_ urls: [URL], into dir: URL, move: Bool, fromDrop: Bool = false) {
+    func transferFiles(_ urls: [URL], into dir: URL, move: Bool) {
         let items = urls
             .filter { $0 != dir && !(move && $0.deletingLastPathComponent() == dir) }
             .map { (src: $0, dstDir: dir) }
-        transfers.start(items: items, move: move, fromDrop: fromDrop)
+        transfers.start(items: items, move: move)
     }
 
     func transfer(_ urls: Set<URL>, move: Bool) {

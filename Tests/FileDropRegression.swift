@@ -41,7 +41,7 @@ extension Regression {
 
         try check(thuds == 2, "a copy-only drop plays exactly one completion sound")
         let a = try file(dir, "a.txt"), b = try file(dir, "b.txt")
-        app.transferFiles([a, b], into: destination, move: true, fromDrop: true)
+        app.transferFiles([a, b], into: destination, move: true)
         try await until("batch move finishes") { !app.transfers.hasActive }
         try check(thuds == 3 && !FileOperationSafety.exists(a) && !FileOperationSafety.exists(b),
                   "a batch move plays once for the whole transfer")
@@ -60,11 +60,11 @@ extension Regression {
         let plain = try file(dir, "menu-copy.txt")
         app.transferFiles([plain], into: destination, move: false)
         try await until("ordinary copy finishes") { !app.transfers.hasActive }
-        try check(thuds == 3 && contents(destination.appending(path: plain.lastPathComponent)) == "fixture",
-                  "a non-drag copy stays silent")
-        app.transfers.start(items: [(photo, destination)], move: false, fromDrop: true, conflict: .skip)
+        try check(thuds == 4 && contents(destination.appending(path: plain.lastPathComponent)) == "fixture",
+                  "a menu copy plays one transfer cue")
+        app.transfers.start(items: [(photo, destination)], move: false, conflict: .skip)
         try await until("skipped copy drop finishes") { !app.transfers.hasActive }
-        try check(thuds == 3, "a drop with no copied items stays silent")
+        try check(thuds == 4, "a drop with no copied items stays silent")
 
         let systemFile = URL(fileURLWithPath: "/System/Library/CoreServices/SystemVersion.plist")
         if FileDrop.device(systemFile, followLink: false) != FileDrop.device(dir, followLink: true) {
@@ -94,7 +94,7 @@ extension Regression {
             try check(coordinator.tableView(table, validateDrop: fixture, proposedRow: row, proposedDropOperation: .on) == .copy &&
                       coordinator.tableView(table, acceptDrop: fixture, row: row, dropOperation: .on), "cross-volume folder drop proposes and accepts copy")
             try await until("cross-volume drop finishes") { !app.transfers.hasActive }
-            try check(thuds == 4, "cross-volume drag emits one completion sound")
+            try check(thuds == 5, "cross-volume drag emits one completion sound")
             try check(contents(fileURL) == "keep" && contents(destination.appending(path: fileURL.lastPathComponent)) == "keep",
                       "cross-volume drag copies contents and preserves the original on the other volume")
         }

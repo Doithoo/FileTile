@@ -61,6 +61,8 @@ extension Regression {
             try check(contents(late) == "new-root", "a replaced Trash root stops deletion of the new directory contents")
         }
         let app = AppModel()
+        var cues: [FileOperationSound] = []
+        app.playTrashSound = { cues.append($0) }
         defer { app.stop() }
         app.groups.forEach { $0.current.navigate(to: trash) }
         app.requestTrashDeletion(root: trash)
@@ -112,6 +114,7 @@ extension Regression {
         try check(!FileOperationSafety.exists(late) && contents(failed) == "do-not-delete"
                   && app.alert?.contains("failure") == true,
                   "partial deletion completes independent items and identifies skipped failures")
+        try check(cues.isEmpty, "cancelled and partially failed emptying never plays a completion cue")
         app.alert = nil
         try await until("earlier confirmation closes") { window.attachedSheet == nil }
         app.pendingTrashDeletion = try TrashDeletion.snapshot(root: trash)
@@ -130,6 +133,7 @@ extension Regression {
         try await until("Trash deletion completes") { app.trashDeletionJob == nil }
         try check(try fm.contentsOfDirectory(atPath: trash.path).isEmpty,
                   "confirmed deletion empties the fixture and leaves the Trash directory intact")
+        try check(cues == [.emptyTrash], "successful emptying plays the distinct Finder empty Trash cue once")
         try check(app.alert == nil && !app.transfers.hasActive, "successful Trash deletion finishes progress without an error")
     }
 }
