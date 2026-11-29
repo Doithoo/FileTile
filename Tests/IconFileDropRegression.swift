@@ -33,6 +33,7 @@ extension Regression {
         let host = NSHostingView(rootView: IconGridView(pane: pane, app: app, scale: 1))
         host.frame = NSRect(x: 100, y: 0, width: 400, height: 250)
         content.addSubview(source); content.addSubview(host); window.contentView = content
+        NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         defer { window.orderOut(nil); window.contentView = nil; window.close() }
         func surface(_ view: NSView) -> IconFileDropView? {
@@ -71,7 +72,9 @@ extension Regression {
         warp(window.convertPoint(toScreen: origin))
         window.sendEvent(event(.leftMouseDown, origin))
         window.sendEvent(event(.leftMouseDragged, NSPoint(x: origin.x + 10, y: origin.y)))
-        try await until("native drop into icon folder") { contents(images.appending(path: "drag.txt")) == "grid" }
+        try await until("native drop finishes") {
+            contents(images.appending(path: "drag.txt")) == "grid" && !app.transfers.hasActive
+        }
         try check(sounds == 1, "the native icon drop emits one completion sound")
         try check(!FileOperationSafety.exists(source.file), "native drag onto a folder icon moves the file on the same volume")
     }
