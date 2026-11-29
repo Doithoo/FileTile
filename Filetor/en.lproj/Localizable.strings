@@ -762,3 +762,9 @@
 "⌥ ⌘ K to close" = "⌥ ⌘ K to close";
 "{0} available of {1}" = "{0} available of {1}";
 "Based on Filetor by David Praznik" = "Based on Filetor by David Praznik";
+"Trash on connected disks" = "Trash on connected disks";
+"Empty Trash on Disk…" = "Empty Trash on Disk…";
+"Open Trash from this Mac and connected disks in the selected pane." = "Open Trash from this Mac and connected disks in the selected pane.";
+"Disk" = "Disk";
+"The Trash path is a symbolic link and cannot be browsed." = "The Trash path is a symbolic link and cannot be browsed.";
+"Select items from one disk’s Trash at a time to delete permanently." = "Select items from one disk’s Trash at a time to delete permanently.";

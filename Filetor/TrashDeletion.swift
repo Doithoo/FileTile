@@ -156,3 +156,19 @@ struct EmptyTrashButton: View {
             }
     }
 }
+
+/// A combined listing is not a deletion target. Choose a physical disk first;
+/// the existing confirmation still snapshots and revalidates only that root.
+struct ChooseTrashToEmpty: View {
+    let roots: [URL]
+    let app: AppModel
+    var body: some View {
+        Menu(L10n.tr("Empty Trash on Disk…")) {
+            ForEach(roots, id: \.self) { root in
+                Button(TrashLocation.diskName(root)) { app.requestTrashDeletion(root: root) }
+            }
+        }
+        .fixedSize()
+        .disabled(roots.isEmpty || app.preparingTrashDeletion || app.trashDeletionJob != nil)
+    }
+}

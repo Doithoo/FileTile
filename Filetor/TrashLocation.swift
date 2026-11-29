@@ -26,6 +26,60 @@ enum TrashLocation {
         return nil
     }
 
+    nonisolated static func isCombined(_ url: URL) -> Bool { url.standardizedFileURL.path == home.path }
+
+    /// Only mounted local volumes and only the current user's directory. Discovery
+    /// must not create .Trashes on a disk just because the sidebar was opened.
+    nonisolated static func mountedRoots() -> [URL] {
+        let volumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: [.volumeIsLocalKey],
+                                                             options: [.skipHiddenVolumes]) ?? []
+        let external = volumes.filter {
+            $0.deletingLastPathComponent().path == "/Volumes" &&
+            $0.resolvingSymlinksInPath().path == $0.path &&
+            (try? $0.resourceValues(forKeys: [.volumeIsLocalKey]).volumeIsLocal) == true
+        }.map { $0.appendingPathComponent(".Trashes/\(getuid())", isDirectory: true) }
+        return [home] + external
+    }
+
+    nonisolated static func diskName(_ root: URL) -> String {
+        if isCombined(root) { return FileManager.default.displayName(atPath: "/") }
+        return root.deletingLastPathComponent().deletingLastPathComponent().lastPathComponent
+    }
+
+    nonisolated struct Listing {
+        var items: [FileItem] = []
+        var roots: [URL] = []
+        var issues: [String] = []
+        var denied = false
+    }
+
+    nonisolated static func read(roots: [URL], hidden: Bool) throws -> Listing {
+        var result = Listing(), seen = Set<String>()
+        for url in roots {
+            try Task.checkCancellation()
+            let root = url.standardizedFileURL
+            guard seen.insert(root.path).inserted else { continue }
+            result.roots.append(root)
+            do {
+                guard root.resolvingSymlinksInPath().path == root.path else {
+                    throw FileOperationSafety.failure(L10n.tr("The Trash path is a symbolic link and cannot be browsed."))
+                }
+                let name = diskName(root)
+                result.items += try PaneModel.readDirectory(root, hidden: hidden).map {
+                    var item = $0; item.folder = name; return item
+                }
+            } catch is CancellationError { throw CancellationError() }
+            catch {
+                let ns = error as NSError
+                if (error as? CocoaError)?.code == .fileReadNoSuchFile || (ns.domain == NSPOSIXErrorDomain && ns.code == Int(ENOENT)) { continue }
+                result.issues.append("\(diskName(root)): \(error.localizedDescription)")
+                result.denied = result.denied || (error as? CocoaError)?.code == .fileReadNoPermission ||
+                    (ns.domain == NSPOSIXErrorDomain && [Int(EPERM), Int(EACCES)].contains(ns.code))
+            }
+        }
+        return result
+    }
+
     nonisolated static func url(on volume: URL) throws -> URL {
         try FileManager.default.url(for: .trashDirectory, in: .userDomainMask,
                                     appropriateFor: volume, create: false)

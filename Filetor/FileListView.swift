@@ -37,7 +37,7 @@ struct FileListView: View {
                         Button(L10n.tr("Stop")) { app.transfers.cancel(job) }
                             .help(L10n.tr("Stop before the next item; completed deletions cannot be undone"))
                     } else {
-                        Text(app.preparingTrashDeletion ? L10n.tr("Preparing…") : L10n.tr("Trash on this disk")).lineLimit(1)
+                        Text(app.preparingTrashDeletion ? L10n.tr("Preparing…") : (pane.combinedTrash ? L10n.tr("Trash on connected disks") : L10n.tr("Trash on this disk"))).lineLimit(1)
                     }
                     Spacer(minLength: 0)
                     Button(L10n.tr("Move Out…")) {
@@ -46,7 +46,11 @@ struct FileListView: View {
                     }
                     .disabled(pane.selection.isEmpty)
                     .help(L10n.tr("Move selected items out of Trash to a folder you choose"))
-                    EmptyTrashButton(root: trashRoot, app: app, revision: pane.revision)
+                    if pane.combinedTrash {
+                        ChooseTrashToEmpty(roots: pane.trashRoots, app: app)
+                    } else {
+                        EmptyTrashButton(root: trashRoot, app: app, revision: pane.revision)
+                    }
                 }
                 .font(.caption).foregroundStyle(.secondary).padding(8)
                 Divider()
@@ -76,7 +80,7 @@ struct FileListView: View {
                             Label(pane.trashAccessDenied ? L10n.tr("Allow access to Trash") : L10n.tr("Cannot open folder"), systemImage: "lock")
                         } description: {
                             Text(pane.trashAccessDenied
-                                 ? FolderAccess.trashAccessExplanation
+                                 ? (pane.combinedTrash ? message + "\n" : "") + FolderAccess.trashAccessExplanation
                                  : message)
                         } actions: {
                             if pane.trashAccessDenied {
@@ -113,6 +117,12 @@ struct FileListView: View {
         }
         .onAppear { pane.setVisible(true, owner: visibilityOwner) }
         .onDisappear { pane.setVisible(false, owner: visibilityOwner) }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in
+            if pane.combinedTrash { pane.refreshVisibleDirectory() }
+        }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)) { _ in
+            if pane.combinedTrash { pane.refreshVisibleDirectory() }
+        }
     }
 
     @ViewBuilder
@@ -134,7 +144,7 @@ struct FileListView: View {
             scale: scale,
             striped: striped,
             compact: compactRows,
-            showFolder: pane.searchActive || pane.tagFilter != nil,
+            showFolder: pane.searchActive || pane.tagFilter != nil || pane.combinedTrash,
             rowSize: UserDefaults.standard.object(forKey: "listRowHeight") == nil ? nil : DisplayPreferences.rowHeight(rowHeight),
             showExtensions: showExtensions, previews: previews
         )
@@ -151,7 +161,7 @@ struct FileListView: View {
     }
 
     private var capacityRequest: CapacityRequest? {
-        guard statusBar, pane.tagFilter == nil, !pane.searchActive else { return nil }
+        guard statusBar, pane.tagFilter == nil, !pane.searchActive, !pane.combinedTrash else { return nil }
         return CapacityRequest(directory: pane.currentURL, revision: pane.revision)
     }
 

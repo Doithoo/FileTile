@@ -20,6 +20,8 @@ final class PaneModel: Identifiable {
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var loadGeneration = UUID()
     @ObservationIgnored private var lastRecordedDirectory: URL?
+    var combinedTrash: Bool { tagFilter == nil && TrashLocation.isCombined(currentURL) }
+    private(set) var trashRoots: [URL] = []
     var revision = 0
     var criteria = SearchCriteria() { didSet { invalidateRows(); if !treeActive { cancelExpandAll() }; if searchSubfolders { restartSearch() } } }
     var hasSearchFilters: Bool { !filter.isEmpty || !criteria.isEmpty }
@@ -91,7 +93,11 @@ final class PaneModel: Identifiable {
     }
 
     private func ordered(_ list: [FileItem], foldersFirst: Bool) -> [FileItem] {
-        let sized = applicationSizes.isEmpty ? list : list.map(withApplicationSize)
+        let sized = combinedTrash && !searchActive ? list.map { item in
+            var row = withApplicationSize(item)
+            if row.folder.isEmpty, let root = TrashLocation.root(containing: row.url) { row.folder = TrashLocation.diskName(root) }
+            return row
+        } : applicationSizes.isEmpty ? list : list.map(withApplicationSize)
         let sorted = sized.sorted(using: sortOrder)
         guard foldersFirst else { return sorted }
         return sorted.filter { $0.isDirectory } + sorted.filter { !$0.isDirectory }
@@ -169,7 +175,8 @@ final class PaneModel: Identifiable {
     func level(of url: URL) -> Int {
         guard treeActive else { return 0 }
         if tagFilter != nil { return tagDepths[url] ?? 0 }
-        return max(0, url.pathComponents.count - currentURL.pathComponents.count - 1)
+        let base = combinedTrash ? TrashLocation.root(containing: url) ?? currentURL : currentURL
+        return max(0, url.pathComponents.count - base.pathComponents.count - 1)
     }
 
     private func flatten(_ list: [FileItem], foldersFirst: Bool) -> [FileItem] {
@@ -228,7 +235,7 @@ final class PaneModel: Identifiable {
     func expand(_ url: URL) {
         let url = url.standardizedFileURL
         guard treeActive, !loadingFolders.contains(url), FileItem(url: url).expandable,
-              (tagFilter != nil ? sortedItems.contains { $0.url == url }
+              (tagFilter != nil || combinedTrash ? sortedItems.contains { $0.url == url }
                                 : url.path.hasPrefix(currentURL.path == "/" ? "/" : currentURL.path + "/")) else { return }
         expanded.insert(url)
         loadingFolders.insert(url)
@@ -275,7 +282,8 @@ final class PaneModel: Identifiable {
         loadingFolders.removeAll()
         expanded.removeAll()
         children.removeAll()
-        if tagFilter == nil { selection = selection.filter { $0.deletingLastPathComponent() == currentURL } }
+        if combinedTrash { selection.formIntersection(items.map(\.url)) }
+        else if tagFilter == nil { selection = selection.filter { $0.deletingLastPathComponent() == currentURL } }
         else { selection.formIntersection(tagResults.map(\.url)) }
     }
 
@@ -553,7 +561,8 @@ final class PaneModel: Identifiable {
         let hidden = showHidden
         let base = root.path == "/" ? "/" : root.path + "/"
         let isQuery = tagFilter != nil
-        let openFolders = expanded.filter { isQuery || $0.path.hasPrefix(base) }.sorted { $0.pathComponents.count < $1.pathComponents.count }
+        let combined = combinedTrash
+        let openFolders = expanded.filter { isQuery || (combined ? TrashLocation.contains($0) : $0.path.hasPrefix(base)) }.sorted { $0.pathComponents.count < $1.pathComponents.count }
         if !keepSelection {
             selection.removeAll()
             if !isQuery { items = [] }
@@ -564,20 +573,27 @@ final class PaneModel: Identifiable {
         trashAccessDenied = false
         loadTask = Task { [weak self] in
             let worker = Task.detached(priority: .userInitiated) {
-                let items = isQuery ? nil : try Self.readDirectory(root, hidden: hidden, explicitRoot: true)
+                let listing = combined ? try TrashLocation.read(roots: TrashLocation.mountedRoots(), hidden: hidden) : nil
+                let items = isQuery ? nil : try listing?.items ?? Self.readDirectory(root, hidden: hidden, explicitRoot: true)
                 var descendants: [URL: [FileItem]] = [:]
                 for url in openFolders {
                     try Task.checkCancellation()
                     if let list = try? Self.readDirectory(url, hidden: hidden) { descendants[url] = list }
                 }
-                return (items, descendants)
+                return (items, descendants, listing)
             }
             let result = await withTaskCancellationHandler { await worker.result } onCancel: { worker.cancel() }
             guard let self, !Task.isCancelled, self.loadGeneration == generation, self.currentURL == root else { return }
             self.loading = false
             defer { if self.needsDirectoryRefresh { self.refreshVisibleDirectory() } }
             switch result {
-            case .success(let (items, descendants)):
+            case .success(let (items, descendants, listing)):
+                if let listing {
+                    self.trashRoots = listing.roots
+                    self.syncTrashWatches(listing.roots)
+                    self.trashAccessDenied = listing.denied
+                    if !listing.issues.isEmpty { self.errorMessage = listing.issues.joined(separator: "\n") }
+                }
                 if let items { self.items = items }
                 if !isQuery, self.isVisible && self.lastRecordedDirectory != root {
                     RecentFolders.shared.record(root)
@@ -636,7 +652,8 @@ final class PaneModel: Identifiable {
             do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
             let stream = AsyncStream<SearchBatch> { cont in
                 let worker = Task.detached(priority: .userInitiated) {
-                    Self.scan(root: root, query: query, criteria: criteria, hidden: hidden, into: cont)
+                    let roots = TrashLocation.isCombined(root) ? TrashLocation.mountedRoots().filter { $0.resolvingSymlinksInPath().path == $0.path } : [root]
+                    Self.scan(roots: roots, query: query, criteria: criteria, hidden: hidden, into: cont)
                     cont.finish()
                 }
                 cont.onTermination = { _ in worker.cancel() }
@@ -646,7 +663,7 @@ final class PaneModel: Identifiable {
                 let base = FileOperationSafety.RelativeRoot(root)
                 self.searchResults.append(contentsOf: batch.urls.map { url in
                     var item = FileItem(url: url)
-                    item.folder = base.relative(url.deletingLastPathComponent()) ?? ""
+                    item.folder = base.relative(url.deletingLastPathComponent()) ?? url.deletingLastPathComponent().path
                     return item
                 })
                 self.foldersScanned = batch.folders
@@ -657,31 +674,33 @@ final class PaneModel: Identifiable {
         }
     }
 
-    nonisolated private static func scan(root: URL, query: String, criteria: SearchCriteria, hidden: Bool, into cont: AsyncStream<SearchBatch>.Continuation) {
+    nonisolated private static func scan(roots: [URL], query: String, criteria: SearchCriteria, hidden: Bool, into cont: AsyncStream<SearchBatch>.Continuation) {
         var options: FileManager.DirectoryEnumerationOptions = [.skipsPackageDescendants]
         if !hidden { options.insert(.skipsHiddenFiles) }
-        guard let en = FileManager.default.enumerator(
-            at: root, includingPropertiesForKeys: [.isDirectoryKey, .isPackageKey, .fileSizeKey, .contentModificationDateKey], options: options) else { return }
         let now = Date()
         var batch: [URL] = []
         var folders = 0
         var found = 0
         var last = Date()
-        while let url = en.nextObject() as? URL {
-            if Task.isCancelled { return }
-            let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey, .fileSizeKey, .contentModificationDateKey])
-            let directory = values?.isDirectory == true && values?.isPackage != true
-            if directory { folders += 1 }
-            if criteria.matches(url: url, directory: directory, size: values?.fileSize.map(Int64.init),
-                                modified: values?.contentModificationDate, name: query, now: now) {
-                batch.append(url)
-                found += 1
-                if found >= 5000 { break }
-            }
-            if Date().timeIntervalSince(last) > 0.15 {
-                cont.yield(SearchBatch(urls: batch, folders: folders))
-                batch = []
-                last = Date()
+        traversal: for root in roots {
+            guard let en = FileManager.default.enumerator(
+                at: root, includingPropertiesForKeys: [.isDirectoryKey, .isPackageKey, .fileSizeKey, .contentModificationDateKey], options: options) else { continue }
+            while let url = en.nextObject() as? URL {
+                if Task.isCancelled { return }
+                let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey, .fileSizeKey, .contentModificationDateKey])
+                let directory = values?.isDirectory == true && values?.isPackage != true
+                if directory { folders += 1 }
+                if criteria.matches(url: url, directory: directory, size: values?.fileSize.map(Int64.init),
+                                    modified: values?.contentModificationDate, name: query, now: now) {
+                    batch.append(url)
+                    found += 1
+                    if found >= 5000 { break traversal }
+                }
+                if Date().timeIntervalSince(last) > 0.15 {
+                    cont.yield(SearchBatch(urls: batch, folders: folders))
+                    batch = []
+                    last = Date()
+                }
             }
         }
         cont.yield(SearchBatch(urls: batch, folders: folders, truncated: found >= 5000))
@@ -692,7 +711,31 @@ final class PaneModel: Identifiable {
     @ObservationIgnored private var watchID: UUID?
     @ObservationIgnored private var watchedURL: URL?
 
+    @ObservationIgnored private var extraTrashWatches: [URL: UUID] = [:]
+
+    private func syncTrashWatches(_ roots: [URL]) {
+        guard isVisible && combinedTrash else { return }
+        let external = Set(roots.filter { !TrashLocation.isCombined($0) })
+        for old in extraTrashWatches.keys.filter({ !external.contains($0) }) {
+            if let id = extraTrashWatches.removeValue(forKey: old) { DirectoryMonitor.shared.remove(id) }
+        }
+        for root in external where extraTrashWatches[root] == nil {
+            // The user's trash may not exist until the first deletion on this disk.
+            let volume = root.deletingLastPathComponent().deletingLastPathComponent()
+            let path = root.path, prefix = path + "/"
+            extraTrashWatches[root] = DirectoryMonitor.shared.observe(volume) { [weak self] paths in
+                guard let self, self.combinedTrash, paths.isEmpty || paths.contains(where: {
+                    $0 == path || $0.hasPrefix(prefix) || $0 == root.deletingLastPathComponent().path
+                }) else { return }
+                self.refreshVisibleDirectory()
+            }
+        }
+    }
+
     private func stopWatching() {
+        extraTrashWatches.values.forEach { DirectoryMonitor.shared.remove($0) }
+        extraTrashWatches.removeAll()
+        trashRoots = []
         if let watchID { DirectoryMonitor.shared.remove(watchID) }
         watchID = nil
         watchedURL = nil

@@ -762,3 +762,9 @@
 "⌥ ⌘ K to close" = "按 ⌥ ⌘ K 关闭";
 "{0} available of {1}" = "{0} 可用，共 {1}";
 "Based on Filetor by David Praznik" = "基于 David Praznik 的 Filetor 开发";
+"Trash on connected disks" = "本机及已连接磁盘的废纸篓";
+"Empty Trash on Disk…" = "选择磁盘清倒废纸篓…";
+"Open Trash from this Mac and connected disks in the selected pane." = "在当前窗格中打开本机及已连接磁盘的废纸篓。";
+"Disk" = "磁盘";
+"The Trash path is a symbolic link and cannot be browsed." = "废纸篓路径是符号链接，无法浏览。";
+"Select items from one disk’s Trash at a time to delete permanently." = "要永久删除，请每次只选择同一磁盘废纸篓中的项目。";

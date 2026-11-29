@@ -35,6 +35,7 @@ final class FileDropSession {
 
     func resolve(board: NSPasteboard, target: URL, allowed: NSDragOperation,
                  flags: NSEvent.ModifierFlags, recheck: Bool = false) -> (urls: [URL], operation: NSDragOperation) {
+        guard !TrashLocation.isCombined(target) else { return ([], []) }
         if recheck || key?.board != board.name || key?.change != board.changeCount || key?.target != target {
             urls = board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
             sameVolume = FileDrop.sameVolume(urls, target)

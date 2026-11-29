@@ -4,6 +4,20 @@ import SwiftUI
 extension Regression {
     static func trashDeletionTests(_ base: URL) async throws {
         let root = try folder(base, "trash-deletion").resolvingSymlinksInPath()
+        let first = try folder(root, "Local/.Trashes/501"), second = try folder(root, "T9/.Trashes/501")
+        let localFile = try file(first, "same.txt"), externalFile = try file(second, "same.txt")
+        _ = try file(second, ".hidden")
+        let missing = root.appending(path: "Unused/.Trashes/501")
+        let redirected = root.appending(path: "redirected-listing")
+        try fm.createSymbolicLink(at: redirected, withDestinationURL: first)
+        let combined = try TrashLocation.read(roots: [first, second, second, missing, redirected], hidden: false)
+        try check(Set(combined.items.map(\.url)) == [localFile, externalFile] && combined.items.count == 2
+                  && Set(combined.items.map(\.folder)) == ["Local", "T9"],
+                  "combined Trash keeps same-named files on distinct disks with their original paths")
+        try check(combined.issues.count == 1 && !fm.fileExists(atPath: missing.path),
+                  "a missing Trash is not created and a redirected root cannot hide or duplicate other disks")
+        try check(try TrashLocation.read(roots: [second], hidden: true).items.count == 2,
+                  "external Trash respects the hidden-files setting")
         let trash = try folder(root, "Trash fixture")
         let nested = try folder(trash, "Nested")
         let child = try file(nested, "child")

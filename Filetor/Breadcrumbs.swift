@@ -107,7 +107,10 @@ struct BreadcrumbBar: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if editing {
+            if pane.combinedTrash {
+                Label(L10n.tr("Trash"), systemImage: "trash").padding(.leading, 14)
+                Spacer()
+            } else if editing {
                 AddressBarEditor(pane: pane, app: app, scale: s) { editing = false }
                     .id(pane.currentURL)
             } else {

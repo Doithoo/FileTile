@@ -71,7 +71,7 @@ extension Regression {
                   "toolbar offers only list and icon view controls with native hover descriptions")
         try check(helpViews(host).allSatisfy { $0.hitTest(.zero) == nil },
                   "native tooltip views never intercept toolbar or sidebar clicks")
-        guard let row = help("Open this Mac’s Trash") else { throw FileOperationSafety.failure("Missing sidebar Trash button") }
+        guard let row = help("Open Trash from") else { throw FileOperationSafety.failure("Missing sidebar Trash button") }
         click(row)
         try await until("sidebar Trash opens") { right.currentURL == trash && !right.loading }
         try check(right.items.map(\.url) == [item] && left.currentURL == folder,

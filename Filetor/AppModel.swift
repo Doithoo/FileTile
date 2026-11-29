@@ -640,6 +640,10 @@ final class AppModel {
             requestTrashDeletion(root: root, selection: urls)
             return
         }
+        if urls.contains(where: TrashLocation.contains) {
+            alert = L10n.tr("Select items from one disk’s Trash at a time to delete permanently.")
+            return
+        }
         pendingDelete = FileOperationSafety.topLevel(Array(urls))
     }
 
