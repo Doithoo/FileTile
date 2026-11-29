@@ -1,18 +1,4 @@
-import AudioToolbox
 import Foundation
-
-enum TrashSound {
-    static let soundID: SystemSoundID? = {
-        guard let url = Bundle.main.url(forResource: "TrashClick", withExtension: "wav") else { return nil }
-        var id: SystemSoundID = 0
-        return AudioServicesCreateSystemSoundID(url as CFURL, &id) == noErr ? id : nil
-    }()
-
-    static func play() {
-        // Registered system sounds respect the user's interface sound effects preference.
-        if let soundID { AudioServicesPlaySystemSound(soundID) }
-    }
-}
 
 /// Remember display order before the directory watcher can remove the selected rows.
 struct TrashSelection {

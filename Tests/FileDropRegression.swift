@@ -7,6 +7,8 @@ extension Regression {
         let photo = try file(dir, "photo.webp", "original")
         let app = AppModel(), pane = app.active
         defer { app.stop() }
+        var thuds = 0
+        app.transfers.playMoveSound = { thuds += 1 }
         pane.navigate(to: dir)
         try await until("drop folder loads") { !pane.loading }
         let model = FileTableView(pane: pane, app: app, items: pane.sortedItems, selection: [],
@@ -28,6 +30,7 @@ extension Regression {
         try await until("file drop finishes") { !app.transfers.hasActive }
         let nested = destination.appending(path: photo.lastPathComponent)
         try check(contents(nested) == "original" && !FileOperationSafety.exists(photo), "drag into Images moves the original")
+        try check(thuds == 1, "a successful file drop plays one move sound")
         stage(nested)
         fixture.draggingSourceOperationMask = .copy
         try check(coordinator.tableView(table, validateDrop: fixture, proposedRow: -1, proposedDropOperation: .on) == .copy,
@@ -35,6 +38,24 @@ extension Regression {
         try check(coordinator.tableView(table, acceptDrop: fixture, row: -1, dropOperation: .on), "pane background accepts a copy-only file")
         try await until("copy-only drop finishes") { !app.transfers.hasActive }
         try check(contents(photo) == "original" && contents(nested) == "original", "copy-only drop preserves the source")
+
+        try check(thuds == 1, "a copy-only drop does not play the move sound")
+        let a = try file(dir, "a.txt"), b = try file(dir, "b.txt")
+        app.dropTransfer([a, b], into: destination, move: true)
+        try await until("batch move finishes") { !app.transfers.hasActive }
+        try check(thuds == 2 && !FileOperationSafety.exists(a) && !FileOperationSafety.exists(b),
+                  "a batch move plays once for the whole transfer")
+        app.transfers.start(items: [(nested, destination)], move: true)
+        try await until("no-op finishes") { !app.transfers.hasActive }
+        app.transfers.start(items: [(photo, destination)], move: true, conflict: .skip)
+        try await until("skipped move finishes") { !app.transfers.hasActive }
+        app.transfers.start(items: [(photo, destination)], move: true, conflict: .stop)
+        try await until("cancelled move finishes") { !app.transfers.hasActive }
+        let good = try file(dir, "valid.txt")
+        app.transfers.start(items: [(good, destination), (dir.appending(path: "missing"), destination)], move: true)
+        try await until("partially failed move finishes") { !app.transfers.hasActive }
+        try check(thuds == 2 && app.alert != nil && !FileOperationSafety.exists(good) && FileOperationSafety.exists(photo),
+                  "no-op, skipped, cancelled and partially failed moves stay silent")
 
         let systemFile = URL(fileURLWithPath: "/System/Library/CoreServices/SystemVersion.plist")
         if FileDrop.device(systemFile, followLink: false) != FileDrop.device(dir, followLink: true) {

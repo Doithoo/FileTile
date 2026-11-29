@@ -577,7 +577,7 @@ final class AppModel {
         transferClosures([TransferRecord(src: url, dst: url, moved: false, trashed: nil)])
     }
 
-    @ObservationIgnored var playTrashSound: () -> Void = TrashSound.play
+    @ObservationIgnored var playTrashSound: () -> Void = { FileOperationSound.trash.play() }
 
     func trash(_ urls: Set<URL>, from pane: PaneModel? = nil, completion: ((Set<URL>) -> Void)? = nil) {
         // Off the main thread: on a network disk trashItem can take a while before it fails, which showed the spinning wheel.

@@ -32,6 +32,7 @@ final class TransferManager {
     var jobs: [TransferJob] = []
     private var queue: [ConflictRequest] = []
 
+    @ObservationIgnored var playMoveSound: () -> Void = { FileOperationSound.move.play() }
     var onFinished: (() -> Void)?
     var onError: ((String) -> Void)?
     var onCompleted: ((_ move: Bool, _ records: [TransferRecord], _ batch: UUID?) -> Void)?
@@ -81,7 +82,10 @@ final class TransferManager {
             }.value
             poller.cancel()
             TransferScheduler.shared.release(job.id)
-            if !job.control.cancelled && failures.isEmpty { job.fraction = 1 }
+            if !job.control.cancelled && failures.isEmpty {
+                job.fraction = 1
+                if move && engine.records.contains(where: \.moved) { playMoveSound() }
+            }
             job.currentName = job.control.cancelled ? L10n.tr("Cancelled") : (failures.isEmpty ? L10n.tr("Completed") : L10n.tr("Completed with errors"))
             job.isFinished = true
             onFinished?()
