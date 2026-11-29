@@ -758,3 +758,7 @@
 "Emptying Trash" = "正在清倒废纸篓";
 "Permanently delete all {0} items in Trash on this Mac and connected disks, including hidden items and folder contents? This cannot be undone." = "要永久删除本机及已连接磁盘废纸篓中的全部 {0} 个项目吗？隐藏项目和文件夹内容也会删除。此操作无法撤销。";
 "Permanently delete the {0} selected items and their contents? This cannot be undone." = "要永久删除所选的 {0} 个项目及其内容吗？此操作无法撤销。";
+"Eject {0}" = "推出 {0}";
+"Close files in “{0}” and try again." = "请关闭“{0}”中使用该磁盘的文件后再试。";
+"This location is not a mounted disk that can be ejected." = "此位置不是可推出的已挂载磁盘。";
+"Could not eject “{0}”.\n{1}" = "无法推出“{0}”。\n{1}";

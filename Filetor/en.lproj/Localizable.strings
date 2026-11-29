@@ -758,3 +758,7 @@
 "Emptying Trash" = "Emptying Trash";
 "Permanently delete all {0} items in Trash on this Mac and connected disks, including hidden items and folder contents? This cannot be undone." = "Permanently delete all {0} items in Trash on this Mac and connected disks, including hidden items and folder contents? This cannot be undone.";
 "Permanently delete the {0} selected items and their contents? This cannot be undone." = "Permanently delete the {0} selected items and their contents? This cannot be undone.";
+"Eject {0}" = "Eject {0}";
+"Close files in “{0}” and try again." = "Close files in “{0}” and try again.";
+"This location is not a mounted disk that can be ejected." = "This location is not a mounted disk that can be ejected.";
+"Could not eject “{0}”.\n{1}" = "Could not eject “{0}”.\n{1}";

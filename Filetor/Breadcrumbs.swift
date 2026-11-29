@@ -92,6 +92,7 @@ struct BreadcrumbBar: View {
         if isRoot, let v = volumeRoot {
             Divider()
             Button(L10n.tr("Eject")) { app.eject(v) }
+                .disabled(VolumeEjection.shared.isPending(v))
         }
     }
 

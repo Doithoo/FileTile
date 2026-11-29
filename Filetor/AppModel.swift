@@ -727,21 +727,33 @@ final class AppModel {
         applyBatchRename([(url, name)])
     }
 
-    /// Files dropped onto a pane or folder (from the other pane, Drop Stack, Finder).
-    /// Moves every pane that is inside the volume to Home, then ejects it off the main thread.
     func eject(_ volume: URL) {
-        let prefix = volume.standardizedFileURL.path
-        let home = URL(filePath: NSHomeDirectory())
-        for g in groups {
-            for t in g.tabs where t.currentURL.standardizedFileURL.path.hasPrefix(prefix) {
-                t.navigate(to: home)
+        VolumeEjection.shared.eject(volume) { [weak self] error in
+            if let error {
+                let ns = error as NSError
+                var reason = ns.localizedDescription
+                if let pid = ns.userInfo[NSFileManagerUnmountDissentingProcessIdentifierErrorKey] as? NSNumber,
+                   let name = NSRunningApplication(processIdentifier: pid.int32Value)?.localizedName {
+                    reason += "\n" + L10n.tr("Close files in “\(name)” and try again.")
+                }
+                self?.alert = L10n.tr("Could not eject “\(volume.lastPathComponent)”.\n\(reason)")
+            } else {
+                for model in Self.liveModels.allObjects { model.volumeDidUnmount(volume) }
             }
-        }
-        DispatchQueue.global().async {
-            try? NSWorkspace.shared.unmountAndEjectDevice(at: volume)
         }
     }
 
+    func volumeDidUnmount(_ volume: URL) {
+        guard volume.path != "/" else { return }
+        let root = FileOperationSafety.RelativeRoot(volume)
+        for group in groups {
+            for tab in group.tabs where root.relative(tab.currentURL) != nil {
+                tab.navigate(to: FileManager.default.homeDirectoryForCurrentUser)
+            }
+        }
+    }
+
+    /// Files dropped onto a pane or folder (from the other pane, Drop Stack, Finder).
     func transferFiles(_ urls: [URL], into dir: URL, move: Bool) {
         let items = urls
             .filter { $0 != dir && !(move && $0.deletingLastPathComponent() == dir) }

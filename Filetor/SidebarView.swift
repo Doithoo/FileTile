@@ -183,33 +183,44 @@ struct SidebarView: View {
                 let pane = app.active
                 let on = pane.tagFilter == nil
                     && pane.currentURL.standardizedFileURL.path == p.url.standardizedFileURL.path
-                HStack(spacing: 8 * s) {
-                    Image(systemName: p.icon)
-                        .font(.system(size: 12.5 * s))
-                        .foregroundStyle(Color.filetor)
-                        .frame(width: 20 * s)
-                    Text(p.name)
-                        .font(.system(size: 13 * s))
-                        .foregroundStyle(Color.primary)
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
-                    if ejectable && p.url.path != "/" {
-                        Button { app.eject(p.url) } label: {
-                            Image(systemName: "eject.fill")
-                                .font(.system(size: 10 * s))
-                                .foregroundStyle(Color.primary.opacity(0.5))
+                HStack(spacing: 0) {
+                    Button { app.active.navigate(to: p.url) } label: {
+                        HStack(spacing: 8 * s) {
+                            Image(systemName: p.icon)
+                                .font(.system(size: 12.5 * s))
+                                .foregroundStyle(Color.filetor)
+                                .frame(width: 20 * s)
+                            Text(p.name)
+                                .font(.system(size: 13 * s))
+                                .foregroundStyle(Color.primary)
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
                         }
-                        .buttonStyle(.plain)
-                        .help(L10n.tr("Eject"))
+                        .padding(.leading, 8)
+                        .padding(.vertical, 5 * s)
+                        .contentShape(Rectangle())
+                    }
+                    if ejectable && p.url.path != "/" {
+                        let busy = VolumeEjection.shared.isPending(p.url)
+                        Button { app.eject(p.url) } label: {
+                            ZStack {
+                                if busy { ProgressView().controlSize(.mini) }
+                                else {
+                                    Image(systemName: "eject.fill")
+                                        .font(.system(size: 10 * s))
+                                        .foregroundStyle(Color.primary.opacity(0.55))
+                                }
+                            }
+                            .frame(width: 28 * s, height: 24 * s)
+                            .contentShape(Rectangle())
+                        }
+                        .disabled(busy)
+                        .accessibilityLabel(L10n.tr("Eject \(p.name)"))
+                        .toolbarHelp(L10n.tr("Eject \(p.name)"))
                     }
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 5 * s)
+                .buttonStyle(.plain)
                 .background(RoundedRectangle(cornerRadius: 7).fill(on ? Color.primary.opacity(0.09) : Color.clear))
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    app.active.navigate(to: p.url)
-                }
                 .modifier(FavoriteRowModifier(enabled: isFavorites, url: p.url, app: app, dragging: $draggingFavorite,
                                               card: dragCard(p.name), onDragStart: watchDragEnd))
             }

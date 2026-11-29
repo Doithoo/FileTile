@@ -49,7 +49,7 @@ xcodebuild -project FileTile.xcodeproj -scheme FileTile -configuration Debug \
 
 首次检出可先执行 `xcodebuild -resolvePackageDependencies -project FileTile.xcodeproj`。
 Xcode 的 Debug 构建与已安装应用使用相同 Bundle ID；运行时会读取现有偏好，
-日常自动验证继续使用独立设置和临时文件的 `scripts/build.py --test`。
+日常自动验证继续使用独立设置和临时文件的 `scripts/build.py --test`。需要验证设备推出时，运行 `python3 scripts/build.py --test --volume-eject-only`；它创建独立的可写磁盘映像，模拟鼠标点击侧栏，分别检查文件被占用及正常推出的结果，不会推出已连接的用户磁盘。
 发布脚本暂保留 26.5 SDK 基线；安装 Xcode 本身不代表升级应用版本或替换现有安装。
 
 2026-11-23 验证：Xcode 27.2 / macOS 27.2 SDK 的原生 Debug 工程构建和

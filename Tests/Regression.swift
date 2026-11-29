@@ -470,6 +470,8 @@ struct Regression {
             } else if CommandLine.arguments.contains("--folder-preview-only") {
                 try await folderPreviewTests(root)
                 try await nativeUITests(root)
+            } else if CommandLine.arguments.contains("--volume-eject-only") {
+                try await volumeEjectTests(root)
             } else if CommandLine.arguments.contains("--sidebar-toolbar-only") {
                 try await sidebarToolbarTests(root)
             } else if CommandLine.arguments.contains("--navigation-only") {

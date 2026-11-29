@@ -36,6 +36,9 @@ struct WorkspaceRoot: View {
                     group.current.refreshVisibleDirectory()
                 }
             }
+            .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)) { note in
+                if let volume = note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL { app.volumeDidUnmount(volume) }
+            }
             .onDisappear {
                 app.stop()
             }
