@@ -96,6 +96,7 @@ with tempfile.TemporaryDirectory(dir=out) as temporary:
     for filename in ("Assets.car", "FileTile.icns"):
         shutil.copy2(catalog / filename, resources / filename)
     info.update(icon_info)
+shutil.copy2(root / "Filetor/TrashClick.wav", resources / "TrashClick.wav")
 (resources / "LICENSE.txt").write_text((root / "LICENSE").read_text())
 if (webp / "COPYING").exists():
     shutil.copy2(webp / "COPYING", resources / "libwebp-LICENSE.txt")

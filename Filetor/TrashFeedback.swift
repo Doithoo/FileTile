@@ -2,11 +2,8 @@ import AudioToolbox
 import Foundation
 
 enum TrashSound {
-    // Use the copy supplied by macOS. If the sound is unavailable, trashing stays silent.
     static let soundID: SystemSoundID? = {
-        let component = URL(fileURLWithPath: "/System/Library/Components/CoreAudio.component")
-        guard let url = Bundle(url: component)?.sharedSupportURL?
-            .appending(path: "SystemSounds/finder/move to trash.aif") else { return nil }
+        guard let url = Bundle.main.url(forResource: "TrashClick", withExtension: "wav") else { return nil }
         var id: SystemSoundID = 0
         return AudioServicesCreateSystemSoundID(url as CFURL, &id) == noErr ? id : nil
     }()
