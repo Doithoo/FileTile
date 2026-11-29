@@ -20,6 +20,8 @@ extension Regression {
         let images = try folder(dir, "Images")
         let app = AppModel(), pane = app.active
         defer { app.stop() }
+        var sounds = 0
+        app.transfers.playTransferSound = { sounds += 1 }
         pane.navigate(to: dir)
         try await until("icon drop rows ready") { !pane.loading }
         let frame = NSRect(x: 200, y: 200, width: 500, height: 250)
@@ -33,8 +35,19 @@ extension Regression {
         content.addSubview(source); content.addSubview(host); window.contentView = content
         window.makeKeyAndOrderFront(nil)
         defer { window.orderOut(nil); window.contentView = nil; window.close() }
-        try await Task.sleep(for: .milliseconds(180))
-        let origin = NSPoint(x: 32, y: 110), target = NSPoint(x: 166, y: 205)
+        func surface(_ view: NSView) -> IconFileDropView? {
+            if let view = view as? IconFileDropView { return view }
+            return view.subviews.lazy.compactMap(surface).first
+        }
+        func folderCenter() -> NSPoint? {
+            guard let view = surface(host),
+                  let rect = view.folders.first(where: { $0.key.path == images.path })?.value,
+                  !rect.isEmpty else { return nil }
+            return view.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil)
+        }
+        try await until("icon target laid out") { window.isKeyWindow && folderCenter() != nil }
+        let origin = source.convert(NSPoint(x: source.bounds.midX, y: source.bounds.midY), to: nil)
+        let target = folderCenter()!
         func event(_ type: NSEvent.EventType, _ point: NSPoint) -> NSEvent {
             NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1)!
@@ -59,6 +72,7 @@ extension Regression {
         window.sendEvent(event(.leftMouseDown, origin))
         window.sendEvent(event(.leftMouseDragged, NSPoint(x: origin.x + 10, y: origin.y)))
         try await until("native drop into icon folder") { contents(images.appending(path: "drag.txt")) == "grid" }
+        try check(sounds == 1, "the native icon drop emits one completion sound")
         try check(!FileOperationSafety.exists(source.file), "native drag onto a folder icon moves the file on the same volume")
     }
 }
