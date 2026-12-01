@@ -18,6 +18,7 @@ enum TrashLocation {
     nonisolated static func contains(_ url: URL) -> Bool { root(containing: url) != nil }
 
     nonisolated static func root(containing url: URL) -> URL? {
+        guard url.isFileURL else { return nil }
         var current = url.standardizedFileURL
         while current.path != "/" {
             if isRoot(current) { return current }

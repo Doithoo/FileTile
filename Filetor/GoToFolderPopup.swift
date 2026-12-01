@@ -19,7 +19,7 @@ struct GoToFolderPopup: View {
     init(app: AppModel, pane: PaneModel, initialURL: URL? = nil, showsPlaces: Bool = true, focusPath: Bool = false) {
         self.app = app; self.pane = pane
         self.showsPlaces = showsPlaces; self.focusPath = focusPath
-        _model = State(initialValue: FolderNavigationModel(base: initialURL ?? pane.currentURL, showHidden: pane.showHidden))
+        _model = State(initialValue: FolderNavigationModel(base: initialURL ?? (pane.currentURL.isFileURL ? pane.currentURL : FileManager.default.homeDirectoryForCurrentUser), showHidden: pane.showHidden))
     }
 
     private var entries: [PathCandidate] {

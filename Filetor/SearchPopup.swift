@@ -24,12 +24,14 @@ struct SearchPopup: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(L10n.tr("Search")).font(.title2.bold())
-            Text(pane.currentURL.path).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            Text(pane.isRecents ? pane.title : pane.currentURL.path).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             TextField(L10n.tr("Name contains"), text: $name).textFieldStyle(.roundedBorder).focused($focused)
                 .onSubmit { apply() }
             Form {
-                Picker(L10n.tr("Scope"), selection: $recursive) {
-                    Text(L10n.tr("This folder")).tag(false); Text(L10n.tr("Include subfolders")).tag(true)
+                if !pane.isRecents {
+                    Picker(L10n.tr("Scope"), selection: $recursive) {
+                        Text(L10n.tr("This folder")).tag(false); Text(L10n.tr("Include subfolders")).tag(true)
+                    }
                 }
                 Picker(L10n.tr("Kind"), selection: $criteria.kind) {
                     Text(L10n.tr("Any")).tag("")
@@ -71,7 +73,7 @@ struct SearchPopup: View {
             pane.clearTag()
             pane.criteria = result
             pane.filter = name.trimmingCharacters(in: .whitespacesAndNewlines)
-            pane.searchSubfolders = recursive
+            if !pane.isRecents { pane.searchSubfolders = recursive }
             pane.selection.removeAll()
             dismiss()
         } catch { self.error = error.localizedDescription }

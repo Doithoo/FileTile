@@ -190,6 +190,7 @@ extension AppModel {
     }
 
     func findDuplicates() {
+        guard requireFolder() else { return }
         let root = active.currentURL
         startReport(Report(kind: .duplicates(root), title: L10n.tr("Find Duplicates"), summary: L10n.tr("Scanning…"), sections: [])) {
             FolderAnalysis.duplicates(root)
@@ -197,6 +198,7 @@ extension AppModel {
     }
 
     func compareFolders() {
+        guard requireFolder() else { return }
         let left = active.currentURL
         chooseOtherPane(from: active, title: L10n.tr("Compare Folders")) { [weak self] target in
             self?.compareFolders(left: left, right: target.directory)
@@ -388,6 +390,7 @@ final class SyncSession {
 
 extension AppModel {
     func synchronize() {
+        guard requireFolder() else { return }
         let left = active.currentURL
         chooseOtherPane(from: active, title: L10n.tr("Synchronize Folders")) { [weak self] target in
             self?.synchronize(left: left, right: target.directory)
@@ -875,6 +878,7 @@ enum ProjectTemplates {
 
 extension AppModel {
     func createProject(name: String, folders: [String]) {
+        guard requireFolder() else { return }
         guard FileOperationSafety.validName(name), folders.allSatisfy({ path in
             !path.hasPrefix("/") && path.split(separator: "/", omittingEmptySubsequences: false).allSatisfy { FileOperationSafety.validName(String($0)) }
         }) else { alert = L10n.tr("Project folders must use relative paths without empty names or '..'."); return }

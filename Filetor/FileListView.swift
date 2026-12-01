@@ -59,7 +59,7 @@ struct FileListView: View {
                     Text(([pane.filter, pane.criteria.summary].filter { !$0.isEmpty }).joined(separator: " · "))
                         .lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 4)
-                    Text(pane.searchSubfolders ? L10n.tr("Subfolders") : L10n.tr("This folder")).foregroundStyle(.secondary)
+                    Text(pane.isRecents ? L10n.tr("Recents") : pane.searchSubfolders ? L10n.tr("Subfolders") : L10n.tr("This folder")).foregroundStyle(.secondary)
                     Button(L10n.tr("Edit…")) { app.activate(pane); app.activateSearch() }
                     Button(L10n.tr("Clear")) { pane.clearSearch() }
                 }
@@ -68,7 +68,9 @@ struct FileListView: View {
             }
             table
                 .overlay {
-                    if pane.tagFilter == nil && pane.loading && pane.items.isEmpty {
+                    if pane.isRecents && !pane.loading && pane.items.isEmpty {
+                        ContentUnavailableView(L10n.tr("Recents"), systemImage: "clock", description: Text(L10n.tr("Files and folders you open in FileTile appear here.")))
+                    } else if pane.tagFilter == nil && pane.loading && pane.items.isEmpty {
                         ProgressView(L10n.tr("Loading folder…"))
                     } else if let message = pane.errorMessage, pane.tagFilter == nil && pane.items.isEmpty {
                         ContentUnavailableView {
@@ -111,12 +113,15 @@ struct FileListView: View {
             }
         }
         .onAppear { pane.setVisible(true, owner: visibilityOwner) }
+        .onChange(of: pane.isRecents ? RecentItems.shared.items : []) { _, _ in
+            if pane.isRecents { pane.refreshVisibleDirectory() }
+        }
         .onDisappear { pane.setVisible(false, owner: visibilityOwner) }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didMountNotification)) { _ in
-            if pane.combinedTrash { pane.refreshVisibleDirectory() }
+            if pane.combinedTrash || pane.isRecents { pane.refreshVisibleDirectory() }
         }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didUnmountNotification)) { _ in
-            if pane.combinedTrash { pane.refreshVisibleDirectory() }
+            if pane.combinedTrash || pane.isRecents { pane.refreshVisibleDirectory() }
         }
     }
 
@@ -135,11 +140,11 @@ struct FileListView: View {
             pane: pane, app: app,
             items: pane.sortedItems,
             selection: pane.selection,
-            sortOrder: pane.sortOrder,
+            sortOrder: pane.isRecents ? pane.recentsSort : pane.sortOrder,
             scale: scale,
             striped: striped,
             compact: compactRows,
-            showFolder: pane.searchActive || pane.tagFilter != nil,
+            showFolder: pane.isRecents || pane.searchActive || pane.tagFilter != nil,
             rowSize: UserDefaults.standard.object(forKey: "listRowHeight") == nil ? nil : DisplayPreferences.rowHeight(rowHeight),
             showExtensions: showExtensions, previews: previews
         )
@@ -156,7 +161,7 @@ struct FileListView: View {
     }
 
     private var capacityRequest: CapacityRequest? {
-        guard statusBar, pane.tagFilter == nil, !pane.searchActive, !pane.combinedTrash else { return nil }
+        guard statusBar, !pane.isRecents, pane.tagFilter == nil, !pane.searchActive, !pane.combinedTrash else { return nil }
         return CapacityRequest(directory: pane.currentURL, revision: pane.revision)
     }
 
@@ -214,13 +219,15 @@ struct FilterBar: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 4 * scale)
             .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
-            Picker("", selection: $pane.searchSubfolders) {
-                Text(L10n.tr("This folder")).tag(false)
-                Text(L10n.tr("Subfolders")).tag(true)
+            if !pane.isRecents {
+                Picker("", selection: $pane.searchSubfolders) {
+                    Text(L10n.tr("This folder")).tag(false)
+                    Text(L10n.tr("Subfolders")).tag(true)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
             Button(L10n.tr("Done")) { close() }
                 .buttonStyle(.plain)
                 .foregroundStyle(Color.filetor)

@@ -128,6 +128,7 @@ struct FileTableView: NSViewRepresentable {
                 table.sortDescriptors = [NSSortDescriptor(key: key, ascending: asc)]
             }
         }
+        if sortOrder.isEmpty && !table.sortDescriptors.isEmpty { table.sortDescriptors = [] }
         if let fc = table.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier("folder")), fc.isHidden == showFolder {
             fc.isHidden = !showFolder
             c.fitName(force: true)
@@ -556,7 +557,8 @@ struct FileTableView: NSViewRepresentable {
             case "tags": comparator = KeyPathComparator(\FileItem.tagsText, comparator: .localizedStandard, order: order)
             default: comparator = KeyPathComparator(\FileItem.name, comparator: .localizedStandard, order: order)
             }
-            parent.pane.sortOrder = [comparator]
+            if parent.pane.isRecents { parent.pane.recentsSort = [comparator] }
+            else { parent.pane.sortOrder = [comparator] }
         }
 
         // MARK: File drops
@@ -872,7 +874,7 @@ struct FileTableView: NSViewRepresentable {
                     self?.parent.app.favorites.insert(Array(folders), before: nil)
                 })
             }
-            if parent.pane.searchActive || parent.pane.tagFilter != nil, urls.count == 1, let url = urls.first {
+            if parent.pane.isRecents || parent.pane.searchActive || parent.pane.tagFilter != nil, urls.count == 1, let url = urls.first {
                 menu.addItem(.separator())
                 menu.addItem(item(L10n.tr("Show in Folder")) { [weak self] in
                     guard let pane = self?.parent.pane else { return }

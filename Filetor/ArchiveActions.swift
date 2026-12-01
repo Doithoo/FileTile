@@ -74,7 +74,9 @@ extension AppModel {
     func startArchiveOperation(_ urls: Set<URL>, extracting: Bool) {
         guard !urls.isEmpty else { return }
         let pane = active
-        let zipDestination = pane.currentURL
+        let parents = Set(urls.map { $0.deletingLastPathComponent() })
+        if !extracting && !pane.currentURL.isFileURL && parents.count != 1 { _ = requireFolder(); return }
+        let zipDestination = pane.currentURL.isFileURL ? pane.currentURL : parents.first!
         let list = urls.sorted { $0.path < $1.path }
         let job = TransferJob(title: extracting ? L10n.tr("Extracting \(list.count) archive(s)") : L10n.tr("Compressing to ZIP"))
         job.indeterminate = true

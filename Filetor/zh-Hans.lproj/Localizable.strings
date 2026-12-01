@@ -767,3 +767,4 @@
 "Files and folders you open in FileTile appear here." = "在 FileTile 中打开过的文件和文件夹会显示在这里。";
 "Show files and folders recently opened in FileTile" = "查看最近在 FileTile 中打开的文件和文件夹";
 "Could not open “{0}”. It may have moved or its disk may be disconnected." = "无法打开“{0}”。项目可能已移动，或者所在的磁盘尚未连接。";
+"Open a folder to use this action." = "请先打开一个文件夹，再执行此操作。";

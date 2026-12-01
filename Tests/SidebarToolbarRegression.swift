@@ -115,15 +115,28 @@ extension Regression {
         RecentItems.shared.record(revisited, directory: true)
         guard let recents = help("Show files and folders recently opened") else { throw FileOperationSafety.failure("Missing Recents button") }
         click(recents)
-        func recentResult() -> ToolbarHelpView? {
-            NSApp.windows.filter { $0 !== window && $0.isVisible }.compactMap(\.contentView)
-                .flatMap(helpViews).first { $0.toolTip == revisited.path }
-        }
-        try await until("sidebar opens recent items") { recentResult() != nil }
-        try check(right.currentURL == folder && left.currentURL == folder, "opening Recents leaves both pane locations unchanged")
-        if let row = recentResult() { click(row) }
+        try await until("sidebar opens Recents in the pane") { right.isRecents && !right.loading && right.items.contains { $0.url == revisited } }
+        try check(!NSApp.windows.contains { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
+                  && left.currentURL == folder && right.title == "Recents", "Recents uses the active pane without opening a popover")
+        RecentItems.shared.record(item, directory: false)
+        try await until("visible Recents responds to a file open") { right.sortedItems.first?.url == item }
+        try check(right.sortedItems.first?.folder.isEmpty == false && right.sortedItems.contains { $0.url == revisited },
+                  "files and folders share one table in visit order with real parent paths")
+        try check(PaneSnapshot(right).makePane().isRecents && !FileCreation.canCreate(in: right.currentURL),
+                  "Recents restores as a virtual location and cannot receive background file creation")
+        right.open([revisited])
         try await until("recent folder opens in active pane") { right.currentURL == revisited && !right.loading }
         try check(left.currentURL == folder, "opening a recent folder affects only the active pane")
+        right.goBack()
+        try await until("return to Recents") { right.isRecents && !right.loading }
+        right.goBack()
+        try check(right.currentURL == folder, "Back through Recents returns to the original directory")
+        right.goForward()
+        try await until("forward to Recents") { right.isRecents && !right.loading }
+        RecentItems.shared.clear()
+        try await until("cleared Recents pane empties") { right.sortedItems.isEmpty && !right.loading }
+        try check(fm.fileExists(atPath: revisited.path) && fm.fileExists(atPath: item.path), "clearing the pane preserves real items")
+        right.goBack()
 
         // Render the real sidebar with the new symbols using only the test app's preferences.
         app.favorites.insert(specialFolders.keys.sorted().map { home.appending(path: $0) }, before: nil)

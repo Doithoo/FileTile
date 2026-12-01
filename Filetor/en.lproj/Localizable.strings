@@ -767,3 +767,4 @@
 "Files and folders you open in FileTile appear here." = "Files and folders you open in FileTile appear here.";
 "Show files and folders recently opened in FileTile" = "Show files and folders recently opened in FileTile";
 "Could not open “{0}”. It may have moved or its disk may be disconnected." = "Could not open “{0}”. It may have moved or its disk may be disconnected.";
+"Open a folder to use this action." = "Open a folder to use this action.";

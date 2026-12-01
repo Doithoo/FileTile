@@ -330,6 +330,7 @@ final class AppModel {
 
     func copyPath() {
         let sel = active.selection
+        guard !sel.isEmpty || active.currentURL.isFileURL else { return }
         let paths = sel.isEmpty
             ? [active.currentURL.path]
             : sel.map(\.path).sorted()
@@ -338,6 +339,12 @@ final class AppModel {
     }
 
     // MARK: More actions
+
+    func requireFolder() -> Bool {
+        if active.currentURL.isFileURL { return true }
+        alert = L10n.tr("Open a folder to use this action.")
+        return false
+    }
 
     func openSelection() { active.open(active.selection) }
 
@@ -382,6 +389,7 @@ final class AppModel {
     }
 
     func openTerminal() {
+        guard active.currentURL.isFileURL else { return }
         NSWorkspace.shared.open([active.currentURL],
                                 withApplicationAt: URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app"),
                                 configuration: NSWorkspace.OpenConfiguration())
@@ -497,7 +505,7 @@ final class AppModel {
 
     func chooseOtherPane(from pane: PaneModel, title: String, perform: @escaping (PaneDestination) -> Void) {
         guard let source = visibleGroups.first(where: { $0.current === pane }) else { return }
-        let candidates = visibleGroups.enumerated().filter { $0.element !== source }.map { index, group in
+        let candidates = visibleGroups.enumerated().filter { $0.element !== source && $0.element.current.currentURL.isFileURL }.map { index, group in
             PaneDestination(id: group.id, title: L10n.tr("Pane \(index + 1) — \(group.current.title)"), directory: group.current.currentURL)
         }
         guard !candidates.isEmpty else { alert = L10n.tr("Split the pane or show all panes first."); return }

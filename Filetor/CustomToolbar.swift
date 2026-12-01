@@ -245,7 +245,7 @@ struct CustomToolbar: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(width: 190 * s, alignment: .leading)
-                .toolbarHelp(app.active.currentURL.path)
+                .toolbarHelp(app.active.isRecents ? app.active.title : app.active.currentURL.path)
         case "view":
             @Bindable var pane = app.active
             VStack(spacing: 3) {

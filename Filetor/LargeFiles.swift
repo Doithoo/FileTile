@@ -51,6 +51,7 @@ nonisolated enum LargeFileScan {
 
 extension AppModel {
     func findLargeFiles() {
+        guard requireFolder() else { return }
         let root = active.currentURL
         let initial = LargeFiles(root: root)
         largeFiles = initial

@@ -182,7 +182,7 @@ struct SidebarView: View {
             if isFavorites && !isCollapsed(title) { SidebarRecents(app: app, scale: s) }
             ForEach(isCollapsed(title) ? [] : places) { p in
                 let pane = app.active
-                let on = pane.tagFilter == nil
+                let on = pane.currentURL.isFileURL && pane.tagFilter == nil
                     && pane.currentURL.standardizedFileURL.path == p.url.standardizedFileURL.path
                 HStack(spacing: 0) {
                     Button { app.active.navigate(to: p.url) } label: {
