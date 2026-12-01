@@ -12,6 +12,8 @@ struct WorkspaceSnapshot: Codable {
 
 struct PaneSnapshot: Codable {
     var recents: Bool?
+    var allTags: Bool?
+    var catalogTag: String?
     let path: String
     let view: Int
     let hidden: Bool
@@ -21,7 +23,9 @@ struct PaneSnapshot: Codable {
 
     init(_ pane: PaneModel) {
         recents = pane.currentURL == PaneModel.recentsURL ? true : nil
-        path = recents == true ? FileManager.default.homeDirectoryForCurrentUser.path : pane.currentURL.path
+        allTags = pane.currentURL == PaneModel.allTagsURL ? true : nil
+        catalogTag = allTags == true && pane.savedSearchID == nil ? pane.tagFilter : nil
+        path = !pane.currentURL.isFileURL ? FileManager.default.homeDirectoryForCurrentUser.path : pane.currentURL.path
         view = pane.viewMode
         hidden = pane.showHidden
         expanded = pane.directoryExpansions.map(\.path)
@@ -30,7 +34,7 @@ struct PaneSnapshot: Codable {
     }
 
     func makePane() -> PaneModel {
-        let pane = PaneModel(url: recents == true ? PaneModel.recentsURL : URL(fileURLWithPath: path))
+        let pane = PaneModel(url: allTags == true ? PaneModel.allTagsURL : recents == true ? PaneModel.recentsURL : URL(fileURLWithPath: path))
         // Legacy column-view tabs and unknown values reopen as expandable lists.
         pane.viewMode = view == 1 ? 1 : 0
         pane.showHidden = hidden
@@ -47,6 +51,7 @@ struct PaneSnapshot: Codable {
         case "tags": pane.sortOrder = [KeyPathComparator(\FileItem.tagsText, order: order)]
         default: pane.sortOrder = [KeyPathComparator(\FileItem.name, comparator: .localizedStandard, order: order)]
         }
+        if allTags == true, let catalogTag { pane.showTag(catalogTag) }
         return pane
     }
 }

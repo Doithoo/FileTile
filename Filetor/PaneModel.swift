@@ -6,10 +6,11 @@ final class PaneModel: Identifiable {
     let id = UUID()
     var currentURL: URL = FileManager.default.homeDirectoryForCurrentUser {
         didSet {
-            if oldValue != currentURL && (oldValue == Self.recentsURL || currentURL == Self.recentsURL) {
+            if oldValue != currentURL && (!oldValue.isFileURL || !currentURL.isFileURL) {
                 lastRecordedDirectory = nil
-                if currentURL == Self.recentsURL { previousDirectoryExpansions = expanded; expanded = [] }
-                else { expanded = previousDirectoryExpansions; previousDirectoryExpansions = [] }
+                if oldValue.isFileURL { previousDirectoryExpansions = expanded }
+                expanded = currentURL.isFileURL ? previousDirectoryExpansions : []
+                if currentURL.isFileURL { previousDirectoryExpansions = [] }
                 invalidateRows()
             }
         }
@@ -32,6 +33,8 @@ final class PaneModel: Identifiable {
     @ObservationIgnored private var lastRecordedDirectory: URL?
     /// A navigation location, never a directory for file operations.
     static let recentsURL = URL(string: "filetile://sidebar/recents")!
+    static let allTagsURL = URL(string: "filetile://sidebar/tags")!
+    var isAllTags: Bool { tagFilter == nil && currentURL == Self.allTagsURL }
     var isRecents: Bool { tagFilter == nil && currentURL == Self.recentsURL }
     var recentsSort: [KeyPathComparator<FileItem>] = [] { didSet { invalidateRows() } }
     var combinedTrash: Bool { tagFilter == nil && TrashLocation.isCombined(currentURL) }
@@ -58,15 +61,22 @@ final class PaneModel: Identifiable {
     var tagResults: [FileItem] = [] { didSet { invalidateRows() } }
     var tagSearching = false
     @ObservationIgnored private var tagTask: Task<Void, Never>?
-    var title: String { tagFilter ?? (isRecents ? L10n.tr("Recents") : TrashLocation.isRoot(currentURL) ? L10n.tr("Trash") : CloudLocation.title(for: currentURL)) }
+    var title: String { tagFilter ?? (isAllTags ? L10n.tr("All Tags") : isRecents ? L10n.tr("Recents") : TrashLocation.isRoot(currentURL) ? L10n.tr("Trash") : CloudLocation.title(for: currentURL)) }
     @ObservationIgnored private var searchTask: Task<Void, Never>?
-    var searchActive: Bool { !isRecents && tagFilter == nil && searchSubfolders && hasSearchFilters }
+    var searchActive: Bool { currentURL.isFileURL && tagFilter == nil && searchSubfolders && hasSearchFilters }
     /// 0 = list, 1 = icons
     var viewMode = 0 { didSet { invalidateRows(); if !treeActive { cancelExpandAll() } } }
     var showHidden = UserDefaults.standard.bool(forKey: "showHidden") { didSet { cancelExpandAll() } }
 
-    private var backStack: [URL] = []
-    private var forwardStack: [URL] = []
+    private struct Location {
+        let url: URL
+        let catalogTag: String?
+    }
+    private var location: Location {
+        Location(url: currentURL, catalogTag: currentURL == Self.allTagsURL && savedSearchID == nil ? tagFilter : nil)
+    }
+    private var backStack: [Location] = []
+    private var forwardStack: [Location] = []
 
     var canGoBack: Bool { !backStack.isEmpty }
     var canGoForward: Bool { !forwardStack.isEmpty }
@@ -178,7 +188,7 @@ final class PaneModel: Identifiable {
     }
 
     /// Both directory and tag lists can be browsed in place; search results stay flat.
-    var treeActive: Bool { viewMode == 0 && savedSearchID == nil && !hasSearchFilters }
+    var treeActive: Bool { !isAllTags && viewMode == 0 && savedSearchID == nil && !hasSearchFilters }
 
     /// How deep a row is below the folder that is shown (0 = directly inside it).
     func level(of url: URL) -> Int {
@@ -340,12 +350,11 @@ final class PaneModel: Identifiable {
     func navigate(to url: URL) {
         pendingSelection = nil
         let target = url.standardizedFileURL
-        if tagFilter != nil {
-            clearTag()
-            if target == currentURL { load(); return }
-        }
-        guard target != currentURL else { return }
-        backStack.append(currentURL)
+        let old = location
+        guard target != currentURL || tagFilter != nil else { return }
+        clearTag()
+        if target == currentURL && old.catalogTag == nil { load(); return }
+        backStack.append(old)
         forwardStack.removeAll()
         currentURL = target
         clearSearch()
@@ -379,20 +388,22 @@ final class PaneModel: Identifiable {
 
     func goBack() {
         guard let prev = backStack.popLast() else { return }
-        clearTag()
-        forwardStack.append(currentURL)
-        currentURL = prev
-        clearSearch()
-        load()
+        forwardStack.append(location)
+        restore(prev)
     }
 
     func goForward() {
         guard let next = forwardStack.popLast() else { return }
+        backStack.append(location)
+        restore(next)
+    }
+
+    private func restore(_ destination: Location) {
         clearTag()
-        backStack.append(currentURL)
-        currentURL = next
+        currentURL = destination.url
         clearSearch()
         load()
+        if let name = destination.catalogTag { beginTag(name) }
     }
 
     func goUp() {
@@ -497,9 +508,17 @@ final class PaneModel: Identifiable {
     }
 
     func showTag(_ name: String) {
+        if currentURL == Self.allTagsURL, tagFilter != name {
+            backStack.append(location)
+            forwardStack.removeAll()
+        }
+        beginTag(name)
+    }
+
+    private func beginTag(_ name: String) {
         switchQueryTree(entering: true)
         savedSearchID = nil
-        let onNetwork = (try? currentURL.resourceValues(forKeys: [.volumeIsLocalKey]))?.volumeIsLocal == false
+        let onNetwork = currentURL.isFileURL && (try? currentURL.resourceValues(forKeys: [.volumeIsLocalKey]))?.volumeIsLocal == false
         tagScanRoot = onNetwork ? currentURL : nil
         tagFilter = name
         tagResults = []
@@ -569,6 +588,15 @@ final class PaneModel: Identifiable {
         loadTask?.cancel()
         let generation = UUID()
         loadGeneration = generation
+        if isAllTags {
+            loading = false
+            errorMessage = nil
+            trashAccessDenied = false
+            items = []
+            children = [:]
+            selection.removeAll()
+            return
+        }
         let root = currentURL
         let hidden = showHidden
         let base = root.path == "/" ? "/" : root.path + "/"

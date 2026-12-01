@@ -26,24 +26,79 @@ final class TagStore {
                 blue: CGFloat(hex & 0xff) / 255, alpha: 1)
     }
 
+    private let labels: [String]
     let standard: [TagInfo]
     private(set) var custom: [String]
-    @ObservationIgnored private var removed: Set<String>
+    private var removed: Set<String>
+    @ObservationIgnored private let defaults: UserDefaults
 
-    private init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         let labels = NSWorkspace.shared.fileLabels
+        self.labels = labels
         standard = Self.order.map { n in
             TagInfo(name: n < labels.count ? labels[n] : Self.english[n], color: Self.colors[n])
         }
-        custom = UserDefaults.standard.stringArray(forKey: "tags.custom") ?? []
-        removed = Set(UserDefaults.standard.stringArray(forKey: "tags.removed") ?? [])
+        custom = defaults.stringArray(forKey: "tags.custom") ?? []
+        removed = Set(defaults.stringArray(forKey: "tags.removed") ?? [])
     }
 
-    var all: [TagInfo] { standard + custom.map { TagInfo(name: $0, color: nil) } }
+    private(set) var indexedNames: [String] = []
+
+    var sidebar: [TagInfo] { standard + custom.map { TagInfo(name: $0, color: nil) } }
+    var all: [TagInfo] {
+        var result = sidebar
+        var seen = Set(result.flatMap { aliases(of: $0.name) }.map { $0.folding(options: .caseInsensitive, locale: nil) })
+        for name in (Array(removed) + indexedNames).sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }) {
+            if seen.insert(name.folding(options: .caseInsensitive, locale: nil)).inserted {
+                result.append(TagInfo(name: name, color: nil))
+            }
+        }
+        return result
+    }
+
+    /// Spotlight supplies distinct tag values without reading each result's file metadata.
+    /// Leaving the catalog cancels the query; an unavailable index never blocks local tags.
+    func refreshIndexedNames() async {
+        let key = "kMDItemUserTags"
+        let query = NSMetadataQuery()
+        query.searchScopes = [NSMetadataQueryLocalComputerScope]
+        query.predicate = NSPredicate(format: "%K LIKE %@", key, "*")
+        query.valueListAttributes = [key]
+        let completions = NotificationCenter.default.notifications(named: .NSMetadataQueryDidFinishGathering)
+            .compactMap { ($0.object as? NSMetadataQuery).map(ObjectIdentifier.init) }
+        guard !Task.isCancelled, query.start() else { return }
+        defer { query.stop() }
+        for await source in completions where source == ObjectIdentifier(query) {
+            guard !Task.isCancelled else { return }
+            indexedNames = (query.valueLists[key] ?? []).flatMap { tuple -> [String] in
+                if let name = tuple.value as? String { return [name] }
+                return tuple.value as? [String] ?? []
+            }.filter { !$0.isEmpty }
+            return
+        }
+    }
+
+    func catalog(matching query: String) -> [TagInfo] {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? all : all.filter { $0.name.localizedCaseInsensitiveContains(text) }
+    }
+
+    func existingName(_ name: String) -> String? {
+        if let n = label(for: name), let i = Self.order.firstIndex(of: n) { return standard[i].name }
+        return (custom.first { $0.caseInsensitiveCompare(name) == .orderedSame }
+                ?? removed.first { $0.caseInsensitiveCompare(name) == .orderedSame }
+                ?? indexedNames.first { $0.caseInsensitiveCompare(name) == .orderedSame })
+    }
+
+    static func validName(_ input: String) -> String? {
+        let name = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, name.rangeOfCharacter(from: .controlCharacters) == nil else { return nil }
+        return name
+    }
 
     /// Label number 1...7 of a standard tag name (localized or English), nil for any other name.
     private func label(for name: String) -> Int? {
-        let labels = NSWorkspace.shared.fileLabels
         for n in 1...7 {
             if name.caseInsensitiveCompare(Self.english[n]) == .orderedSame { return n }
             if n < labels.count, name.caseInsensitiveCompare(labels[n]) == .orderedSame { return n }
@@ -57,7 +112,6 @@ final class TagStore {
     /// Names a tag can have on disk: the localized name and the English one for standard tags.
     func aliases(of name: String) -> [String] {
         guard let n = label(for: name) else { return [name] }
-        let labels = NSWorkspace.shared.fileLabels
         var out = [name]
         for c in [Self.english[n], n < labels.count ? labels[n] : ""] where !c.isEmpty && !out.contains(c) { out.append(c) }
         return out
@@ -71,7 +125,10 @@ final class TagStore {
     /// Adds named tags seen on files, except those the user removed from the sidebar.
     func remember(_ names: [String]) {
         var added = false
-        for n in names where !n.isEmpty && !custom.contains(n) && !removed.contains(n) && !isStandard(n) {
+        var seen = Set<String>()
+        for n in names where seen.insert(n).inserted && !n.isEmpty && !isStandard(n)
+            && !custom.contains(where: { $0.caseInsensitiveCompare(n) == .orderedSame })
+            && !removed.contains(where: { $0.caseInsensitiveCompare(n) == .orderedSame }) {
             custom.append(n)
             added = true
         }
@@ -79,8 +136,10 @@ final class TagStore {
     }
 
     func add(_ name: String) {
-        removed.remove(name)
-        if !isStandard(name), !custom.contains(name) { custom.append(name) }
+        guard let cleaned = Self.validName(name), !isStandard(cleaned) else { return }
+        let canonical = existingName(cleaned) ?? cleaned
+        removed.remove(canonical)
+        if !custom.contains(canonical) { custom.append(canonical) }
         save()
     }
 
@@ -91,8 +150,8 @@ final class TagStore {
     }
 
     private func save() {
-        UserDefaults.standard.set(custom, forKey: "tags.custom")
-        UserDefaults.standard.set(Array(removed), forKey: "tags.removed")
+        defaults.set(custom, forKey: "tags.custom")
+        defaults.set(Array(removed), forKey: "tags.removed")
     }
 }
 
@@ -262,11 +321,8 @@ extension AppModel {
         dialog.addButton(withTitle: L10n.tr("Cancel"))
         dialog.window.initialFirstResponder = field
         guard dialog.runModal() == .alertFirstButtonReturn else { return }
-        let name = field.stringValue
-            .replacingOccurrences(of: ",", with: "")
-            .replacingOccurrences(of: "\n", with: " ")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return }
+        guard let input = TagStore.validName(field.stringValue) else { return }
+        let name = TagStore.shared.existingName(input) ?? input
         TagStore.shared.add(name)
         applyTags(.add(aliases: TagStore.shared.aliases(of: name), name: name), to: urls)
     }

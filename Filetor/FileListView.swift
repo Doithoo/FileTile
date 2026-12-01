@@ -59,7 +59,7 @@ struct FileListView: View {
                     Text(([pane.filter, pane.criteria.summary].filter { !$0.isEmpty }).joined(separator: " · "))
                         .lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 4)
-                    Text(pane.isRecents ? L10n.tr("Recents") : pane.searchSubfolders ? L10n.tr("Subfolders") : L10n.tr("This folder")).foregroundStyle(.secondary)
+                    Text(!pane.currentURL.isFileURL ? pane.title : pane.searchSubfolders ? L10n.tr("Subfolders") : L10n.tr("This folder")).foregroundStyle(.secondary)
                     Button(L10n.tr("Edit…")) { app.activate(pane); app.activateSearch() }
                     Button(L10n.tr("Clear")) { pane.clearSearch() }
                 }
@@ -127,7 +127,9 @@ struct FileListView: View {
 
     @ViewBuilder
     private var table: some View {
-        if pane.viewMode == 1 {
+        if pane.isAllTags {
+            TagCatalogView(pane: pane, app: app, scale: scale)
+        } else if pane.viewMode == 1 {
             IconGridView(pane: pane, app: app, scale: scale)
         } else {
             listTable
@@ -161,11 +163,12 @@ struct FileListView: View {
     }
 
     private var capacityRequest: CapacityRequest? {
-        guard statusBar, !pane.isRecents, pane.tagFilter == nil, !pane.searchActive, !pane.combinedTrash else { return nil }
+        guard statusBar, pane.currentURL.isFileURL, pane.tagFilter == nil, !pane.searchActive, !pane.combinedTrash else { return nil }
         return CapacityRequest(directory: pane.currentURL, revision: pane.revision)
     }
 
     private var statusText: String {
+        if pane.isAllTags { return L10n.tr("\(TagStore.shared.catalog(matching: pane.filter).count) tags") }
         if let tag = pane.tagFilter {
             let n = pane.filter.isEmpty ? pane.tagResults.count : pane.sortedItems.count
             let count = n == 1 ? L10n.tr("1 item") : L10n.tr("\(n) items")
@@ -219,7 +222,7 @@ struct FilterBar: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 4 * scale)
             .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
-            if !pane.isRecents {
+            if pane.currentURL.isFileURL {
                 Picker("", selection: $pane.searchSubfolders) {
                     Text(L10n.tr("This folder")).tag(false)
                     Text(L10n.tr("Subfolders")).tag(true)

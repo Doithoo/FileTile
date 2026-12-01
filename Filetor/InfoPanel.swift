@@ -15,7 +15,7 @@ struct InfoPanel: View {
         let urls = pane.selection.sorted { $0.path < $1.path }
         ScrollView {
             VStack(alignment: .leading, spacing: 14 * s) {
-                if pane.isRecents && urls.isEmpty { Label(L10n.tr("Recents"), systemImage: "clock") }
+                if !pane.currentURL.isFileURL && urls.isEmpty { Label(pane.title, systemImage: pane.isRecents ? "clock" : "tag") }
                 else if urls.count > 1 {
                     multiple(urls)
                 } else {
@@ -47,7 +47,7 @@ struct InfoPanel: View {
         }
         .task(id: urls + [pane.currentURL]) {
             totalSize = nil
-            guard !pane.isRecents || !urls.isEmpty else { return }
+            guard pane.currentURL.isFileURL || !urls.isEmpty else { return }
             let list = urls.isEmpty ? [pane.currentURL] : urls
             if let size = await Self.selectionSize(list), !Task.isCancelled { totalSize = size }
         }

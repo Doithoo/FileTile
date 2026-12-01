@@ -37,6 +37,14 @@ struct FileItemMenu: View {
         }
         Button(L10n.tr("Touch — Set Modified Date to Now")) { app.activate(pane); app.touch(targets) }
         Button(L10n.tr("Get Info")) { app.getInfo(targets) }
+        Menu(L10n.tr("Tags")) {
+            ForEach(TagStore.shared.all) { tag in
+                Button(tag.name) { app.activate(pane); app.toggleTag(tag.name, on: targets) }
+            }
+            Divider()
+            Button(L10n.tr("New Tag…")) { app.activate(pane); app.newTag(for: targets) }
+            Button(L10n.tr("Remove All Tags")) { app.activate(pane); app.removeAllTags(targets) }
+        }
         ArchiveContextActions(urls: targets, app: app, pane: pane)
         if !targets.allSatisfy({ TrashLocation.contains($0) }) {
             Button(L10n.tr("Move to Trash")) { app.activate(pane); app.trash(targets, from: pane) }

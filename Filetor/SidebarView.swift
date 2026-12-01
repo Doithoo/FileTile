@@ -321,12 +321,14 @@ struct SidebarView: View {
         }
     }
 
+    @State private var creatingTag = false
+
     private var tagsSection: some View {
         let store = TagStore.shared
         return VStack(alignment: .leading, spacing: 2 * s) {
             sectionHeader("Tags")
             if !isCollapsed("Tags") {
-                ForEach(store.all) { tag in
+                ForEach(store.sidebar) { tag in
                     let on = app.active.tagFilter == tag.name && app.active.savedSearchID == nil
                     HStack(spacing: 8 * s) {
                         tagCircle(tag.color)
@@ -356,8 +358,30 @@ struct SidebarView: View {
                         }
                     }
                 }
+                tagAction(L10n.tr("All Tags"), icon: "tag", selected: app.active.isAllTags) {
+                    app.active.navigate(to: PaneModel.allTagsURL)
+                }
+                tagAction(L10n.tr("New Tag…"), icon: "plus") { creatingTag = true }
             }
         }
+        .sheet(isPresented: $creatingTag) { NewSidebarTagSheet() }
+    }
+
+    private func tagAction(_ title: String, icon: String, selected: Bool = false,
+                           action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8 * s) {
+                Image(systemName: icon).foregroundStyle(.secondary).frame(width: 20 * s)
+                Text(title).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .font(.system(size: 13 * s))
+            .padding(.horizontal, 8).padding(.vertical, 5 * s)
+            .background(RoundedRectangle(cornerRadius: 7).fill(selected ? Color.primary.opacity(0.09) : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .toolbarHelp(title)
     }
 
     @State private var dropTargeted = false

@@ -138,6 +138,50 @@ extension Regression {
         try check(fm.fileExists(atPath: revisited.path) && fm.fileExists(atPath: item.path), "clearing the pane preserves real items")
         right.goBack()
 
+        let domain = "FileTile.TagLibraryTests." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: domain)!
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let store = TagStore(defaults: defaults)
+        store.add("  项目 Alpha  ")
+        store.add("项目 ALPHA")
+        store.add("Red")
+        store.add("  ")
+        store.remember(["项目 Alpha", "合同"])
+        try check(store.custom == ["项目 Alpha", "合同"] && TagStore.validName("a\nb") == nil,
+                  "named tags accept Chinese, trim whitespace and reject duplicate or invalid names")
+        store.remove("项目 Alpha")
+        let taggedFile = try file(folder, "tagged fixture.txt")
+        try check(FinderTags.read(taggedFile).isEmpty, "creating a catalog entry does not tag files")
+        let applied = FinderTags.apply(.add(aliases: ["项目 Alpha"], name: "项目 Alpha"), to: [taggedFile])
+        try check(applied.failed.isEmpty && FinderTags.read(taggedFile).contains("项目 Alpha"),
+                  "custom tag assignments are readable as native Finder metadata")
+        let restored = TagStore(defaults: defaults)
+        restored.remember(["项目 alpha"])
+        try check(restored.sidebar.count == 8 && restored.catalog(matching: "alpha").map(\.name) == ["项目 Alpha"],
+                  "hidden tags survive relaunch and remain searchable without reappearing in the sidebar")
+        restored.add("项目 alpha")
+        try check(restored.sidebar.count == 9 && restored.all.count == 9, "a hidden tag can be pinned again without duplication")
+        UserDefaults.standard.set("Tags,Favorites,Devices,Cloud,Shared,Searches", forKey: "sidebarOrder")
+        UserDefaults.standard.set("Devices,Cloud,Shared,Searches", forKey: "sidebarCollapsed")
+        try await until("sidebar exposes catalog and creation actions") { help("All Tags") != nil && help("New Tag…") != nil }
+        click(help("All Tags")!)
+        try await until("open tag catalog") { right.isAllTags }
+        try check(right.title == "All Tags" && !right.loading && right.items.isEmpty && right.selection.isEmpty
+                  && !FileCreation.canCreate(in: right.currentURL) && left.currentURL == folder,
+                  "All Tags is a virtual location in the active pane only")
+        right.showTag("项目 Alpha")
+        let snapshot = PaneSnapshot(right).makePane()
+        defer { snapshot.stop() }
+        try check(snapshot.tagFilter == "项目 Alpha" && snapshot.currentURL == PaneModel.allTagsURL,
+                  "a tag opened from the catalog survives workspace restoration")
+        right.goBack()
+        try check(right.isAllTags && PaneSnapshot(right).makePane().isAllTags, "Back and session restore preserve the catalog")
+        right.goForward()
+        try check(right.tagFilter == "项目 Alpha", "Forward restores tag results")
+        right.goBack()
+        right.goBack()
+        try check(right.currentURL == folder && right.tagFilter == nil, "Back leaves the catalog for the original folder")
+
         // Render the real sidebar with the new symbols using only the test app's preferences.
         app.favorites.insert(specialFolders.keys.sorted().map { home.appending(path: $0) }, before: nil)
         try await Task.sleep(for: .milliseconds(150))

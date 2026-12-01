@@ -108,7 +108,16 @@ struct BreadcrumbBar: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if pane.isRecents {
+            if pane.currentURL == PaneModel.allTagsURL {
+                Button { app.activate(pane); pane.navigate(to: PaneModel.allTagsURL) } label: {
+                    Label(L10n.tr("All Tags"), systemImage: "tag")
+                }.buttonStyle(.borderless).padding(.leading, 14)
+                if let name = pane.tagFilter {
+                    Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                    Text(name).lineLimit(1)
+                }
+                Spacer()
+            } else if pane.isRecents {
                 Label(L10n.tr("Recents"), systemImage: "clock").padding(.leading, 14)
                 Spacer()
                 Button(L10n.tr("Clear History")) { RecentItems.shared.clear() }
