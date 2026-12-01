@@ -177,7 +177,15 @@ extension AppModel {
 
     func open(_ urls: Set<URL>, with appURL: URL) {
         NSWorkspace.shared.open(Array(urls), withApplicationAt: appURL, configuration: NSWorkspace.OpenConfiguration()) { [weak self] _, error in
-            if let error { Task { @MainActor in self?.alert = error.localizedDescription } }
+            Task { @MainActor in
+                if let error { self?.alert = error.localizedDescription }
+                else {
+                    for url in urls.sorted(by: { $0.path < $1.path }) {
+                        let item = FileItem(url: url)
+                        RecentItems.shared.record(url, directory: item.isDirectory && !item.isPackage)
+                    }
+                }
+            }
         }
     }
 

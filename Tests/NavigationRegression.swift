@@ -31,10 +31,10 @@ extension Regression {
         model.refresh()
         try await until("folder dropdown load") { !model.loading }
         try check(model.entries.count == 19 && model.entries.allSatisfy(\.directory), "folder dropdown lists all subfolders beyond twelve and excludes packages, files and hidden folders")
-        let recent = RecentFolders(defaults: defaults)
+        let recent = RecentItems(defaults: defaults)
         model.browse(nested)
         try await until("nested folder dropdown") { !model.loading }
-        try check(model.directory == nested && model.entries.map(\.url) == [target] && recent.urls.isEmpty, "browsing inside a dropdown does not record a visited folder")
+        try check(model.directory == nested && model.entries.map(\.url) == [target] && recent.folders.isEmpty, "browsing inside a dropdown does not record a visited folder")
         model.back()
         try await until("folder browser back") { !model.loading }
         try check(model.directory == dir && !model.canGoBack, "folder browser back restores its previous browsing location")
@@ -50,12 +50,28 @@ extension Regression {
         model.browse(dir); model.stop()
         try await Task.sleep(for: .milliseconds(140))
         try check(!model.loading && model.entries.isEmpty, "closing folder navigation cancels pending reads")
-        recent.record(dir); recent.record(nested); recent.record(dir)
-        try check(recent.urls == [dir, nested] && RecentFolders(defaults: defaults).urls == [dir, nested], "recent folders deduplicate and persist in most-recent order")
-        for i in 0..<25 { recent.record(dir.appending(path: "Folder \(i)")) }
-        try check(recent.urls.count == 20, "recent folder history has a bounded size")
+        recent.record(dir, directory: true); recent.record(nested, directory: true); recent.record(dir, directory: true)
+        try check(recent.folders == [dir, nested] && RecentItems(defaults: defaults).folders == [dir, nested], "recent folders deduplicate and persist in most-recent order")
+        for i in 0..<25 { recent.record(dir.appending(path: "Folder \(i)"), directory: true) }
+        try check(recent.folders.count == 20, "recent folder history has a bounded size")
         recent.clear()
-        try check(RecentFolders(defaults: defaults).urls.isEmpty, "clearing recent folders persists")
+        try check(RecentItems(defaults: defaults).folders.isEmpty, "clearing recent folders persists")
+
+        defaults.set([nested.path, dir.path, nested.path], forKey: "recentFolders.v1")
+        defaults.removeObject(forKey: "recentItems.v1")
+        let mixed = RecentItems(defaults: defaults)
+        try check(mixed.folders == [nested, dir], "upgrading imports existing recent folders in order without duplicates")
+        mixed.record(file, directory: false); mixed.record(dir, directory: true)
+        mixed.record(TrashLocation.home.appending(path: "private.txt"), directory: false)
+        try check(mixed.items.map(\.path) == [dir.path, file.path, nested.path]
+                  && RecentItems(defaults: defaults).items == mixed.items, "file and folder opens share a persistent history, excluding Trash")
+        mixed.clearFolders()
+        try check(mixed.items.map(\.path) == [file.path], "clearing Go To folders preserves recent files")
+        for i in 0..<60 { mixed.record(dir.appending(path: "file-\(i)"), directory: false) }
+        try check(mixed.items.count == 50, "sidebar history stays bounded")
+        mixed.clear()
+        try check(RecentItems(defaults: defaults).items.isEmpty && fm.fileExists(atPath: file.path),
+                  "clearing mixed history never deletes files or resurrects old folders")
 
         let app = AppModel()
         defer { app.stop() }

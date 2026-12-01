@@ -57,6 +57,7 @@ extension Regression {
             helpViews(host).first { $0.toolTip?.hasPrefix(prefix) == true }
         }
         func click(_ view: NSView) {
+            guard let window = view.window else { return }
             let point = view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                 window.sendEvent(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
@@ -109,6 +110,20 @@ extension Regression {
         let titled = PaneModel(url: TrashLocation.home)
         defer { titled.stop() }
         try check(titled.title == "Trash", "Trash tabs use a readable title instead of a hidden-folder name")
+
+        let revisited = try self.folder(folder, "revisit")
+        RecentItems.shared.record(revisited, directory: true)
+        guard let recents = help("Show files and folders recently opened") else { throw FileOperationSafety.failure("Missing Recents button") }
+        click(recents)
+        func recentResult() -> ToolbarHelpView? {
+            NSApp.windows.filter { $0 !== window && $0.isVisible }.compactMap(\.contentView)
+                .flatMap(helpViews).first { $0.toolTip == revisited.path }
+        }
+        try await until("sidebar opens recent items") { recentResult() != nil }
+        try check(right.currentURL == folder && left.currentURL == folder, "opening Recents leaves both pane locations unchanged")
+        if let row = recentResult() { click(row) }
+        try await until("recent folder opens in active pane") { right.currentURL == revisited && !right.loading }
+        try check(left.currentURL == folder, "opening a recent folder affects only the active pane")
 
         // Render the real sidebar with the new symbols using only the test app's preferences.
         app.favorites.insert(specialFolders.keys.sorted().map { home.appending(path: $0) }, before: nil)

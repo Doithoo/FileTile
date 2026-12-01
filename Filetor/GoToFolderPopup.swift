@@ -26,7 +26,7 @@ struct GoToFolderPopup: View {
         switch source {
         case .folder: return model.entries
         case .favorites: return app.favorites.urls.map { PathCandidate(url: $0, directory: true) }
-        case .recent: return RecentFolders.shared.urls.filter { $0 != pane.currentURL }.map { PathCandidate(url: $0, directory: true) }
+        case .recent: return RecentItems.shared.folders.filter { $0 != pane.currentURL }.map { PathCandidate(url: $0, directory: true) }
         }
     }
 
@@ -75,8 +75,8 @@ struct GoToFolderPopup: View {
                 HStack {
                     Text(source == .favorites ? L10n.tr("Your sidebar favorites") : L10n.tr("Recently opened folders")).foregroundStyle(.secondary)
                     Spacer()
-                    if source == .recent, !RecentFolders.shared.urls.isEmpty {
-                        Button(L10n.tr("Clear")) { RecentFolders.shared.clear() }.buttonStyle(.borderless)
+                    if source == .recent, !RecentItems.shared.folders.isEmpty {
+                        Button(L10n.tr("Clear")) { RecentItems.shared.clearFolders() }.buttonStyle(.borderless)
                     }
                 }.font(.caption)
             }

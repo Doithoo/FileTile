@@ -762,3 +762,8 @@
 "Close files in “{0}” and try again." = "Close files in “{0}” and try again.";
 "This location is not a mounted disk that can be ejected." = "This location is not a mounted disk that can be ejected.";
 "Could not eject “{0}”.\n{1}" = "Could not eject “{0}”.\n{1}";
+"Recents" = "Recents";
+"Clear History" = "Clear History";
+"Files and folders you open in FileTile appear here." = "Files and folders you open in FileTile appear here.";
+"Show files and folders recently opened in FileTile" = "Show files and folders recently opened in FileTile";
+"Could not open “{0}”. It may have moved or its disk may be disconnected." = "Could not open “{0}”. It may have moved or its disk may be disconnected.";

@@ -179,6 +179,7 @@ struct SidebarView: View {
     private func section(_ title: String, _ places: [Place], ejectable: Bool = false, isFavorites: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2 * s) {
             sectionHeader(title)
+            if isFavorites && !isCollapsed(title) { SidebarRecents(app: app, scale: s) }
             ForEach(isCollapsed(title) ? [] : places) { p in
                 let pane = app.active
                 let on = pane.tagFilter == nil

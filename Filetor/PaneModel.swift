@@ -399,7 +399,7 @@ final class PaneModel: Identifiable {
                 navigate(to: url)
                 return
             } else {
-                NSWorkspace.shared.open(url)
+                if NSWorkspace.shared.open(url) { RecentItems.shared.record(url, directory: false) }
             }
         }
     }
@@ -590,7 +590,7 @@ final class PaneModel: Identifiable {
                 }
                 if let items { self.items = items }
                 if !isQuery, self.isVisible && self.lastRecordedDirectory != root {
-                    RecentFolders.shared.record(root)
+                    RecentItems.shared.record(root, directory: true)
                     self.lastRecordedDirectory = root
                 }
                 // Preserve expansions completed while the root was being refreshed.

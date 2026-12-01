@@ -39,7 +39,7 @@ A window supports up to 16 panes. Tabs, folder locations and split proportions r
 | Tool | What it does |
 | --- | --- |
 | Drag files into folders | Drag within the same volume to move, or onto a different volume to copy. Hold Option to copy or Command to move when the source allows it. |
-| Organize files | Copy, cut, paste, move to a chosen folder, batch rename or create a text file from the context menu. The sidebar provides favorites, mounted volumes, Finder tags and Trash. |
+| Organize files | Copy, cut, paste, move to a chosen folder, batch rename or create a text file from the context menu. Open **Recents** in the sidebar to revisit files and folders opened in FileTile. The sidebar also provides favorites, mounted volumes, Finder tags and Trash. |
 | Compare and synchronize | Compare visible regular files by relative path, size and modification date. Review the proposed copy direction before syncing; a two-way sync is one undo step. Hidden files, package contents and empty folders are excluded. This is not a content-verified backup. |
 | Preview | Built-in previews cover folders, ZIP listings, common text and source files, Markdown, JSON and property lists. Images, PDFs and other supported media use macOS Quick Look. A ZIP preview lists entries without extracting them. |
 | Compress and extract | Create ZIPs. Extract ZIP, TAR, gzip/bzip2/xz-compressed TARs, and individual gzip or bzip2 files. For 7z, RAR, encrypted or split archives, use **Open With** to choose a compatible installed app, or **Other…** to select one manually. |

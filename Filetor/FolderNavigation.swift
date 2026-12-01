@@ -1,35 +1,6 @@
 import Foundation
 import Observation
 
-@Observable final class RecentFolders {
-    static let shared = RecentFolders()
-    private static let key = "recentFolders.v1"
-    private let defaults: UserDefaults
-    private(set) var urls: [URL]
-
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-        var seen = Set<URL>()
-        urls = (defaults.stringArray(forKey: Self.key) ?? []).compactMap {
-            guard $0.hasPrefix("/") else { return nil }
-            let url = URL(fileURLWithPath: $0).standardizedFileURL
-            return seen.insert(url).inserted ? url : nil
-        }.prefix(20).map { $0 }
-    }
-
-    func record(_ url: URL) {
-        guard url.isFileURL else { return }
-        let url = url.standardizedFileURL
-        guard urls.first != url else { return }
-        urls.removeAll { $0 == url }
-        urls.insert(url, at: 0)
-        urls = Array(urls.prefix(20))
-        defaults.set(urls.map(\.path), forKey: Self.key)
-    }
-
-    func clear() { urls = []; defaults.removeObject(forKey: Self.key) }
-}
-
 /// Browsing this model never navigates a pane. Only opening a result does.
 @Observable final class FolderNavigationModel {
     let base: URL

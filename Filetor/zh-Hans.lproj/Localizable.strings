@@ -762,3 +762,8 @@
 "Close files in “{0}” and try again." = "请关闭“{0}”中使用该磁盘的文件后再试。";
 "This location is not a mounted disk that can be ejected." = "此位置不是可推出的已挂载磁盘。";
 "Could not eject “{0}”.\n{1}" = "无法推出“{0}”。\n{1}";
+"Recents" = "最近";
+"Clear History" = "清除记录";
+"Files and folders you open in FileTile appear here." = "在 FileTile 中打开过的文件和文件夹会显示在这里。";
+"Show files and folders recently opened in FileTile" = "查看最近在 FileTile 中打开的文件和文件夹";
+"Could not open “{0}”. It may have moved or its disk may be disconnected." = "无法打开“{0}”。项目可能已移动，或者所在的磁盘尚未连接。";
