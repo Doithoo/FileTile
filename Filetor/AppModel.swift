@@ -7,7 +7,8 @@ struct SyncBatchState {
     var parts: [(undo: () async -> String?, redo: () async -> String?, count: Int)] = []
 }
 
-struct UndoStep {
+struct UndoStep: Identifiable {
+    let id = UUID()
     let title: String
     let undo: () async -> String?
     let redo: () async -> String?
@@ -191,6 +192,7 @@ final class AppModel {
     /// Transfers that belong to one Synchronize run; they become a single undo step.
     @ObservationIgnored var syncBatches: [UUID: SyncBatchState] = [:]
     var undoTitle: String? { undoSteps.last.map { L10n.tr("Undo ") + $0.title } }
+    var canUndoFileOperation: Bool { !undoSteps.isEmpty && !historyBusy && !transfers.hasActive }
     var redoTitle: String? { redoSteps.last.map { L10n.tr("Redo ") + $0.title } }
 
     func pushUndo(_ title: String, undo: @escaping () async -> String?, redo: @escaping () async -> String?) {
@@ -209,7 +211,14 @@ final class AppModel {
             NSApp.sendAction(Selector(("undo:")), to: nil, from: nil)
             return
         }
-        guard !historyBusy, !transfers.hasActive, let step = undoSteps.popLast() else { NSSound.beep(); return }
+        guard canUndoFileOperation else { NSSound.beep(); return }
+        undoFileOperation(ifCurrent: undoSteps.last?.id)
+    }
+
+    /// A file menu targets the displayed step, even if a text field has focus.
+    func undoFileOperation(ifCurrent id: UUID?) {
+        guard canUndoFileOperation, let id, undoSteps.last?.id == id,
+              let step = undoSteps.popLast() else { return }
         historyBusy = true
         Task {
             let id = UUID()

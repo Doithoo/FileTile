@@ -15,6 +15,8 @@ extension Regression {
         defer { app.stop() }
         try await until("clipboard panes ready") { !left.loading && !right.loading }
 
+        try check(!app.canUndoFileOperation, "file undo is unavailable without history")
+
         clipboard.write([original], cut: true)
         try check(contents(original) == "keep me" && clipboard.isCut, "Cut records intent without modifying the source")
         pb.clearContents(); pb.setString("plain text", forType: .string)
@@ -47,6 +49,7 @@ extension Regression {
         clipboard.write([original], cut: true)
         clipboard.paste(into: destination, app: app)
         try await until("cut paste conflict") { app.transfers.pending != nil }
+        try check(!app.canUndoFileOperation, "file undo is unavailable while a transfer is waiting for a conflict decision")
         app.transfers.cancel(app.transfers.jobs.first { !$0.isFinished }!)
         try await until("cancelled cut paste") { !app.transfers.hasActive }
         try check(clipboard.canPaste && clipboard.isCut && contents(original) == "keep me", "cancelled cut paste retains files and retryable cut intent")
@@ -128,14 +131,39 @@ extension Regression {
         coordinator.populateContextMenu(menu, row: -1)
         try check(app.activeIndex == 1 && ["New Folder", "New File", "Paste", "Select All", "Refresh"].allSatisfy { menu.item(withTitle: $0) != nil },
                   "blank-area context menu activates its pane and includes basic actions")
+        guard let staleUndo = menu.item(withTitle: "Undo New File") else { throw FileOperationSafety.failure("Missing background Undo") }
         let textItem = menu.item(withTitle: "New File")!.submenu!.item(withTitle: NewFileKind.text.title)!
         NSApp.sendAction(textItem.action!, to: textItem.target, from: textItem)
+        let newest = app.renameTarget!
         try check(app.renameTarget?.deletingLastPathComponent() == destination, "native New File submenu creates in the right-clicked pane")
         app.renameTarget = nil
         try await until("new document table refresh") { !right.loading && table.numberOfRows > 0 }
         coordinator.populateContextMenu(menu, row: 0)
         try check(["Cut", "Copy", "Paste", "Rename…"].allSatisfy { menu.item(withTitle: $0) != nil }, "file context menu exposes Cut Copy Paste alongside Rename")
         try check(menu.item(withTitle: "Expand Folder") == nil && menu.item(withTitle: "Collapse Folder") == nil, "context menu keeps redundant expansion actions removed")
+
+        NSApp.sendAction(staleUndo.action!, to: staleUndo.target, from: staleUndo)
+        try check(!app.historyBusy && FileTools.exists(newest), "a stale menu never undoes a newer step even when both titles match")
+        guard let rowUndo = menu.item(withTitle: "Undo New File"), rowUndo.isEnabled else {
+            throw FileOperationSafety.failure("Missing enabled file-row Undo")
+        }
+        let field = NSTextField(string: "Keep my typing")
+        host.addSubview(field)
+        window.makeFirstResponder(field)
+        try check(window.firstResponder is NSTextView, "text editing has focus before invoking file Undo")
+        NSApp.sendAction(rowUndo.action!, to: rowUndo.target, from: rowUndo)
+        try await until("context menu undo removes the new file") { !app.historyBusy && !right.loading && !FileTools.exists(newest) }
+        try check(field.stringValue == "Keep my typing" && FileTools.exists(created) && app.redoTitle == "Redo New File",
+                  "file menu undoes exactly its displayed file operation, leaving focused text and earlier files intact")
+        window.makeFirstResponder(table); field.removeFromSuperview()
+        app.redo()
+        try await until("redo after context undo") { !app.historyBusy && !right.loading && FileTools.exists(newest) }
+        coordinator.populateContextMenu(menu, row: -1)
+        guard let backgroundUndo = menu.item(withTitle: "Undo New File"), backgroundUndo.isEnabled else {
+            throw FileOperationSafety.failure("Missing enabled blank-area Undo")
+        }
+        NSApp.sendAction(backgroundUndo.action!, to: backgroundUndo.target, from: backgroundUndo)
+        try await until("blank-area undo works with no selection") { !app.historyBusy && !right.loading && !FileTools.exists(newest) }
 
         guard let regularRow = coordinator.items.firstIndex(where: { $0.url == existing }) else {
             throw FileOperationSafety.failure("Missing regular file row")

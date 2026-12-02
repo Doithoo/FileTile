@@ -746,6 +746,7 @@ struct FileTableView: NSViewRepresentable {
                 let paste = item(L10n.tr("Paste")) { FileClipboard.shared.paste(into: destination, app: app) }
                 paste.isEnabled = canCreate && FileClipboard.shared.canPaste
                 menu.addItem(paste)
+                menu.addItem(undoFileItem(app))
                 menu.addItem(.separator())
                 let select = item(L10n.tr("Select All")) { [weak table] in table?.selectAll(nil) }
                 select.isEnabled = !items.isEmpty
@@ -801,6 +802,7 @@ struct FileTableView: NSViewRepresentable {
             let paste = item(L10n.tr("Paste")) { FileClipboard.shared.paste(into: destination, app: app) }
             paste.isEnabled = canCreate && FileClipboard.shared.canPaste
             menu.addItem(paste)
+            menu.addItem(undoFileItem(app))
             menu.addItem(.separator())
             menu.addItem(item(L10n.tr("Rename…")) { [weak self] in self?.parent.app.beginRename(urls) })
             menu.addItem(item(L10n.tr("Move to…")) { [weak self] in
@@ -927,6 +929,13 @@ struct FileTableView: NSViewRepresentable {
             }
             top.submenu = sub
             return top
+        }
+
+        private func undoFileItem(_ app: AppModel) -> NSMenuItem {
+            let id = app.undoSteps.last?.id
+            let entry = item(app.undoTitle ?? L10n.tr("Undo")) { app.undoFileOperation(ifCurrent: id) }
+            entry.isEnabled = app.canUndoFileOperation
+            return entry
         }
 
         private func item(_ title: String, _ action: @escaping () -> Void) -> NSMenuItem {

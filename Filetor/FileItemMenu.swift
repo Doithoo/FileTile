@@ -25,6 +25,7 @@ struct FileItemMenu: View {
             FileClipboard.shared.paste(into: item.url.deletingLastPathComponent(), app: app)
         }
         .disabled(!FileClipboard.shared.canPaste || !FileCreation.canCreate(in: item.url.deletingLastPathComponent()))
+        FileUndoMenuButton(app: app, pane: pane)
         Divider()
         Button(L10n.tr("Rename…")) { app.activate(pane); app.beginRename(targets) }
         Button(L10n.tr("Duplicate")) { app.activate(pane); app.duplicate(targets) }
@@ -53,6 +54,20 @@ struct FileItemMenu: View {
     }
 }
 
+private struct FileUndoMenuButton: View {
+    let app: AppModel
+    let pane: PaneModel
+
+    var body: some View {
+        let id = app.undoSteps.last?.id
+        Button(app.undoTitle ?? L10n.tr("Undo")) {
+            app.activate(pane)
+            app.undoFileOperation(ifCurrent: id)
+        }
+        .disabled(!app.canUndoFileOperation)
+    }
+}
+
 struct FolderBackgroundMenu: View {
     let pane: PaneModel
     let app: AppModel
@@ -73,6 +88,7 @@ struct FolderBackgroundMenu: View {
             app.activate(pane)
             FileClipboard.shared.paste(into: directory, app: app)
         }.disabled(!canCreate || !FileClipboard.shared.canPaste)
+        FileUndoMenuButton(app: app, pane: pane)
         Divider()
         Button(L10n.tr("Refresh")) { app.activate(pane); pane.reloadKeepingSelection() }
         Divider()
