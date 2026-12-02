@@ -162,7 +162,7 @@ extension AppModel {
         let history = try await Task.detached(priority: .userInitiated) {
             try ArchiveContents.remove(selection, from: archive, reviewed: reviewed, control: job.control)
         }.value
-        pushUndo(L10n.tr("Remove \(selection.count) from \(archive.lastPathComponent)"), undo: { await history.toggle() }, redo: { await history.toggle() })
+        pushUndo(L10n.tr("Remove \(selection.count) from \(archive.lastPathComponent)"), paths: [archive], undo: { await history.toggle() }, redo: { await history.toggle() })
         refresh()
     }
 
@@ -218,7 +218,7 @@ extension AppModel {
             job.currentName = result.cancelled ? L10n.tr("Cancelled; completed results were kept") : (result.failures.isEmpty ? L10n.tr("Completed") : L10n.tr("Completed with errors"))
             if case .add(let archive) = operation, let history = result.history {
                 let count = FileOperationSafety.topLevel(list).count
-                pushUndo(L10n.tr("Add \(count) to \(archive.lastPathComponent)"), undo: { await history.toggle() }, redo: { await history.toggle() })
+                pushUndo(L10n.tr("Add \(count) to \(archive.lastPathComponent)"), paths: [archive], undo: { await history.toggle() }, redo: { await history.toggle() })
                 transfers.playTransferSound()
             }
             pane.reloadKeepingSelection()

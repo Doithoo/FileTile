@@ -584,7 +584,7 @@ struct FileTableView: NSViewRepresentable {
             let drop = fileDrop.resolve(board: info.draggingPasteboard, target: target,
                                         allowed: info.draggingSourceOperationMask, flags: NSEvent.modifierFlags, recheck: true)
             guard !drop.operation.isEmpty else { return false }
-            target.perform(drop.urls, operation: drop.operation, app: parent.app, pane: parent.pane)
+            target.perform(drop.urls, operation: drop.operation, sourceAllowsMove: info.draggingSourceOperationMask.contains(.move), app: parent.app, pane: parent.pane)
             return true
         }
 

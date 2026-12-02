@@ -345,7 +345,7 @@ extension AppModel {
                 }
                 let before = result.before
                 let after = result.after
-                self.pushUndo(L10n.tr("Tags"), undo: { restore(before) }, redo: { [weak self] in
+                self.pushUndo(L10n.tr("Tags"), paths: list, undo: { restore(before) }, redo: { [weak self] in
                     let error = restore(after)
                     self?.reloadPanesKeepingSelection()
                     return error

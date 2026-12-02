@@ -45,15 +45,25 @@ final class TransferManager {
         return active.map(\.fraction).reduce(0, +) / Double(active.count)
     }
 
-    func start(items: [(src: URL, dstDir: URL)], move: Bool, conflict: ConflictChoice? = nil, batch: UUID? = nil,
+    func start(items: [(src: URL, dstDir: URL)], move: Bool, offerMove: Bool = false, conflict: ConflictChoice? = nil, batch: UUID? = nil,
                completion: (([TransferRecord]) -> Void)? = nil) {
         guard !items.isEmpty else { return }
+        let boundary = VaultTransfer.boundary(items)
+        guard let move = VaultTransfer.confirm(boundary, move: move, allowMove: batch == nil && (move || offerMove)) else {
+            if batch != nil { onCompleted?(move, [], batch) }
+            completion?([]); return
+        }
+        if boundary != .same && VaultLibrary.shared.busy {
+            onError?(L10n.tr("Another vault operation is running."))
+            if batch != nil { onCompleted?(move, [], batch) }
+            completion?([]); return
+        }
         let verb = move ? L10n.tr("Moving") : L10n.tr("Copying")
         let title = items.count == 1 ? "\(verb) \(items[0].src.lastPathComponent)" : L10n.tr("\(verb) \(items.count) items")
         let job = TransferJob(title: title)
         jobs.append(job)
 
-        let engine = TransferEngine(move: move, control: job.control, preset: conflict) { [weak self] info in
+        let engine = TransferEngine(move: move, control: job.control, preset: conflict, verifyMove: move && boundary == .importing) { [weak self] info in
             await self?.askUser(info, job: job) ?? ConflictAnswer(choice: .stop, applyToAll: false)
         }
         let pairs = items
@@ -67,6 +77,13 @@ final class TransferManager {
                 if batch != nil { onCompleted?(move, [], batch) }
                 completion?([])
                 return
+            }
+            if boundary != .same && VaultTransfer.boundary(items) != boundary {
+                TransferScheduler.shared.release(job.id)
+                jobs.removeAll { $0.id == job.id }
+                onError?(L10n.tr("Choose a folder on the unlocked vault itself."))
+                if batch != nil { onCompleted?(move, [], batch) }
+                completion?([]); return
             }
             // Poll shared progress while the engine works in the background.
             let poller = Task { @MainActor in

@@ -140,6 +140,7 @@ struct SidebarView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14 * s) {
                 dropStack
+                VaultSidebar(app: app)
                 ForEach(order, id: \.self) { title in
                     sectionView(title)
                 }

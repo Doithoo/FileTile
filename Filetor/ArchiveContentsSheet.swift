@@ -45,10 +45,11 @@ struct ArchiveContentsSheet: View {
         .task(id: generation) {
             selection = []; listing = nil; error = nil
             let control = TransferControl()
+            let privateStage = VaultLibrary.shared.owner(of: archive) == nil ? nil : archive.deletingLastPathComponent()
             await withTaskCancellationHandler {
                 do {
                     let result = try await Task.detached(priority: .userInitiated) {
-                        try ArchiveContents.list(archive, control: control)
+                        try ArchiveContents.list(archive, control: control, stagingParent: privateStage)
                     }.value
                     if !Task.isCancelled { listing = result }
                 } catch { if !Task.isCancelled { self.error = error.localizedDescription } }

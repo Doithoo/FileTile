@@ -25,6 +25,9 @@ struct BreadcrumbBar: View {
 
     /// Mounted volume (under /Volumes) the pane is in, if any. Its crumbs start at the volume, not at the boot disk.
     private var volumeRoot: URL? {
+        if let entry = VaultLibrary.shared.owner(of: pane.currentURL) {
+            return VaultLibrary.shared.mounted[entry.id]?.first { FileOperationSafety.RelativeRoot($0).relative(pane.currentURL) != nil } ?? entry.mount
+        }
         let parts = pane.currentURL.standardizedFileURL.pathComponents
         guard parts.count >= 3, parts[1] == "Volumes" else { return nil }
         let v = URL(filePath: "/Volumes/" + parts[2])
@@ -37,6 +40,7 @@ struct BreadcrumbBar: View {
     private var cloudRoot: CloudLocation? { CloudLocation.containing(pane.currentURL) }
 
     private var rootIcon: String {
+        if VaultLibrary.shared.owner(of: pane.currentURL) != nil { return "lock.open" }
         if let c = cloudRoot { return c.icon }
         guard let v = volumeRoot else { return "internaldrive" }
         let local = (try? v.resourceValues(forKeys: [.volumeIsLocalKey]))?.volumeIsLocal ?? true
@@ -44,6 +48,7 @@ struct BreadcrumbBar: View {
     }
 
     private var rootName: String {
+        if let entry = VaultLibrary.shared.owner(of: pane.currentURL) { return entry.name }
         if let c = cloudRoot { return c.name }
         return volumeRoot?.lastPathComponent ?? FileManager.default.displayName(atPath: "/")
     }
@@ -132,6 +137,12 @@ struct BreadcrumbBar: View {
                 breadcrumbs
                 // Keep an editing target even when a long path fills the scroll view.
                 pathEditingArea(width: 28 * s)
+            }
+            if let vault = VaultLibrary.shared.owner(of: pane.currentURL) {
+                Button { app.lockVault(vault) } label: {
+                    Image(systemName: "lock.fill").frame(width: 30 * s, height: 30 * s)
+                }.buttonStyle(.borderless).help(L10n.tr("Lock Vault")).accessibilityLabel(L10n.tr("Lock Vault"))
+                    .disabled(VaultLibrary.shared.busy)
             }
             Button {
                 editing = false

@@ -31,7 +31,7 @@ nonisolated struct RecentItem: Codable, Equatable, Identifiable, Sendable {
     }
 
     func record(_ url: URL, directory: Bool) {
-        guard url.isFileURL, !TrashLocation.contains(url) else { return }
+        guard url.isFileURL, VaultLibrary.shared.owner(of: url) == nil, !TrashLocation.contains(url) else { return }
         let item = RecentItem(path: url.standardizedFileURL.path, directory: directory)
         guard items.first != item else { return }
         items.removeAll { $0.path == item.path }

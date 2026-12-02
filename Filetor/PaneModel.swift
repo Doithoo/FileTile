@@ -61,7 +61,10 @@ final class PaneModel: Identifiable {
     var tagResults: [FileItem] = [] { didSet { invalidateRows() } }
     var tagSearching = false
     @ObservationIgnored private var tagTask: Task<Void, Never>?
-    var title: String { tagFilter ?? (isAllTags ? L10n.tr("All Tags") : isRecents ? L10n.tr("Recents") : TrashLocation.isRoot(currentURL) ? L10n.tr("Trash") : CloudLocation.title(for: currentURL)) }
+    var title: String {
+        if let vault = VaultLibrary.shared.owner(of: currentURL), (VaultLibrary.shared.mounted[vault.id] ?? []).contains(where: { $0.path == currentURL.path }) { return vault.name }
+        return tagFilter ?? (isAllTags ? L10n.tr("All Tags") : isRecents ? L10n.tr("Recents") : TrashLocation.isRoot(currentURL) ? L10n.tr("Trash") : CloudLocation.title(for: currentURL))
+    }
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     var searchActive: Bool { currentURL.isFileURL && tagFilter == nil && searchSubfolders && hasSearchFilters }
     /// 0 = list, 1 = icons
@@ -384,6 +387,18 @@ final class PaneModel: Identifiable {
         stopSearch()
         searchResults = []
         selection.removeAll()
+    }
+
+    func leaveVault(_ root: URL) {
+        let tree = FileOperationSafety.RelativeRoot(root)
+        func inside(_ url: URL) -> Bool { url.isFileURL && tree.relative(url) != nil }
+        if inside(currentURL) { navigate(to: FileManager.default.homeDirectoryForCurrentUser) }
+        backStack.removeAll { inside($0.url) }; forwardStack.removeAll { inside($0.url) }
+        previousDirectoryExpansions = previousDirectoryExpansions.filter { !inside($0) }
+        expanded = expanded.filter { !inside($0) }
+        children = children.filter { !inside($0.key) }
+        items.removeAll { inside($0.url) }; searchResults.removeAll { inside($0.url) }
+        tagResults.removeAll { inside($0.url) }; selection = selection.filter { !inside($0) }
     }
 
     func goBack() {

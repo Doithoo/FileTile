@@ -360,7 +360,7 @@ struct SavedSearchSheet: View {
                 }
                 .buttonStyle(PathsButtonStyle(scale: s, prominent: true))
                 .keyboardShortcut(.defaultAction)
-                .disabled(draft.isEmpty)
+                .disabled(draft.isEmpty || (!draft.folder.isEmpty && VaultLibrary.shared.owner(of: URL(fileURLWithPath: draft.folder)) != nil))
             }
         }
         .font(.system(size: 13 * s))

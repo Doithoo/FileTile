@@ -40,6 +40,10 @@ private struct WorkspaceCommands: Commands {
                 Button(L10n.tr("Reopen Closed Tab")) { app.activeGroup.reopen() }
                     .keyboardShortcut("t", modifiers: [.command, .shift])
                     .disabled(!app.activeGroup.canReopen)
+                Divider()
+                Button(L10n.tr("New Vault…")) { app.chooseVault(create: true) }.disabled(VaultLibrary.shared.busy)
+                Button(L10n.tr("Open Vault…")) { app.chooseVault(create: false) }.disabled(VaultLibrary.shared.busy)
+                Divider()
                 Button(L10n.tr("Next Tab")) { app.activeGroup.cycle(1) }
                     .keyboardShortcut("]", modifiers: [.command, .shift])
                 Button(L10n.tr("Previous Tab")) { app.activeGroup.cycle(-1) }
@@ -198,6 +202,20 @@ final class FiletorApplicationDelegate: NSObject, NSApplicationDelegate {
             alert.addButton(withTitle: L10n.tr("Keep \(ProductInfo.name) Open"))
             alert.runModal()
             return .terminateCancel
+        }
+        if !VaultLibrary.shared.entries.isEmpty {
+            Task {
+                let locked = await VaultLibrary.shared.lockAll()
+                if locked { AppModel.saveAllWorkspaces() }
+                else {
+                    let notice = NSAlert()
+                    notice.messageText = L10n.tr("Quit cancelled: vault lock could not be confirmed.")
+                    notice.informativeText = L10n.tr("Close files using the vault and try again.")
+                    notice.runModal()
+                }
+                sender.reply(toApplicationShouldTerminate: locked)
+            }
+            return .terminateLater
         }
         AppModel.saveAllWorkspaces()
         return .terminateNow

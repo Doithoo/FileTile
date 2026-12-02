@@ -28,7 +28,7 @@ final class FavoritesStore {
 
     /// Adds folders (or moves existing ones) before `target`; with no target they go to the end.
     func insert(_ new: [URL], before target: URL?) {
-        for u in new {
+        for u in new where VaultLibrary.shared.owner(of: u) == nil {
             var isDir: ObjCBool = false
             guard FileManager.default.fileExists(atPath: u.path, isDirectory: &isDir), isDir.boolValue else { continue }
             urls.removeAll { $0 == u }

@@ -3,6 +3,7 @@ import Observation
 
 /// One thing ⌘Z can take back and ⇧⌘Z can do again. The closures return an error message, or nil when it worked.
 struct SyncBatchState {
+    var paths: [URL] = []
     var remaining: Int
     var parts: [(undo: () async -> String?, redo: () async -> String?, count: Int)] = []
 }
@@ -10,6 +11,8 @@ struct SyncBatchState {
 struct UndoStep: Identifiable {
     let id = UUID()
     let title: String
+    // Undo closures may reference either side of a transfer, including a pane the user has since left.
+    let openVaults: Set<UUID>
     let undo: () async -> String?
     let redo: () async -> String?
 }
@@ -132,6 +135,7 @@ final class AppModel {
     }
     var showPalette = false
     var showConnect = false
+    var vaultPrompt: VaultPrompt?
     let favorites = FavoritesStore()
     let network = NetworkBrowser()
     /// Files being renamed together in the batch rename dialog.
@@ -195,8 +199,8 @@ final class AppModel {
     var canUndoFileOperation: Bool { !undoSteps.isEmpty && !historyBusy && !transfers.hasActive }
     var redoTitle: String? { redoSteps.last.map { L10n.tr("Redo ") + $0.title } }
 
-    func pushUndo(_ title: String, undo: @escaping () async -> String?, redo: @escaping () async -> String?) {
-        undoSteps.append(UndoStep(title: title, undo: undo, redo: redo))
+    func pushUndo(_ title: String, paths: [URL] = [], undo: @escaping () async -> String?, redo: @escaping () async -> String?) {
+        undoSteps.append(UndoStep(title: title, openVaults: Set(paths.compactMap { VaultLibrary.shared.owner(of: $0)?.id }), undo: undo, redo: redo))
         if undoSteps.count > 50 { undoSteps.removeFirst() }
         redoSteps.removeAll()
     }
@@ -363,7 +367,7 @@ final class AppModel {
         do {
             let url = try FileCreation.create(kind, in: directory ?? pane.currentURL)
             let steps = Self.createdSteps(url)
-            pushUndo(L10n.tr("New File"), undo: steps.undo, redo: steps.redo)
+            pushUndo(L10n.tr("New File"), paths: [url], undo: steps.undo, redo: steps.redo)
             pane.load()
             pane.selection = [url]
             beginRename([url])
@@ -449,7 +453,7 @@ final class AppModel {
             try ImageCrop.save(url, source: source, crop: crop, width: width, height: height)
         }.value
         let steps = Self.createdSteps(copy)
-        pushUndo(L10n.tr("Crop and Resize"), undo: steps.undo, redo: steps.redo)
+        pushUndo(L10n.tr("Crop and Resize"), paths: [copy], undo: steps.undo, redo: steps.redo)
         refresh()
     }
 
@@ -461,7 +465,7 @@ final class AppModel {
             let result = await Task.detached(priority: .userInitiated) { FileTools.convert(list, to: format) }.value
             if !result.outputs.isEmpty {
                 let steps = Self.transferClosures(result.outputs.map { TransferRecord(src: $0, dst: $0, moved: false, trashed: nil) })
-                pushUndo(L10n.tr("Convert Image"), undo: steps.undo, redo: steps.redo)
+                pushUndo(L10n.tr("Convert Image"), paths: result.outputs, undo: steps.undo, redo: steps.redo)
             }
             refresh()
             if !result.errors.isEmpty { alert = result.errors.joined(separator: "\n") }
@@ -591,7 +595,7 @@ final class AppModel {
             let folderURL = destination.appending(path: name)
             try FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: false)
             let steps = Self.createdSteps(folderURL)
-            pushUndo(L10n.tr("New Folder"), undo: steps.undo, redo: steps.redo)
+            pushUndo(L10n.tr("New Folder"), paths: [folderURL], undo: steps.undo, redo: steps.redo)
             refresh()
             pane.selection = [folderURL]
             beginRename([folderURL])
@@ -654,7 +658,7 @@ final class AppModel {
         if !noTrash.isEmpty { pendingDelete = noTrash.sorted { $0.path < $1.path } }
         if !movedItems.isEmpty {
             let steps = Self.transferClosures(movedItems.map { TransferRecord(src: $0.original, dst: $0.trashed, moved: true, trashed: nil) })
-            pushUndo(movedItems.count == 1 ? L10n.tr("Move to Trash") : L10n.tr("Move to Trash (\(movedItems.count) items)"), undo: steps.undo, redo: steps.redo)
+            pushUndo(movedItems.count == 1 ? L10n.tr("Move to Trash") : L10n.tr("Move to Trash (\(movedItems.count) items)"), paths: movedItems.flatMap { [$0.original, $0.trashed] }, undo: steps.undo, redo: steps.redo)
         }
         refresh()
         if !failed.isEmpty { alert = failed.joined(separator: "\n") }
@@ -736,7 +740,7 @@ final class AppModel {
     }
 
     private func rememberRename(_ moves: [RenameTransaction.Move]) {
-        pushUndo(L10n.tr("Rename"), undo: {
+        pushUndo(L10n.tr("Rename"), paths: moves.map(\.to), undo: {
             await Self.performRename(moves.map { (from: $0.to, to: $0.from) })
         }, redo: { await Self.performRename(moves) })
     }
@@ -761,6 +765,7 @@ final class AppModel {
     }
 
     func eject(_ volume: URL) {
+        if let vault = VaultLibrary.shared.mountedOwner(of: volume) { lockVault(vault); return }
         VolumeEjection.shared.eject(volume) { [weak self] error in
             if let error {
                 let ns = error as NSError
@@ -776,6 +781,34 @@ final class AppModel {
         }
     }
 
+    static func reportVaultError(_ message: String) { liveModels.allObjects.forEach { $0.alert = message } }
+
+    static func prepareVaultLock(_ root: URL) {
+        let tree = FileOperationSafety.RelativeRoot(root)
+        if SystemQuickLook.shared.urls.contains(where: { tree.relative($0) != nil }) { SystemQuickLook.shared.close() }
+    }
+
+    static func leaveVault(_ root: URL) {
+        prepareVaultLock(root)
+        let vault = VaultLibrary.shared.owner(of: root)?.id
+        let tree = FileOperationSafety.RelativeRoot(root)
+        for app in liveModels.allObjects {
+            app.dropStack.removeAll { tree.relative($0) != nil }
+            for tab in app.groups.flatMap(\.tabs) { tab.leaveVault(root) }
+            // Opaque undo closures can refer to a now-detached destination.
+            if let vault {
+                app.undoSteps.removeAll { $0.openVaults.contains(vault) }
+                app.redoSteps.removeAll { $0.openVaults.contains(vault) }
+            }
+            app.report = nil; app.largeFiles = nil; app.sync = nil
+            if let url = app.managedArchive, tree.relative(url) != nil { app.managedArchive = nil }
+            if let url = app.cropURL, tree.relative(url) != nil { app.cropURL = nil }
+            if let url = app.renameTarget, tree.relative(url) != nil { app.renameTarget = nil; app.renameText = "" }
+            if app.batchRename?.contains(where: { tree.relative($0) != nil }) == true { app.batchRename = nil }
+            if app.optimizeURLs?.contains(where: { tree.relative($0) != nil }) == true { app.optimizeURLs = nil }
+        }
+    }
+
     func volumeDidUnmount(_ volume: URL) {
         guard volume.path != "/" else { return }
         let root = FileOperationSafety.RelativeRoot(volume)
@@ -787,11 +820,11 @@ final class AppModel {
     }
 
     /// Files dropped onto a pane or folder (from the other pane, Drop Stack, Finder).
-    func transferFiles(_ urls: [URL], into dir: URL, move: Bool) {
+    func transferFiles(_ urls: [URL], into dir: URL, move: Bool, offerMove: Bool = false) {
         let items = urls
             .filter { $0 != dir && !(move && $0.deletingLastPathComponent() == dir) }
             .map { (src: $0, dstDir: dir) }
-        transfers.start(items: items, move: move)
+        transfers.start(items: items, move: move, offerMove: offerMove)
     }
 
     func transfer(_ urls: Set<URL>, move: Bool) {

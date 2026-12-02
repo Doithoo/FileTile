@@ -31,7 +31,7 @@ final class FileThumbnails {
     @discardableResult
     func request(_ item: FileItem, side: CGFloat, scale: CGFloat, completion: @escaping (NSImage?) -> Void) -> UUID {
         let token = UUID()
-        guard !item.isDirectory else { completion(nil); return token }
+        guard !item.isDirectory, VaultLibrary.shared.owner(of: item.url) == nil else { completion(nil); return token }
         let key = Self.key(item, side: side, scale: scale)
         if let image = cache.object(forKey: key as NSString) { completion(image); return token }
         let job: Work

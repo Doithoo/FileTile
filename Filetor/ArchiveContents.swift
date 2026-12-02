@@ -12,11 +12,11 @@ nonisolated enum ArchiveContents {
         FileOperationSafety.failure(L10n.tr("This archive’s file list cannot be verified."))
     }
 
-    static func list(_ archive: URL, control: TransferControl) throws -> Listing {
+    static func list(_ archive: URL, control: TransferControl, stagingParent: URL? = nil) throws -> Listing {
         let stamp = try ArchiveStamp(archive)
         guard let format = ArchiveAddition.format(archive) else { throw unverifiable }
         try ArchiveAddition.checkHeader(archive, format)
-        let stage = try ArchiveOperations.stage(in: FileManager.default.temporaryDirectory)
+        let stage = try ArchiveOperations.stage(in: stagingParent ?? FileManager.default.temporaryDirectory)
         defer { try? FileManager.default.removeItem(at: stage) }
         let paths = try ArchiveAddition.memberPaths(archive, staging: stage, control: control)
         // Archives do not always include explicit entries for parent folders.

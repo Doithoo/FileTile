@@ -43,10 +43,14 @@ enum FileDropTarget: Hashable {
     var url: URL {
         switch self { case .folder(let url), .archive(let url), .unsupported(let url): url }
     }
-    func perform(_ urls: [URL], operation: NSDragOperation, app: AppModel, pane: PaneModel) {
+    func perform(_ urls: [URL], operation: NSDragOperation, sourceAllowsMove: Bool, app: AppModel, pane: PaneModel) {
         switch self {
-        case .folder(let url): app.transferFiles(urls, into: url, move: operation == .move)
-        case .archive(let url): app.addFiles(urls, toArchive: url, in: pane)
+        case .folder(let url): app.transferFiles(urls, into: url, move: operation == .move, offerMove: sourceAllowsMove)
+        case .archive(let url):
+            let boundary = VaultTransfer.boundary(urls.map { ($0, url.deletingLastPathComponent()) })
+            if VaultTransfer.confirm(boundary, move: false, allowMove: false) != nil {
+                app.addFiles(urls, toArchive: url, in: pane)
+            }
         case .unsupported: break
         }
     }
@@ -126,7 +130,7 @@ final class IconFileDropView: NSView {
                                     recheck: perform)
         highlight = decision.operation.isEmpty || perform ? nil : hit?.value
         if perform, !decision.operation.isEmpty {
-            target.perform(decision.urls, operation: decision.operation, app: app, pane: pane)
+            target.perform(decision.urls, operation: decision.operation, sourceAllowsMove: info.draggingSourceOperationMask.contains(.move), app: app, pane: pane)
         }
         return decision.operation
     }

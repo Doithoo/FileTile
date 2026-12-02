@@ -593,7 +593,7 @@ extension AppModel {
         let verb = move ? L10n.tr("Move") : L10n.tr("Copy")
         let title = records.count == 1 ? "\(verb) \"\(records[0].dst.lastPathComponent)\"" : L10n.tr("\(verb) \(records.count) items")
         let c = Self.transferClosures(records)
-        pushUndo(title, undo: c.undo, redo: c.redo)
+        pushUndo(title, paths: records.flatMap { [$0.src, $0.dst] }, undo: c.undo, redo: c.redo)
     }
 
     /// One finished transfer of a Synchronize run. When the last one is in, the whole run is pushed as one step.
@@ -601,6 +601,7 @@ extension AppModel {
         guard var b = syncBatches[id] else { return }
         if !records.isEmpty {
             let c = Self.transferClosures(records)
+            b.paths += records.flatMap { [$0.src, $0.dst] }
             b.parts.append((undo: c.undo, redo: c.redo, count: records.count))
         }
         b.remaining -= 1
@@ -609,7 +610,7 @@ extension AppModel {
         guard !b.parts.isEmpty else { return }
         let parts = b.parts
         let total = parts.reduce(0) { $0 + $1.count }
-        pushUndo(total == 1 ? L10n.tr("Synchronize 1 item") : L10n.tr("Synchronize \(total) items"), undo: {
+        pushUndo(total == 1 ? L10n.tr("Synchronize 1 item") : L10n.tr("Synchronize \(total) items"), paths: b.paths, undo: {
             var errors: [String] = []
             for part in parts.reversed() { if let error = await part.undo() { errors.append(error) } }
             return errors.isEmpty ? nil : errors.joined(separator: "\n")
@@ -663,7 +664,7 @@ extension AppModel {
     func recordOptimizeUndo(_ done: [OptimizedItem], title: String = L10n.tr("Optimize Images")) {
         let records = done.map { TransferRecord(src: $0.original, dst: $0.result, moved: false, trashed: $0.trashedOriginal, originalURL: $0.original) }
         let steps = Self.transferClosures(records)
-        pushUndo(title, undo: steps.undo, redo: steps.redo)
+        pushUndo(title, paths: records.flatMap { [$0.src, $0.dst] }, undo: steps.undo, redo: steps.redo)
     }
 
 }
@@ -849,7 +850,7 @@ extension AppModel {
                 throw error
             }
             let steps = Self.createdSteps(root)
-            pushUndo(L10n.tr("New Project Folder"), undo: steps.undo, redo: steps.redo)
+            pushUndo(L10n.tr("New Project Folder"), paths: [root], undo: steps.undo, redo: steps.redo)
             refresh()
             pane.selection = [root]
         } catch {

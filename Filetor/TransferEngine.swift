@@ -69,6 +69,7 @@ nonisolated struct TransferRecord: Sendable {
 }
 
 nonisolated final class TransferEngine: @unchecked Sendable {
+    private let verifyMove: Bool
     private let move: Bool
     private let control: TransferControl
     private let ask: @Sendable (ConflictInfo) async -> ConflictAnswer
@@ -81,7 +82,9 @@ nonisolated final class TransferEngine: @unchecked Sendable {
     init(move: Bool,
          control: TransferControl,
          preset: ConflictChoice? = nil,
+         verifyMove: Bool = false,
          ask: @escaping @Sendable (ConflictInfo) async -> ConflictAnswer) {
+        self.verifyMove = verifyMove
         self.sticky = preset
         self.move = move
         self.control = control
@@ -181,6 +184,7 @@ nonisolated final class TransferEngine: @unchecked Sendable {
             let tmp = dst.deletingLastPathComponent().appending(path: ".filetor-\(UUID().uuidString)")
             do {
                 try copyTree(src, to: tmp)
+                if verifyMove { try VaultVerification.check(src, tmp, control: control) }
                 if control.cancelled { throw CancellationError() }
             } catch {
                 try? fm.removeItem(at: tmp)
@@ -229,6 +233,7 @@ nonisolated final class TransferEngine: @unchecked Sendable {
                 let tmp = dst.deletingLastPathComponent().appending(path: ".filetor-\(UUID().uuidString)")
                 do {
                     try copyTree(src, to: tmp)
+                    if verifyMove { try VaultVerification.check(src, tmp, control: control) }
                     if control.cancelled { throw CancellationError() }
                     try fm.moveItem(at: tmp, to: dst)
                 } catch {

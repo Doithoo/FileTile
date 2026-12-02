@@ -25,10 +25,10 @@ struct PaneSnapshot: Codable {
         recents = pane.currentURL == PaneModel.recentsURL ? true : nil
         allTags = pane.currentURL == PaneModel.allTagsURL ? true : nil
         catalogTag = allTags == true && pane.savedSearchID == nil ? pane.tagFilter : nil
-        path = !pane.currentURL.isFileURL ? FileManager.default.homeDirectoryForCurrentUser.path : pane.currentURL.path
+        path = !pane.currentURL.isFileURL || VaultLibrary.shared.owner(of: pane.currentURL) != nil ? FileManager.default.homeDirectoryForCurrentUser.path : pane.currentURL.path
         view = pane.viewMode
         hidden = pane.showHidden
-        expanded = pane.directoryExpansions.map(\.path)
+        expanded = pane.directoryExpansions.filter { VaultLibrary.shared.owner(of: $0) == nil }.map(\.path)
         sort = pane.sortOrder.first.map { FileTableView.Coordinator.key(for: $0) } ?? "name"
         ascending = pane.sortOrder.first?.order != .reverse
     }
