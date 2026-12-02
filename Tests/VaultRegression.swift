@@ -60,6 +60,27 @@ extension Regression {
         try await store.open(VaultPrompt(entry: entry, create: false, pane: second.active), password: pass, gigabytes: 1)
         try check(try Data(contentsOf: file) == content, "encrypted data survives lock and reopen with the original password")
         try await store.lock(entry)
+        // Mount a different, unencrypted test image at the old image path outside FileTile.
+        let originalImage = root.appending(path: "original.sparsebundle")
+        try fm.moveItem(at: image, to: originalImage)
+        func fixtureCommand(_ args: [String]) throws {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/hdiutil"); process.arguments = args
+            process.standardOutput = FileHandle.nullDevice; process.standardError = FileHandle.nullDevice
+            try process.run(); process.waitUntilExit()
+            if process.terminationStatus != 0 { throw FileOperationSafety.failure("vault fixture failed") }
+        }
+        try fixtureCommand(["create", "-size", "64m", "-type", "SPARSEBUNDLE", "-layout", "NONE", "-fs", "HFS+", image.path])
+        let otherMount = "/Volumes/FileTile-test-" + UUID().uuidString
+        try fixtureCommand(["attach", "-nobrowse", "-noautoopen", "-mountpoint", otherMount, image.path])
+        defer { if fm.fileExists(atPath: otherMount) { try? fixtureCommand(["detach", otherMount]) } }
+        await store.refresh()
+        try check(!store.verified && store.mountedOwner(of: URL(fileURLWithPath: otherMount)) == nil, "unencrypted replacement is never treated as an unlocked vault")
+        try check((try? VaultDisk.lock(image)) == nil && fm.fileExists(atPath: otherMount), "locking never detaches an unrelated plaintext replacement")
+        try fixtureCommand(["detach", otherMount])
+        try fm.removeItem(at: image)
+        try fm.moveItem(at: originalImage, to: image)
+        await store.refresh()
         store.forget(entry)
         try check(fm.fileExists(atPath: image.path) && !store.entries.contains(entry), "removing a sidebar bookmark preserves the image")
     }

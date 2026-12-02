@@ -4,6 +4,7 @@ import Foundation
 nonisolated enum VaultDisk {
     struct Attachment: Sendable {
         let image: URL
+        let encrypted: Bool
         let device: String
         let roots: [URL]
     }
@@ -72,7 +73,7 @@ nonisolated enum VaultDisk {
                 throw FileOperationSafety.failure(L10n.tr("Could not verify the disk image or its lock status."))
             }
             return Attachment(image: URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL,
-                              device: disk, roots: entries.compactMap { ($0["mount-point"] as? String).map { URL(fileURLWithPath: $0) } })
+                              encrypted: image["image-encrypted"] as? Bool == true, device: disk, roots: entries.compactMap { ($0["mount-point"] as? String).map { URL(fileURLWithPath: $0) } })
         }
     }
 
@@ -84,20 +85,23 @@ nonisolated enum VaultDisk {
     static func unlock(_ image: URL, at mount: URL, password: String) throws -> URL {
         try requireEncryption(image)
         let existing = matches(try attached(), image)
+        guard existing.allSatisfy(\.encrypted) else { throw FileOperationSafety.failure(L10n.tr("Choose an encrypted disk image.")) }
         if let root = existing.flatMap(\.roots).first { return root }
         guard existing.isEmpty, !FileOperationSafety.exists(mount) else {
             throw FileOperationSafety.failure(L10n.tr("The mount location is busy. Eject the image in Disk Utility and try again."))
         }
         _ = try run(["attach", "-mount", "required", "-mountpoint", mount.path, "-nobrowse", "-noautoopen",
                      "-stdinpass", "-plist", image.path], password: password)
-        guard let root = matches(try attached(), image).flatMap(\.roots).first else {
+        guard let root = matches(try attached(), image).filter(\.encrypted).flatMap(\.roots).first else {
             throw FileOperationSafety.failure(L10n.tr("Could not verify the disk image or its lock status."))
         }
         return root
     }
 
     static func lock(_ image: URL) throws {
-        for attachment in matches(try attached(), image) {
+        let attachments = matches(try attached(), image)
+        guard attachments.allSatisfy(\.encrypted) else { throw FileOperationSafety.failure(L10n.tr("Choose an encrypted disk image.")) }
+        for attachment in attachments {
             _ = try run(["detach", attachment.device])  // Never force an unmount.
         }
         guard matches(try attached(), image).isEmpty else {

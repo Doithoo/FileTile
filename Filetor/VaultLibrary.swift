@@ -65,7 +65,7 @@ struct VaultPrompt: Identifiable {
 
     // For writes, follow the destination's real mount, never a symlink merely located inside a vault.
     func mountedOwner(of url: URL) -> VaultEntry? {
-        guard !mounted.isEmpty else { return nil }
+        guard verified, !mounted.isEmpty else { return nil }
         let actual = url.resolvingSymlinksInPath().standardizedFileURL
         guard let device = FileDrop.device(actual, followLink: true) else { return nil }
         return entries.first { entry in
@@ -96,6 +96,10 @@ struct VaultPrompt: Identifiable {
             var result: [UUID: [URL]] = [:]
             for entry in entries {
                 let matches = VaultDisk.matches(attachments, entry.image)
+                guard matches.allSatisfy(\.encrypted) else {
+                    verified = false
+                    return
+                }
                 if !matches.isEmpty { result[entry.id] = matches.flatMap(\.roots) }
                 else if attachments.flatMap(\.roots).contains(where: { root in
                     ([entry.mount] + (mounted[entry.id] ?? [])).contains(where: { $0.path == root.path })
