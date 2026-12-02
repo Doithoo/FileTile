@@ -1,6 +1,23 @@
 import Foundation
 import Darwin
 
+/// Choices shared by the file menu, both context menus and the archive writer.
+nonisolated enum ArchiveOutputFormat: String, CaseIterable {
+    case zip = "ZIP", sevenZip = "7z", tarGzip = "TAR.GZ", tarXz = "TAR.XZ", tar = "TAR"
+    var suffix: String { rawValue.lowercased() }
+
+    /// ZIP has a separate writer to preserve its existing macOS metadata behavior.
+    var tarOptions: [String]? {
+        switch self {
+        case .zip: nil
+        case .sevenZip: ["--format=7zip"]
+        case .tarGzip: ["-z"]
+        case .tarXz: ["-J"]
+        case .tar: []
+        }
+    }
+}
+
 /// System tools only. Each result is staged privately, then published without replacing an existing item.
 nonisolated enum ArchiveOperations {
     enum Kind: Equatable { case container, gzip, bzip2 }
@@ -14,10 +31,18 @@ nonisolated enum ArchiveOperations {
         var cancelled = false
     }
 
+    /// Pane roots can represent searches, tags or ancestors of expanded rows.
+    /// A mixed selection has no sibling destination, so ask exactly once.
+    static func destination(for urls: Set<URL>, choose: () -> URL?) -> URL? {
+        guard let first = urls.first else { return nil }
+        let parent = first.deletingLastPathComponent().standardizedFileURL
+        return urls.allSatisfy { $0.deletingLastPathComponent().standardizedFileURL.path == parent.path } ? parent : choose()
+    }
+
     static func format(_ url: URL) -> Format? {
         let name = url.lastPathComponent
         let lower = name.lowercased()
-        for suffix in [".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".tbz2", ".tbz", ".txz", ".zip", ".tar"] {
+        for suffix in [".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".tbz2", ".tbz", ".txz", ".zip", ".7z", ".tar"] {
             if lower.hasSuffix(suffix), name.count > suffix.count {
                 return Format(kind: .container, name: String(name.dropLast(suffix.count)))
             }
@@ -91,15 +116,15 @@ nonisolated enum ArchiveOperations {
         return stage
     }
 
-    private static func publish(_ staged: URL, named name: String, in directory: URL, control: TransferControl) throws -> URL {
+    private static func publish(_ staged: URL, named name: String, in directory: URL, preservingSuffix: String? = nil, control: TransferControl) throws -> URL {
         if control.cancelled { throw CancellationError() }
-        let target = FileTools.unique(directory.appending(path: name))
+        let target = FileTools.unique(directory.appending(path: name), preservingExtension: preservingSuffix)
         // FileManager.moveItem refuses to replace an existing destination, including a race after unique().
         try FileManager.default.moveItem(at: staged, to: target)
         return target
     }
 
-    static func compress(_ selection: [URL], in directory: URL, control: TransferControl) -> Result {
+    static func compress(_ selection: [URL], in directory: URL, format: ArchiveOutputFormat = .zip, control: TransferControl) -> Result {
         var result = Result()
         let urls = FileOperationSafety.topLevel(selection)
         guard let first = urls.first else { return result }
@@ -113,11 +138,11 @@ nonisolated enum ArchiveOperations {
             }
             let staging = try stage(in: directory)
             defer { try? FileManager.default.removeItem(at: staging) }
-            let archive = staging.appending(path: "Archive.zip")
+            let archive = staging.appending(path: "Archive." + format.suffix)
             control.setName(first.lastPathComponent)
             control.setTotal(1)
             let firstValues = try first.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-            if urls.count == 1 && firstValues.isSymbolicLink != true {
+            if format == .zip && urls.count == 1 && firstValues.isSymbolicLink != true {
                 var args = ["-c", "-k", "--sequesterRsrc"]
                 if firstValues.isDirectory == true { args.append("--keepParent") }
                 try run("/usr/bin/ditto", args + [first.path, archive.path], in: staging, control: control)
@@ -133,10 +158,14 @@ nonisolated enum ArchiveOperations {
                 }
                 let prefix = root.path == "/" ? "/" : root.path + "/"
                 let paths = urls.map { "./" + String($0.standardizedFileURL.path.dropFirst(prefix.count)) }
-                try run("/usr/bin/zip", ["-r", "-y", archive.path, "--"] + paths, in: staging, cwd: root, control: control)
+                if let options = format.tarOptions {
+                    try run("/usr/bin/tar", ["-cf", archive.path] + options + ["--"] + paths, in: staging, cwd: root, control: control)
+                } else {
+                    try run("/usr/bin/zip", ["-r", "-y", archive.path, "--"] + paths, in: staging, cwd: root, control: control)
+                }
             }
-            let name = urls.count == 1 ? first.lastPathComponent + ".zip" : "Archive.zip"
-            result.outputs.append(try publish(archive, named: name, in: directory, control: control))
+            let name = (urls.count == 1 ? first.lastPathComponent : "Archive") + "." + format.suffix
+            result.outputs.append(try publish(archive, named: name, in: directory, preservingSuffix: format.suffix, control: control))
             control.add(1)
         } catch is CancellationError { result.cancelled = true }
         catch { result.failures.append(error.localizedDescription) }

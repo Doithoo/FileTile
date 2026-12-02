@@ -149,7 +149,7 @@ private struct WorkspaceCommands: Commands {
                 Button(L10n.tr("Get Info")) { app.getInfo(app.active.selection) }
                     .keyboardShortcut("i", modifiers: .command)
                     .disabled(app.active.selection.isEmpty)
-                Button(L10n.tr("Compress to ZIP")) { app.compress(app.active.selection) }
+                CompressionFormatMenu { app.compress(app.active.selection, as: $0) }
                     .disabled(app.active.selection.isEmpty)
                 Button(L10n.tr("Extract Archive")) { app.decompress(app.active.selection) }
                     .disabled(app.active.selection.isEmpty || !app.active.selection.allSatisfy(FileTools.isArchive))

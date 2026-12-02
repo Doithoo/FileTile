@@ -28,11 +28,11 @@ nonisolated enum FileTools {
         (try? FileManager.default.attributesOfItem(atPath: url.path)) != nil
     }
 
-    static func unique(_ url: URL) -> URL {
+    static func unique(_ url: URL, preservingExtension suffix: String? = nil) -> URL {
         guard exists(url) else { return url }
         let dir = url.deletingLastPathComponent()
-        let base = url.deletingPathExtension().lastPathComponent
-        let ext = url.pathExtension
+        let ext = suffix ?? url.pathExtension
+        let base = suffix.map { String(url.lastPathComponent.dropLast($0.count + 1)) } ?? url.deletingPathExtension().lastPathComponent
         var n = 2
         var candidate = url
         repeat {

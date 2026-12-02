@@ -7,13 +7,13 @@ enum ArchiveMenuAction: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .compress: return L10n.tr("Compress to ZIP")
+        case .compress: return L10n.tr("Compress To")
         case .extract: return L10n.tr("Extract Archive")
         }
     }
     var help: String {
         switch self {
-        case .compress: return L10n.tr("Create a ZIP in the current folder. Original files are kept.")
+        case .compress: return L10n.tr("Create an archive beside the selected items.")
         case .extract: return L10n.tr("Extract each archive into a new folder beside it. Original archives and existing files are kept.")
         }
     }
@@ -23,11 +23,16 @@ enum ArchiveMenuAction: String, CaseIterable, Identifiable {
         if urls.allSatisfy(FileTools.isArchive) { actions.append(.extract) }
         return actions
     }
-    func perform(_ urls: Set<URL>, app: AppModel) {
-        switch self {
-        case .compress: app.compress(urls)
-        case .extract: app.decompress(urls)
-        }
+}
+
+struct CompressionFormatMenu: View {
+    let perform: (ArchiveOutputFormat) -> Void
+    var body: some View {
+        Menu(ArchiveMenuAction.compress.title) {
+            ForEach(ArchiveOutputFormat.allCases, id: \.self) { format in
+                Button(format.rawValue) { perform(format) }
+            }
+        }.help(ArchiveMenuAction.compress.help)
     }
 }
 
@@ -37,7 +42,12 @@ struct ArchiveContextActions: View {
     let pane: PaneModel
     var body: some View {
         ForEach(ArchiveMenuAction.available(for: urls)) { action in
-            Button(action.title) { app.activate(pane); action.perform(urls, app: app) }.help(action.help)
+            switch action {
+            case .compress:
+                CompressionFormatMenu { format in app.activate(pane); app.compress(urls, as: format) }
+            case .extract:
+                Button(action.title) { app.activate(pane); app.decompress(urls) }.help(action.help)
+            }
         }
     }
 }
@@ -71,14 +81,37 @@ extension AppModel {
         open(urls, with: application)
     }
 
-    func startArchiveOperation(_ urls: Set<URL>, extracting: Bool) {
+    func compress(_ urls: Set<URL>, as format: ArchiveOutputFormat = .zip) {
+        guard !urls.isEmpty else { return }
+        guard let directory = ArchiveOperations.destination(for: urls, choose: {
+            let panel = NSOpenPanel()
+            panel.canChooseDirectories = true
+            panel.canChooseFiles = false
+            panel.canCreateDirectories = true
+            panel.allowsMultipleSelection = false
+            if active.currentURL.isFileURL { panel.directoryURL = active.currentURL }
+            panel.message = L10n.tr("The selected items are in different folders. Choose where to save the archive.")
+            return panel.runModal() == .OK ? panel.url : nil
+        }) else { return }
+        startArchiveOperation(urls, operation: .compress(format, directory))
+    }
+
+    func decompress(_ urls: Set<URL>) { startArchiveOperation(urls, operation: .extract) }
+
+    private enum Operation {
+        case compress(ArchiveOutputFormat, URL), extract
+    }
+
+    private func startArchiveOperation(_ urls: Set<URL>, operation: Operation) {
         guard !urls.isEmpty else { return }
         let pane = active
-        let parents = Set(urls.map { $0.deletingLastPathComponent() })
-        if !extracting && !pane.currentURL.isFileURL && parents.count != 1 { _ = requireFolder(); return }
-        let zipDestination = pane.currentURL.isFileURL ? pane.currentURL : parents.first!
         let list = urls.sorted { $0.path < $1.path }
-        let job = TransferJob(title: extracting ? L10n.tr("Extracting \(list.count) archive(s)") : L10n.tr("Compressing to ZIP"))
+        let title: String
+        switch operation {
+        case .extract: title = L10n.tr("Extracting \(list.count) archive(s)")
+        case .compress(let format, _): title = L10n.tr("Compressing to \(format.rawValue)")
+        }
+        let job = TransferJob(title: title)
         job.indeterminate = true
         transfers.jobs.append(job)
         Task {
@@ -96,8 +129,11 @@ extension AppModel {
                 }
             }
             let result = await Task.detached(priority: .userInitiated) {
-                extracting ? ArchiveOperations.extract(list, control: job.control)
-                           : ArchiveOperations.compress(list, in: zipDestination, control: job.control)
+                switch operation {
+                case .extract: return ArchiveOperations.extract(list, control: job.control)
+                case .compress(let format, let directory):
+                    return ArchiveOperations.compress(list, in: directory, format: format, control: job.control)
+                }
             }.value
             poller.cancel()
             TransferScheduler.shared.release(job.id)
@@ -106,7 +142,11 @@ extension AppModel {
             job.isFinished = true
             job.currentName = result.cancelled ? L10n.tr("Cancelled; completed results were kept") : (result.failures.isEmpty ? L10n.tr("Completed") : L10n.tr("Completed with errors"))
             pane.reloadKeepingSelection()
-            if !result.failures.isEmpty { alert = result.failures.joined(separator: "\n") + (extracting ? L10n.tr("\nEncrypted or unsupported archives can be opened with another application using Open With.") : "") }
+            if !result.failures.isEmpty {
+                var message = result.failures.joined(separator: "\n")
+                if case .extract = operation { message += L10n.tr("\nEncrypted or unsupported archives can be opened with another application using Open With.") }
+                alert = message
+            }
             try? await Task.sleep(for: .seconds(1))
             transfers.jobs.removeAll { $0.id == job.id }
         }

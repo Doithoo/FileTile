@@ -816,9 +816,17 @@ struct FileTableView: NSViewRepresentable {
             menu.addItem(tagsItem(urls))
             menu.addItem(.separator())
             for action in ArchiveMenuAction.available(for: urls) {
-                let entry = item(action.title) { [weak self] in
-                    guard let self else { return }
-                    action.perform(urls, app: self.parent.app)
+                let entry: NSMenuItem
+                switch action {
+                case .compress:
+                    entry = NSMenuItem(title: action.title, action: nil, keyEquivalent: "")
+                    let formats = NSMenu()
+                    for format in ArchiveOutputFormat.allCases {
+                        formats.addItem(item(format.rawValue) { app.compress(urls, as: format) })
+                    }
+                    entry.submenu = formats
+                case .extract:
+                    entry = item(action.title) { app.decompress(urls) }
                 }
                 entry.toolTip = action.help
                 menu.addItem(entry)

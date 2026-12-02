@@ -136,7 +136,6 @@
 "Completed" = "已完成";
 "Completed with errors" = "已完成，但存在错误";
 "Compress to ZIP" = "压缩为 ZIP";
-"Compressing to ZIP" = "正在压缩为 ZIP";
 "Connect" = "连接";
 "Connect to Server" = "连接服务器";
 "Connect to Server…" = "连接服务器…";
@@ -179,7 +178,6 @@
 "Couldn't reach {0}." = "无法访问 {0}。";
 "Counting files…" = "正在统计文件…";
 "Create" = "创建";
-"Create a ZIP in the current folder. Original files are kept." = "在当前文件夹创建 ZIP 压缩包，并保留原文件。";
 "Created" = "创建时间";
 "Creates “{0}” {1} in the active pane." = "在当前窗格中创建“{0}”{1}。";
 "Current folder" = "当前文件夹";
@@ -534,7 +532,7 @@
 "Right modified" = "右侧修改时间";
 "Right size" = "右侧大小";
 "Right to left" = "从右到左";
-"Right-click a file for copy, cut, paste, Move to… and other actions. Right-click empty space to create a folder or a common file type. Compress to ZIP creates a ZIP archive. Extract Archive handles ZIP, TAR, common compressed TAR formats, GZIP and BZIP2. For other formats, use Open With; Other… lets you select an application manually. Right-click an application and choose Show Package Contents to browse inside it." = "右键点击文件可拷贝、剪切、粘贴或“移动到…”等。右键点击空白处可新建文件夹或常用格式文件。“压缩为 ZIP”可创建 ZIP 压缩包。“解压缩”支持 ZIP、TAR、常见的压缩 TAR 格式、GZIP 和 BZIP2。其他格式可使用“打开方式”；“其他…”可手动选择应用。右键点击应用程序并选择“显示包内容”可浏览内部文件。";
+"Right-click a file for copy, cut, paste, Move to… and other actions. Right-click empty space to create a folder or a common file type. Compress To creates a ZIP, 7z, TAR.GZ, TAR.XZ or TAR beside the selection. For items from different folders, choose a destination. Extract Archive opens these formats, bzip2-compressed TARs and individual GZIP or BZIP2 files. For other formats, use Open With; Other… lets you select an application manually. Right-click an application and choose Show Package Contents to browse inside it." = "右键点击文件可拷贝、剪切、粘贴或“移动到…”等。右键点击空白处可新建文件夹或常用格式文件。“压缩为”可在所选项目旁创建 ZIP、7z、TAR.GZ、TAR.XZ 或 TAR。若项目来自不同文件夹，会提示选择保存位置。“解压缩”支持这些格式，以及以 bzip2 压缩的 TAR 和单独的 GZIP、BZIP2 文件。其他格式可使用“打开方式”；“其他…”可手动选择应用。右键点击应用程序并选择“显示包内容”可浏览内部文件。";
 "Right-click the toolbar and choose Customize Toolbar to add, remove or reorder tools. Choose Icon Only for a compact layout; hover over an icon for its description. The rightmost sidebar icon shows or hides the information panel. Get Info opens Finder’s information window for the selected files." = "右键点击工具栏并选择“自定义工具栏”，可添加、移除工具或调整顺序。选择“仅图标”可获得简洁布局，将鼠标悬停在图标上可查看说明。最右侧的侧栏图标用于显示或隐藏信息面板。“显示简介”会为选中文件打开访达简介窗口。";
 "Right: {0}" = "右侧：{0}";
 "Rotate Left" = "向左旋转";
@@ -837,3 +835,7 @@
 "Parent folder" = "上级文件夹";
 "Insert marker: {0}" = "插入标记：{0}";
 "Text to find; use a|b for alternatives" = "输入要查找的文字；可用 a|b 匹配多个词";
+"Compress To" = "压缩为";
+"Compressing to {0}" = "正在压缩为 {0}";
+"Create an archive beside the selected items." = "在所选项目旁创建压缩包。";
+"The selected items are in different folders. Choose where to save the archive." = "所选项目来自不同的文件夹。请选择压缩包的保存位置。";

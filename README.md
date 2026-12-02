@@ -45,7 +45,7 @@ A window supports up to 16 panes. Tabs, folder locations and split proportions r
 | Crop and resize | Right-click one image and choose **Crop and Resize…**. Drag the corners, choose an aspect ratio or set the output dimensions. **Save Copy** writes a sibling file and keeps the original. |
 | Convert images | Right-click images and choose **Convert To → format** to save copies beside the originals. Output formats include PNG, JPEG, HEIC, WebP, AVIF, TIFF, GIF and BMP when their encoders are available. Animated and multipage inputs export as a single still. |
 | Preview | Built-in previews cover folders, ZIP listings, common text and source files, Markdown, JSON and property lists. Images, PDFs and other supported media use macOS Quick Look. A ZIP preview lists entries without extracting them. |
-| Compress and extract | Create ZIPs. Extract ZIP, TAR, gzip/bzip2/xz-compressed TARs, and individual gzip or bzip2 files. For 7z, RAR, encrypted or split archives, use **Open With** to choose a compatible installed app, or **Other…** to select one manually. |
+| Compress and extract | Choose **Compress To → ZIP, 7z, TAR.GZ, TAR.XZ or TAR** to create one archive beside the selected items, including rows inside an expanded folder. If items come from different folders, choose where to save it. Extract these formats, bzip2-compressed TARs and individual gzip or bzip2 files. For RAR, encrypted or split archives, use **Open With** to choose a compatible installed app, or **Other…** to select one manually. |
 
 For more tools, including duplicate detection, saved searches and image conversion, open **Help → FileTile Help**. The guide and keyboard shortcut reference work offline.
 

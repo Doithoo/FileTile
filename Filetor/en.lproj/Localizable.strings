@@ -136,7 +136,6 @@
 "Completed" = "Completed";
 "Completed with errors" = "Completed with errors";
 "Compress to ZIP" = "Compress to ZIP";
-"Compressing to ZIP" = "Compressing to ZIP";
 "Connect" = "Connect";
 "Connect to Server" = "Connect to Server";
 "Connect to Server…" = "Connect to Server…";
@@ -179,7 +178,6 @@
 "Couldn't reach {0}." = "Couldn't reach {0}.";
 "Counting files…" = "Counting files…";
 "Create" = "Create";
-"Create a ZIP in the current folder. Original files are kept." = "Create a ZIP in the current folder. Original files are kept.";
 "Created" = "Created";
 "Creates “{0}” {1} in the active pane." = "Creates “{0}” {1} in the active pane.";
 "Current folder" = "Current folder";
@@ -534,7 +532,7 @@
 "Right modified" = "Right modified";
 "Right size" = "Right size";
 "Right to left" = "Right to left";
-"Right-click a file for copy, cut, paste, Move to… and other actions. Right-click empty space to create a folder or a common file type. Compress to ZIP creates a ZIP archive. Extract Archive handles ZIP, TAR, common compressed TAR formats, GZIP and BZIP2. For other formats, use Open With; Other… lets you select an application manually. Right-click an application and choose Show Package Contents to browse inside it." = "Right-click a file for copy, cut, paste, Move to… and other actions. Right-click empty space to create a folder or a common file type. Compress to ZIP creates a ZIP archive. Extract Archive handles ZIP, TAR, common compressed TAR formats, GZIP and BZIP2. For other formats, use Open With; Other… lets you select an application manually. Right-click an application and choose Show Package Contents to browse inside it.";
+"Right-click a file for copy, cut, paste, Move to… and other actions. Right-click empty space to create a folder or a common file type. Compress To creates a ZIP, 7z, TAR.GZ, TAR.XZ or TAR beside the selection. For items from different folders, choose a destination. Extract Archive opens these formats, bzip2-compressed TARs and individual GZIP or BZIP2 files. For other formats, use Open With; Other… lets you select an application manually. Right-click an application and choose Show Package Contents to browse inside it." = "Right-click a file for copy, cut, paste, Move to… and other actions. Right-click empty space to create a folder or a common file type. Compress To creates a ZIP, 7z, TAR.GZ, TAR.XZ or TAR beside the selection. For items from different folders, choose a destination. Extract Archive opens these formats, bzip2-compressed TARs and individual GZIP or BZIP2 files. For other formats, use Open With; Other… lets you select an application manually. Right-click an application and choose Show Package Contents to browse inside it.";
 "Right-click the toolbar and choose Customize Toolbar to add, remove or reorder tools. Choose Icon Only for a compact layout; hover over an icon for its description. The rightmost sidebar icon shows or hides the information panel. Get Info opens Finder’s information window for the selected files." = "Right-click the toolbar and choose Customize Toolbar to add, remove or reorder tools. Choose Icon Only for a compact layout; hover over an icon for its description. The rightmost sidebar icon shows or hides the information panel. Get Info opens Finder’s information window for the selected files.";
 "Right: {0}" = "Right: {0}";
 "Rotate Left" = "Rotate Left";
@@ -837,3 +835,7 @@
 "Parent folder" = "Parent folder";
 "Insert marker: {0}" = "Insert marker: {0}";
 "Text to find; use a|b for alternatives" = "Text to find; use a|b for alternatives";
+"Compress To" = "Compress To";
+"Compressing to {0}" = "Compressing to {0}";
+"Create an archive beside the selected items." = "Create an archive beside the selected items.";
+"The selected items are in different folders. Choose where to save the archive." = "The selected items are in different folders. Choose where to save the archive.";

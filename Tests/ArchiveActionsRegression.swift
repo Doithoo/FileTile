@@ -148,7 +148,7 @@ extension Regression {
         pane.expand(archives); pane.expand(other)
         try await until("inline archives appear") { [archiveA, archiveB].allSatisfy(Set(pane.sortedItems.map(\.url)).contains) }
         pane.selection = [archiveA]
-        ArchiveMenuAction.extract.perform(pane.selection, app: app)
+        app.decompress(pane.selection)
         let inlineJob = app.transfers.jobs.last!
         try await until("inline extraction finishes") { inlineJob.isFinished && !pane.loading }
         let besideA = archives.appending(path: "Example")
@@ -157,7 +157,7 @@ extension Regression {
                   && !FileTools.exists(downloads.appending(path: "Example")),
                   "extracting an inline archive creates a visible sibling inside its expanded folder")
         let marker = try file(besideA, "keep.txt")
-        ArchiveMenuAction.extract.perform([archiveA, archiveB], app: app)
+        app.decompress([archiveA, archiveB])
         let batchJob = app.transfers.jobs.last!
         try await until("cross-folder extraction finishes") { batchJob.isFinished }
         try check(contents(archives.appending(path: "Example 2/资料/文件.txt")) == payload
@@ -165,6 +165,48 @@ extension Regression {
                   && contents(marker) == "fixture" && FileTools.exists(archiveA) && FileTools.exists(archiveB)
                   && !FileTools.exists(downloads.appending(path: "Example")),
                   "same-name archives use their own parents and preserve existing results and source archives")
+        let images = try folder(downloads, "Images")
+        let photos = try (1...3).map { try file(images, "Elian \($0).png", "photo-\($0)") }
+        pane.reloadKeepingSelection()
+        try await until("Images becomes visible") { pane.sortedItems.contains { $0.url.path == images.path } }
+        pane.expand(images)
+        try await until("expanded Images lists the selected photos") { Set(photos).isSubset(of: Set(pane.sortedItems.map(\.url))) }
+        app.compress(Set(photos))
+        let zipJob = app.transfers.jobs.last!
+        try await until("expanded-folder ZIP finishes") { zipJob.isFinished && !pane.loading }
+        let photoArchive = images.appending(path: "Archive.zip")
+        try check(FileTools.exists(photoArchive) && !FileTools.exists(downloads.appending(path: "Archive.zip"))
+                  && pane.sortedItems.contains { $0.url.path == photoArchive.path },
+                  "compressing children in an expanded folder creates a visible ZIP beside those children")
+        try check(ArchiveOperations.destination(for: Set(photos)) { fatalError("unexpected chooser") }?.path == images.path,
+                  "a shared source folder never needs a destination picker")
+        let mixedSources: Set<URL> = [photos[0], original]
+        try check(ArchiveOperations.destination(for: mixedSources) { nil } == nil
+                  && ArchiveOperations.destination(for: mixedSources) { other } == other,
+                  "cross-folder compression accepts a chosen destination or cancels without a fallback")
+
+        // Verify actual encodings, nested paths and full compound suffixes, not just menu labels.
+        let expectedMagic: [ArchiveOutputFormat: [UInt8]] = [.zip: [0x50, 0x4b], .sevenZip: [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c],
+            .tarGzip: [0x1f, 0x8b], .tarXz: [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0]]
+        for format in ArchiveOutputFormat.allCases {
+            let dest = try folder(root, "roundtrip-" + format.suffix)
+            let created = ArchiveOperations.compress([original, source], in: dest, format: format, control: TransferControl())
+            guard let archive = created.outputs.first else { throw FileOperationSafety.failure(created.failures.joined()) }
+            let archiveBytes = try Data(contentsOf: archive)
+            let magicMatches = expectedMagic[format].map { archiveBytes.starts(with: $0) }
+                ?? (archiveBytes.dropFirst(257).starts(with: "ustar".utf8))
+            try check(magicMatches && archive.lastPathComponent == "Archive." + format.suffix && FileTools.isArchive(archive),
+                      "real \(format.rawValue) container has matching signature, name and extract action")
+            let unpacked = ArchiveOperations.extract([archive], in: dest, control: TransferControl())
+            guard let extracted = unpacked.outputs.first else { throw FileOperationSafety.failure(unpacked.failures.joined()) }
+            try check(contents(extracted.appending(path: original.lastPathComponent)) == payload
+                      && contents(extracted.appending(path: "资料/文件.txt")) == payload && contents(original) == payload,
+                      "\(format.rawValue) preserves selected file and folder contents on round trip")
+            let second = ArchiveOperations.compress([original, source], in: dest, format: format, control: TransferControl())
+            try check(second.outputs.first?.lastPathComponent == "Archive 2." + format.suffix
+                      && (try Data(contentsOf: archive)) == archiveBytes,
+                      "\(format.rawValue) collision numbering preserves the full suffix and original archive")
+        }
         let lock = UUID()
         let acquired = await TransferScheduler.shared.acquire(lock)
         try check(acquired, "reserve operation queue for cancellation test")

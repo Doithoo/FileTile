@@ -408,10 +408,6 @@ final class AppModel {
         NSSharingService(named: .sendViaAirDrop)?.perform(withItems: Array(urls))
     }
 
-    func compress(_ urls: Set<URL>) { startArchiveOperation(urls, extracting: false) }
-
-    func decompress(_ urls: Set<URL>) { startArchiveOperation(urls, extracting: true) }
-
     /// Opens Finder's Get Info window for the selection through the system "Show Info in Finder" service.
     func getInfo(_ urls: Set<URL>) {
         guard !urls.isEmpty else { return }

@@ -223,6 +223,16 @@ extension Regression {
         let imageRows = IndexSet(coordinator.items.indices.filter { [imageA, imageB].contains(coordinator.items[$0].url) })
         table.selectRowIndexes(imageRows, byExtendingSelection: false)
         coordinator.populateContextMenu(menu, row: imageRows.first!)
+        guard let compression = menu.item(withTitle: ArchiveMenuAction.compress.title)?.submenu,
+              let sevenZip = compression.item(withTitle: "7z") else { throw FileOperationSafety.failure("Missing compression submenu") }
+        try check(compression.items.map(\.title) == ArchiveOutputFormat.allCases.map(\.rawValue),
+                  "native list menu exposes all archive formats in order")
+        NSApp.sendAction(sevenZip.action!, to: sevenZip.target, from: sevenZip)
+        let archiveJob = app.transfers.jobs.last!
+        try await until("format submenu archives the selected rows") { archiveJob.isFinished }
+        let archive = destination.appending(path: "Archive.7z")
+        try check(try Data(contentsOf: archive).starts(with: [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c]),
+                  "choosing 7z from the menu creates a real 7z archive")
         try check(menu.item(withTitle: "Crop and Resize…") == nil, "multi-image selection has no single-image editor")
         guard let formats = menu.item(withTitle: "Convert To")?.submenu, let gif = formats.item(withTitle: "GIF") else {
             throw FileOperationSafety.failure("Missing direct conversion submenu")
