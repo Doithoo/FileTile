@@ -168,8 +168,6 @@ final class AppModel {
     var savedSearchDialog: SavedSearch?
     /// Folder being archived; nil when the dialog is closed.
     var archiveFolder: URL?
-    /// Images in the Convert dialog.
-    var convertURLs: Set<URL>?
     /// Result of Find Duplicates or Compare Folders.
     @ObservationIgnored var reportWorker: Task<Report, Never>?
     var report: Report? {
@@ -446,14 +444,18 @@ final class AppModel {
         }
     }
 
-    func convertImages(_ urls: Set<URL>, format: String, ext: String) {
+    func convertImages(_ urls: Set<URL>, to format: ImageOutputFormat) {
         let list = urls.sorted { $0.lastPathComponent < $1.lastPathComponent }
         backgroundWrites += 1
         Task {
             defer { backgroundWrites -= 1 }
-            let err = await Task.detached { FileTools.convert(list, format: format, ext: ext) }.value
+            let result = await Task.detached(priority: .userInitiated) { FileTools.convert(list, to: format) }.value
+            if !result.outputs.isEmpty {
+                let steps = Self.transferClosures(result.outputs.map { TransferRecord(src: $0, dst: $0, moved: false, trashed: nil) })
+                pushUndo(L10n.tr("Convert Image"), undo: steps.undo, redo: steps.redo)
+            }
             refresh()
-            if let err { alert = err }
+            if !result.errors.isEmpty { alert = result.errors.joined(separator: "\n") }
         }
     }
 

@@ -166,6 +166,9 @@ struct CustomToolbar: View {
         if entry.kind == "backfwd" {
             Button(L10n.tr("Back")) { app.active.goBack() }.disabled(!app.active.canGoBack)
             Button(L10n.tr("Forward")) { app.active.goForward() }.disabled(!app.active.canGoForward)
+        } else if entry.kind == "convert" {
+            Menu(L10n.tr("Convert To")) { conversionButtons }
+                .disabled(ImageOutputFormat.choices(for: app.active.selection).isEmpty)
         } else if entry.kind == "search" {
             Button(L10n.tr("Search…")) { app.activateSearch() }
         } else if entry.kind == "view" {
@@ -179,6 +182,10 @@ struct CustomToolbar: View {
         }
     }
 
+    private var conversionButtons: some View {
+        ImageFormatButtons(urls: app.active.selection) { app.convertImages(app.active.selection, to: $0) }
+    }
+
     private func actionTitle(_ def: ToolDef) -> String {
         def.id == "expandAll" && app.active.expandingAll ? L10n.tr("Stop Expanding") : def.title
     }
@@ -190,6 +197,17 @@ struct CustomToolbar: View {
     @ViewBuilder
     private func entryView(_ entry: ToolbarEntry) -> some View {
         switch entry.kind {
+        case "convert":
+            Menu { conversionButtons } label: {
+                VStack(spacing: 3) {
+                    Image(systemName: ToolCatalog.symbol("convert")).font(.system(size: 16 * s))
+                        .frame(width: 42 * s, height: 30 * s)
+                    if model.showLabels { Text(L10n.tr("Convert")).font(.system(size: 10.5 * s)) }
+                }.frame(width: buttonWidth - 4)
+            }
+            .menuStyle(.borderlessButton).menuIndicator(.hidden)
+            .disabled(ImageOutputFormat.choices(for: app.active.selection).isEmpty)
+            .toolbarHelp(L10n.tr("Convert To")).accessibilityLabel(L10n.tr("Convert To"))
         case "goTo":
             Button { app.activateGoToFolder(focusPath: false) } label: {
                 VStack(spacing: 3) {

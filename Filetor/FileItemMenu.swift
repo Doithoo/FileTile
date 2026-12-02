@@ -33,8 +33,11 @@ struct FileItemMenu: View {
         Button(L10n.tr("Move to…")) { app.activate(pane); app.chooseFolderAndTransfer(targets, move: true) }
         Divider()
         Button(L10n.tr("Quick Look")) { app.activate(pane); app.quickLook(targets) }
-        if targets.contains(where: { FileTools.isImage($0) }) {
-            Button(L10n.tr("Convert Image…")) { app.activate(pane); app.convertURLs = targets.filter { FileTools.isImage($0) } }
+        let images = targets
+        if !ImageOutputFormat.choices(for: images).isEmpty {
+            Menu(L10n.tr("Convert To")) {
+                ImageFormatButtons(urls: images) { format in app.activate(pane); app.convertImages(images, to: format) }
+            }
         }
         Button(L10n.tr("Touch — Set Modified Date to Now")) { app.activate(pane); app.touch(targets) }
         Button(L10n.tr("Get Info")) { app.getInfo(targets) }

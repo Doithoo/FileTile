@@ -158,16 +158,10 @@ private struct WorkspaceCommands: Commands {
                     .disabled(app.active.selection.isEmpty)
                 Button(L10n.tr("Rotate Right")) { app.rotateImages(app.active.selection, degrees: 90) }
                     .disabled(app.active.selection.isEmpty)
-                Menu(L10n.tr("Convert Image")) {
-                    Button(L10n.tr("PNG")) { app.convertImages(app.active.selection, format: "png", ext: "png") }
-                    Button(L10n.tr("JPEG")) { app.convertImages(app.active.selection, format: "jpeg", ext: "jpg") }
-                    Button(L10n.tr("HEIC")) { app.convertImages(app.active.selection, format: "heic", ext: "heic") }
-                    Button(L10n.tr("TIFF")) { app.convertImages(app.active.selection, format: "tiff", ext: "tiff") }
-                    if FileTools.canWriteWebP {
-                        Button(L10n.tr("WebP")) { app.convertImages(app.active.selection, format: "webp", ext: "webp") }
-                    }
+                Menu(L10n.tr("Convert To")) {
+                    ImageFormatButtons(urls: app.active.selection) { app.convertImages(app.active.selection, to: $0) }
                 }
-                .disabled(app.active.selection.isEmpty)
+                .disabled(ImageOutputFormat.choices(for: app.active.selection).isEmpty)
                 Button(L10n.tr("Optimize…")) { app.optimizeImages(app.active.selection) }
                     .disabled(app.active.selection.isEmpty)
                 Button(L10n.tr("Strip Metadata")) { app.stripMetadata(app.active.selection) }

@@ -88,22 +88,23 @@ nonisolated enum FileTools {
     }
 
     private static func writeWebP(_ url: URL, to dest: URL) -> String? {
-        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return L10n.tr("Could not read the image.") }
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(src) > 0 else { return L10n.tr("Could not read the image.") }
+        let index = CGImageSourceGetPrimaryImageIndex(src)
         #if canImport(libwebp)
         let opts: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: 1 << 16,
         ]
-        guard let image = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary),
+        guard let image = CGImageSourceCreateThumbnailAtIndex(src, index, opts as CFDictionary),
               let data = encodeWebP(image, quality: 85) else { return L10n.tr("Could not encode WebP.") }
         do { try data.write(to: dest); return nil } catch { return error.localizedDescription }
         #else
-        guard let image = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return L10n.tr("Could not read the image.") }
+        guard let image = CGImageSourceCreateImageAtIndex(src, index, nil) else { return L10n.tr("Could not read the image.") }
         guard let out = CGImageDestinationCreateWithURL(dest as CFURL, webPType as CFString, 1, nil) else {
             return L10n.tr("This macOS cannot write WebP.")
         }
-        let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
+        let props = CGImageSourceCopyPropertiesAtIndex(src, index, nil) as? [CFString: Any]
         var options: [CFString: Any] = [kCGImageDestinationLossyCompressionQuality: 0.85]
         if let o = props?[kCGImagePropertyOrientation] { options[kCGImagePropertyOrientation] = o }
         CGImageDestinationAddImage(out, image, options as CFDictionary)
@@ -145,21 +146,56 @@ nonisolated enum FileTools {
     }
     #endif
 
-    /// Writes a converted copy next to each image and leaves the original untouched.
-    static func convert(_ urls: [URL], format: String, ext: String) -> String? {
-        let images = urls.filter(isImage)
-        if images.isEmpty { return L10n.tr("Select one or more image files.") }
-        var errors: [String] = []
-        for url in images {
-            let dest = unique(url.deletingLastPathComponent()
-                .appending(path: url.deletingPathExtension().lastPathComponent + "." + ext))
-            if format == "webp" {
-                if let err = writeWebP(url, to: dest) { errors.append("\(url.lastPathComponent): \(err)") }
-            } else if let err = run("/usr/bin/sips", ["-s", "format", format, url.path, "--out", dest.path]) {
-                errors.append("\(url.lastPathComponent): \(err)")
-            }
+    /// Encode into a private sibling directory, publishing only complete copies.
+    static func convert(_ urls: [URL], to format: ImageOutputFormat) -> (outputs: [URL], errors: [String]) {
+        var outputs: [URL] = [], errors: [String] = []
+        for url in urls {
+            guard let type = ImageOutputFormat.inputType(url), type.identifier != format.identifier else { continue }
+            do {
+                let result = try autoreleasepool { () throws -> URL in
+                    let directory = url.deletingLastPathComponent()
+                    let stage = directory.appending(path: ".filetile-convert-" + UUID().uuidString)
+                    let fm = FileManager.default
+                    try fm.createDirectory(at: stage, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+                    defer { try? fm.removeItem(at: stage) }
+                    let encoded = stage.appending(path: "image." + format.ext)
+                    if format == .webp {
+                        if let error = writeWebP(url, to: encoded) { throw FileOperationSafety.failure(error) }
+                    } else {
+                        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(source) > 0 else {
+                            throw FileOperationSafety.failure(L10n.tr("Could not read the image."))
+                        }
+                        guard let writer = CGImageDestinationCreateWithURL(encoded as CFURL, format.identifier as CFString, 1, nil) else {
+                            throw FileOperationSafety.failure(L10n.tr("This format cannot be written."))
+                        }
+                        let index = CGImageSourceGetPrimaryImageIndex(source)
+                        let props = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
+                        // GIF and BMP viewers cannot rely on an orientation tag; rotate the actual pixels.
+                        if (format == .gif || format == .bmp), (props?[kCGImagePropertyOrientation] as? Int ?? 1) != 1 {
+                            let size = max(props?[kCGImagePropertyPixelWidth] as? Int ?? 0, props?[kCGImagePropertyPixelHeight] as? Int ?? 0)
+                            let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: size]
+                            guard let image = CGImageSourceCreateThumbnailAtIndex(source, index, options as CFDictionary) else {
+                                throw FileOperationSafety.failure(L10n.tr("Could not read the image."))
+                            }
+                            CGImageDestinationAddImage(writer, image, nil)
+                        } else {
+                            CGImageDestinationAddImageFromSource(writer, source, index, nil)
+                        }
+                        guard CGImageDestinationFinalize(writer) else { throw FileOperationSafety.failure(L10n.tr("Could not write the image.")) }
+                    }
+                    let preferred = url.deletingPathExtension().appendingPathExtension(format.ext)
+                    var retries = 0
+                    while true {
+                        let target = unique(preferred)
+                        do { try fm.moveItem(at: encoded, to: target); return target }
+                        catch let error as CocoaError where error.code == .fileWriteFileExists && retries < 8 { retries += 1 }
+                    }
+                }
+                outputs.append(result)
+            } catch { errors.append("\(url.lastPathComponent): \(error.localizedDescription)") }
         }
-        return errors.isEmpty ? nil : errors.joined(separator: "\n")
+        return (outputs, errors)
     }
 
     /// Writes a copy without EXIF, GPS, IPTC and XMP next to each image ("name-clean"). The original stays untouched.

@@ -3,6 +3,7 @@ import SwiftUI
 
 extension Regression {
     static func fileContextActionsTests(_ root: URL) async throws {
+        try imageConversionTests(root)
         let scratch = try folder(root, "Context Actions")
         let source = try folder(scratch, "Source"), destination = try folder(scratch, "Destination")
         let original = try file(source, "中文 笔记.txt", "keep me")
@@ -214,6 +215,26 @@ extension Regression {
         try await until("return from package") { right.currentURL == destination && !right.loading }
         try check(right.currentURL == destination && !FileItem(url: package).expandable,
                   "package browsing supports Back while packages remain atomic in ordinary lists")
+        let imageA = try conversionFixture(in: destination, name: "one.png")
+        let imageB = try conversionFixture(in: destination, name: "two.png")
+        right.reloadKeepingSelection()
+        try await until("image rows loaded") { coordinator.items.contains { $0.url == imageB } && !right.loading }
+        let imageRows = IndexSet(coordinator.items.indices.filter { [imageA, imageB].contains(coordinator.items[$0].url) })
+        table.selectRowIndexes(imageRows, byExtendingSelection: false)
+        coordinator.populateContextMenu(menu, row: imageRows.first!)
+        guard let formats = menu.item(withTitle: "Convert To")?.submenu, let gif = formats.item(withTitle: "GIF") else {
+            throw FileOperationSafety.failure("Missing direct conversion submenu")
+        }
+        try check(formats.item(withTitle: "PNG") == nil && formats.item(withTitle: "JPEG") != nil,
+                  "conversion submenu omits the common input format")
+        NSApp.sendAction(gif.action!, to: gif.target, from: gif)
+        let results = [imageA, imageB].map { $0.deletingPathExtension().appendingPathExtension("gif") }
+        try await until("submenu directly converts both images") { app.backgroundWrites == 0 && results.allSatisfy(FileTools.exists) }
+        app.undoFileOperation(ifCurrent: app.undoSteps.last?.id)
+        try await until("one undo removes both converted copies") { !app.historyBusy && results.allSatisfy { !FileTools.exists($0) } }
+        try check([imageA, imageB].allSatisfy(FileTools.exists), "batch conversion undo preserves original files")
+        app.redo()
+        try await until("redo restores both converted copies") { !app.historyBusy && results.allSatisfy(FileTools.exists) }
         right.showPackageContents(existing)
         try check(right.currentURL == destination, "package action ignores a target that is not a package directory")
     }

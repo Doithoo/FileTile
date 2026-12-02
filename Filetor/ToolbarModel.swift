@@ -22,6 +22,7 @@ enum ToolCatalog {
     static let special: [String: (title: String, symbol: String)] = [
         "backfwd": ("Back/Forward", "chevron.left.chevron.right"),
         "title": ("Title", "textformat"),
+        "convert": ("Convert", "arrow.triangle.2.circlepath"),
         "search": ("Search", "magnifyingglass"),
         "view": ("View", "list.bullet"),
         "space": ("Space", "rectangle.dashed"),
@@ -70,8 +71,6 @@ enum ToolCatalog {
                 run: { $0.compress($0.active.selection) }),
         ToolDef(id: "decompress", title: L10n.tr("Extract Archive"), symbol: "arrow.up.left.and.arrow.down.right", needsSelection: true,
                 run: { $0.decompress($0.active.selection) }),
-        ToolDef(id: "convert", title: L10n.tr("Convert"), symbol: "arrow.triangle.2.circlepath", needsSelection: true,
-                run: { let images = $0.active.selection.filter { FileTools.isImage($0) }; $0.convertURLs = images.isEmpty ? nil : images }),
         ToolDef(id: "optimize", title: L10n.tr("Optimize"), symbol: "photo", needsSelection: true,
                 run: { $0.optimizeImages($0.active.selection) }),
         ToolDef(id: "stripMeta", title: L10n.tr("Strip Metadata"), symbol: "eraser", needsSelection: true,

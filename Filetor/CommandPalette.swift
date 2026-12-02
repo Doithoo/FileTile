@@ -39,13 +39,8 @@ struct AppCommand: Identifiable {
         AppCommand(id: "decompress", title: L10n.tr("Extract Archive"), isEnabled: hasArchive) { $0.decompress($0.active.selection) },
         AppCommand(id: "rotL", title: L10n.tr("Rotate Left"), isEnabled: hasImage) { $0.rotateImages($0.active.selection, degrees: 270) },
         AppCommand(id: "rotR", title: L10n.tr("Rotate Right"), isEnabled: hasImage) { $0.rotateImages($0.active.selection, degrees: 90) },
-        AppCommand(id: "toPNG", title: L10n.tr("Convert Image to PNG"), isEnabled: hasImage) { $0.convertImages($0.active.selection, format: "png", ext: "png") },
-        AppCommand(id: "toJPEG", title: L10n.tr("Convert Image to JPEG"), isEnabled: hasImage) { $0.convertImages($0.active.selection, format: "jpeg", ext: "jpg") },
-        AppCommand(id: "toHEIC", title: L10n.tr("Convert Image to HEIC"), isEnabled: hasImage) { $0.convertImages($0.active.selection, format: "heic", ext: "heic") },
         AppCommand(id: "optimize", title: L10n.tr("Optimize Images…"), isEnabled: hasImage) { $0.optimizeImages($0.active.selection) },
         AppCommand(id: "stripMeta", title: L10n.tr("Strip Metadata"), isEnabled: hasImage) { $0.stripMetadata($0.active.selection) },
-        AppCommand(id: "toWebP", title: L10n.tr("Convert Image to WebP"), isEnabled: { hasImage($0) && FileTools.canWriteWebP }) { $0.convertImages($0.active.selection, format: "webp", ext: "webp") },
-        AppCommand(id: "toTIFF", title: L10n.tr("Convert Image to TIFF"), isEnabled: hasImage) { $0.convertImages($0.active.selection, format: "tiff", ext: "tiff") },
         AppCommand(id: "dupes", title: L10n.tr("Find Duplicates…")) { $0.findDuplicates() },
         AppCommand(id: "largeFiles", title: L10n.tr("Large Files…")) { $0.findLargeFiles() },
         AppCommand(id: "compare", title: L10n.tr("Compare Folders…")) { $0.compareFolders() },
@@ -63,7 +58,12 @@ struct AppCommand: Identifiable {
         AppCommand(id: "customize", title: L10n.tr("Customize Toolbar…")) { $0.showCustomize = true },
         AppCommand(id: "restoreToolbar", title: L10n.tr("Restore Toolbar Defaults")) { $0.toolbarModel.restoreDefaults() },
         AppCommand(id: "settings", title: L10n.tr("Settings…"), keys: "⌘ ,") { $0.showSettings = true },
-    ]
+    ] + ImageOutputFormat.writable.map { format in
+        AppCommand(id: "to" + format.rawValue, title: L10n.tr("Convert Image to \(format.rawValue)"),
+                   isEnabled: { ImageOutputFormat.choices(for: $0.active.selection).contains(format) }) {
+            $0.convertImages($0.active.selection, to: format)
+        }
+    }
 }
 
 /// Popup with a search field listing all commands (⌘K).

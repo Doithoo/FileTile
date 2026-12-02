@@ -776,3 +776,6 @@
 "This tag already exists in All Tags." = "「所有标签」中已有此标签。";
 "Create a tag now and apply it to files later." = "先创建标签，之后可以用它标记文件。";
 "{0} tags" = "{0} 个标签";
+"Convert To" = "转换为";
+"Convert Image to {0}" = "将图像转换为 {0}";
+"Right-click one or more images, open Convert To, and choose a format. Copies are saved beside each original. Non-images and files already in the chosen format are skipped. Animated or multipage images export as a single still image. Undo removes the converted copies together." = "选中一张或多张图片，右键打开「转换为」并选择格式。副本保存在各自原图旁；非图片和已经是目标格式的文件会跳过。动画和多页图像导出为单张静态图片。一次撤销即可移除本次转换生成的副本。";

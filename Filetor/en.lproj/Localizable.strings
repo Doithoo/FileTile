@@ -776,3 +776,6 @@
 "This tag already exists in All Tags." = "This tag already exists in All Tags.";
 "Create a tag now and apply it to files later." = "Create a tag now and apply it to files later.";
 "{0} tags" = "{0} tags";
+"Convert To" = "Convert To";
+"Convert Image to {0}" = "Convert Image to {0}";
+"Right-click one or more images, open Convert To, and choose a format. Copies are saved beside each original. Non-images and files already in the chosen format are skipped. Animated or multipage images export as a single still image. Undo removes the converted copies together." = "Right-click one or more images, open Convert To, and choose a format. Copies are saved beside each original. Non-images and files already in the chosen format are skipped. Animated or multipage images export as a single still image. Undo removes the converted copies together.";
