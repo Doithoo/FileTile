@@ -119,12 +119,12 @@ struct SidebarView: View {
 
     private var devices: [Place] {
         _ = tick
-        let keys: [URLResourceKey] = [.volumeNameKey, .volumeIsInternalKey]
+        let keys: [URLResourceKey] = [.volumeNameKey, .volumeIsInternalKey, .volumeIsLocalKey]
         let vols = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) ?? []
         return vols.map { url in
             let v = try? url.resourceValues(forKeys: Set(keys))
             let name = url.path == "/" ? FileManager.default.displayName(atPath: "/") : (v?.volumeName ?? url.lastPathComponent)
-            return Place(name: name, icon: (v?.volumeIsInternal ?? true) ? "internaldrive" : "externaldrive", url: url)
+            return Place(name: name, icon: v?.volumeIsLocal == false ? "network" : ((v?.volumeIsInternal ?? true) ? "internaldrive" : "externaldrive"), url: url)
         }
     }
 

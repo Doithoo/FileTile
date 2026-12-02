@@ -1,7 +1,6 @@
 import Foundation
 import Observation
 import AppKit
-import NetFS
 
 struct NetworkServer: Identifiable, Hashable {
     let name: String
@@ -18,11 +17,12 @@ final class NetworkBrowser: NSObject, NetServiceBrowserDelegate, NetServiceDeleg
     @ObservationIgnored private let ownName = Host.current().localizedName ?? ProcessInfo.processInfo.hostName
 
     @ObservationIgnored private var browsers: [NetServiceBrowser] = []
+    @ObservationIgnored private let mountSession = ServerMount()
     @ObservationIgnored private var resolving: [NetService] = []
 
     func start() {
         guard browsers.isEmpty else { return }
-        for type in ["_smb._tcp.", "_afp._tcp."] {
+        for type in ServerKind.choices.contains(.afp) ? ["_smb._tcp.", "_afp._tcp."] : ["_smb._tcp."] {
             let b = NetServiceBrowser()
             b.delegate = self
             b.searchForServices(ofType: type, inDomain: "local.")
@@ -31,6 +31,7 @@ final class NetworkBrowser: NSObject, NetServiceBrowserDelegate, NetServiceDeleg
     }
 
     func stop() {
+        mountSession.cancel()
         browsers.forEach { $0.stop(); $0.delegate = nil }
         resolving.forEach { $0.stop(); $0.delegate = nil }
         browsers.removeAll()
@@ -45,20 +46,15 @@ final class NetworkBrowser: NSObject, NetServiceBrowserDelegate, NetServiceDeleg
         svc.resolve(withTimeout: 6)
     }
 
-    /// Mounts the share without opening a Finder window; macOS asks for the login itself.
-    private func mount(_ url: URL, name: String) {
-        Task.detached {
-            let opts = NSMutableDictionary()
-            opts["UIOption"] = "AllowUI"
-            var points: Unmanaged<CFArray>?
-            let rc = NetFSMountURLSync(url as CFURL, nil, nil, nil, opts, nil, &points)
-            let paths = (points?.takeRetainedValue() as? [String]) ?? []
-            await MainActor.run {
-                if let first = paths.first {
-                    self.onMounted?(URL(filePath: first))
-                } else if rc != 0 && rc != -128 && rc != 17 {
-                    self.onError?(L10n.tr("Couldn't connect to \(name) (error \(rc))."))
-                }
+    private func mount(_ url: URL) {
+        guard let target = try? ServerAddress.parse(url.absoluteString, as: .smb) else { return }
+        mountSession.cancel()
+        mountSession.start(target) { [weak self] outcome in
+            switch outcome {
+            case .mounted(let point): self?.onMounted?(point)
+            case .alreadyMounted: self?.onError?(L10n.tr("This share is already mounted. Open it from Devices in the sidebar."))
+            case .failed(let message): self?.onError?(message)
+            case .cancelled: break
             }
         }
     }
@@ -92,13 +88,14 @@ final class NetworkBrowser: NSObject, NetServiceBrowserDelegate, NetServiceDeleg
     nonisolated func netServiceDidResolveAddress(_ sender: NetService) {
         let host = (sender.hostName ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "."))
         let scheme = sender.type.hasPrefix("_afp") ? "afp" : "smb"
-        let name = sender.name
+        let port = sender.port
         let key = ObjectIdentifier(sender)
         Task { @MainActor in
             self.resolving.removeAll { ObjectIdentifier($0) == key }
-            if let url = URL(string: "\(scheme)://\(host)") {
-                self.mount(url, name: name)
-            }
+            var parts = URLComponents()
+            parts.scheme = scheme; parts.host = host
+            if port > 0 { parts.port = port }
+            if !host.isEmpty, let url = parts.url { self.mount(url) }
         }
     }
 

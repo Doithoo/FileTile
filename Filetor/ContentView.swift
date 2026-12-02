@@ -117,7 +117,7 @@ struct ContentView: View {
             app.network.start()
         }
         .modifier(ToolPanels(app: app))
-        .floatingPanel(isPresented: $model.showConnect) {
+        .sheet(isPresented: $model.showConnect) {
             ConnectSheet(app: app)
         }
         .floatingPanel(isPresented: $model.showSearchPopup) {

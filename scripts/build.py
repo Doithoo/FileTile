@@ -74,6 +74,8 @@ info = {
     "CFBundlePackageType": "APPL", "CFBundleShortVersionString": CONFIG["version"],
     "CFBundleVersion": str(CONFIG["build"]), "LSMinimumSystemVersion": CONFIG["minimum_system_version"],
     "CFBundleDevelopmentRegion": "en", "CFBundleLocalizations": ["en", "zh-Hans"],
+    "NSLocalNetworkUsageDescription": "Find nearby file servers and connect to shared folders.",
+    "NSBonjourServices": ["_smb._tcp", "_afp._tcp"],
     "NSHighResolutionCapable": True, "LSApplicationCategoryType": "public.app-category.utilities",
     "SUFeedURL": FEED_URL, "SUPublicEDKey": CONFIG["public_ed_key"],
     "SUEnableAutomaticChecks": True, "SUAutomaticallyUpdate": True,

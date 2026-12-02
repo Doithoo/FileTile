@@ -462,6 +462,8 @@ struct Regression {
             } else if CommandLine.arguments.contains("--trash-only") {
                 try await trashDeletionTests(root)
                 try await trashFeedbackTests(root)
+            } else if CommandLine.arguments.contains("--server-connect-only") {
+                try serverConnectionTests()
             } else if CommandLine.arguments.contains("--archive-manager-only") {
                 try await archiveManagerTests(root)
             } else if CommandLine.arguments.contains("--archive-drop-only") {
@@ -493,6 +495,7 @@ struct Regression {
                 try archiveTests(root)
                 try await archiveActionsTests(root)
                 try await archiveDropTests(root)
+                try serverConnectionTests()
                 try await archiveManagerTests(root)
                 try await paneTests(root)
                 try await liveDirectoryTests(root)
