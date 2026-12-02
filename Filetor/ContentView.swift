@@ -354,6 +354,9 @@ private struct ToolPanels: ViewModifier {
         .floatingPanel(isPresented: Binding(get: { app.optimizeURLs != nil }, set: { if !$0 { app.optimizeURLs = nil } })) {
             if let urls = app.optimizeURLs { OptimizeSheet(app: app, urls: urls) }
         }
+        .sheet(isPresented: Binding(get: { app.managedArchive != nil }, set: { if !$0 { app.managedArchive = nil } })) {
+            if let url = app.managedArchive { ArchiveContentsSheet(archive: url, app: app) }
+        }
         .sheet(isPresented: Binding(get: { app.batchRename != nil }, set: { if !$0 { app.batchRename = nil } })) {
             if let urls = app.batchRename { BatchRenameSheet(app: app, urls: urls) }
         }

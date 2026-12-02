@@ -850,3 +850,15 @@
 "The archive changed during the operation. Try again." = "The archive changed during the operation. Try again.";
 "Adding to {0}" = "Adding to {0}";
 "Encrypted archives cannot be updated." = "Encrypted archives cannot be updated.";
+
+"Manage Archive Contents…" = "Manage Archive Contents…";
+"Browse the archive and remove selected items." = "Browse the archive and remove selected items.";
+"Add {0} to {1}" = "Add {0} to {1}";
+"Removing items from {0}" = "Removing items from {0}";
+"Remove {0} from {1}" = "Remove {0} from {1}";
+"This archive is empty." = "This archive is empty.";
+"Remove from Archive…" = "Remove from Archive…";
+"Remove from Archive?" = "Remove from Archive?";
+"{0} selected items" = "{0} selected items";
+"Remove “{0}” from {1}? Selected folders include all their contents. Original files on disk are kept." = "Remove “{0}” from {1}? Selected folders include all their contents. Original files on disk are kept.";
+"This TAR contains a hard link to the selected contents. The archive was kept unchanged." = "This TAR contains a hard link to the selected contents. The archive was kept unchanged.";

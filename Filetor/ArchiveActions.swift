@@ -3,16 +3,18 @@ import UniformTypeIdentifiers
 
 /// Shared action availability and labels for AppKit and SwiftUI context menus.
 enum ArchiveMenuAction: String, CaseIterable, Identifiable {
-    case compress, extract
+    case compress, extract, manage
     var id: String { rawValue }
     var title: String {
         switch self {
+        case .manage: return L10n.tr("Manage Archive Contents…")
         case .compress: return L10n.tr("Compress To")
         case .extract: return L10n.tr("Extract Archive")
         }
     }
     var help: String {
         switch self {
+        case .manage: return L10n.tr("Browse the archive and remove selected items.")
         case .compress: return L10n.tr("Create an archive beside the selected items.")
         case .extract: return L10n.tr("Extract each archive into a new folder beside it. Original archives and existing files are kept.")
         }
@@ -21,6 +23,8 @@ enum ArchiveMenuAction: String, CaseIterable, Identifiable {
         guard !urls.isEmpty else { return [] }
         var actions: [Self] = [.compress]
         if urls.allSatisfy(FileTools.isArchive) { actions.append(.extract) }
+        if urls.count == 1, let archive = urls.first, ArchiveAddition.format(archive) != nil,
+           (try? ArchiveAddition.info(archive)) != nil { actions.append(.manage) }
         return actions
     }
 }
@@ -45,6 +49,8 @@ struct ArchiveContextActions: View {
             switch action {
             case .compress:
                 CompressionFormatMenu { format in app.activate(pane); app.compress(urls, as: format) }
+            case .manage:
+                Button(action.title) { app.activate(pane); app.managedArchive = urls.first }.help(action.help)
             case .extract:
                 Button(action.title) { app.activate(pane); app.decompress(urls) }.help(action.help)
             }
@@ -102,6 +108,20 @@ extension AppModel {
         startArchiveOperation(Set(urls), operation: .add(archive), in: pane)
     }
 
+    func removeArchiveMembers(_ selection: Set<String>, from archive: URL, reviewed: ArchiveStamp) async throws {
+        let job = TransferJob(title: L10n.tr("Removing items from \(archive.lastPathComponent)"))
+        job.indeterminate = true
+        transfers.jobs.append(job)
+        defer { transfers.jobs.removeAll { $0.id == job.id } }
+        guard await TransferScheduler.shared.acquire(job.id) else { throw CancellationError() }
+        defer { TransferScheduler.shared.release(job.id) }
+        let history = try await Task.detached(priority: .userInitiated) {
+            try ArchiveContents.remove(selection, from: archive, reviewed: reviewed, control: job.control)
+        }.value
+        pushUndo(L10n.tr("Remove \(selection.count) from \(archive.lastPathComponent)"), undo: { await history.toggle() }, redo: { await history.toggle() })
+        refresh()
+    }
+
     private enum Operation {
         case compress(ArchiveOutputFormat, URL), extract, add(URL)
     }
@@ -137,8 +157,8 @@ extension AppModel {
                 switch operation {
                 case .add(let archive):
                     do {
-                        try ArchiveAddition.run(list, into: archive, control: job.control)
-                        return ArchiveOperations.Result(outputs: [archive])
+                        let history = try ArchiveAddition.run(list, into: archive, control: job.control)
+                        return ArchiveOperations.Result(outputs: [archive], history: history)
                     } catch is CancellationError { return ArchiveOperations.Result(cancelled: true) }
                     catch { return ArchiveOperations.Result(failures: [error.localizedDescription]) }
                 case .extract: return ArchiveOperations.extract(list, control: job.control)
@@ -152,7 +172,11 @@ extension AppModel {
             job.fraction = 1
             job.isFinished = true
             job.currentName = result.cancelled ? L10n.tr("Cancelled; completed results were kept") : (result.failures.isEmpty ? L10n.tr("Completed") : L10n.tr("Completed with errors"))
-            if case .add = operation, !result.outputs.isEmpty { transfers.playTransferSound() }
+            if case .add(let archive) = operation, let history = result.history {
+                let count = FileOperationSafety.topLevel(list).count
+                pushUndo(L10n.tr("Add \(count) to \(archive.lastPathComponent)"), undo: { await history.toggle() }, redo: { await history.toggle() })
+                transfers.playTransferSound()
+            }
             pane.reloadKeepingSelection()
             if !result.failures.isEmpty {
                 var message = result.failures.joined(separator: "\n")

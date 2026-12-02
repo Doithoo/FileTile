@@ -135,6 +135,7 @@ final class AppModel {
     let favorites = FavoritesStore()
     let network = NetworkBrowser()
     /// Files being renamed together in the batch rename dialog.
+    var managedArchive: URL?
     var batchRename: [URL]?
     /// Info panel on the right (Get Info). Persisted.
     var showInfo = UserDefaults.standard.bool(forKey: "showInfoPanel") {

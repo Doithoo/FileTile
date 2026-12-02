@@ -824,6 +824,8 @@ struct FileTableView: NSViewRepresentable {
                         formats.addItem(item(format.rawValue) { app.compress(urls, as: format) })
                     }
                     entry.submenu = formats
+                case .manage:
+                    entry = item(action.title) { app.managedArchive = urls.first }
                 case .extract:
                     entry = item(action.title) { app.decompress(urls) }
                 }

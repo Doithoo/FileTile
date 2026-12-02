@@ -8,7 +8,7 @@ nonisolated enum ArchiveAddition {
         return ArchiveOutputFormat.allCases.first { name.hasSuffix("." + $0.suffix) }
     }
 
-    private static func info(_ url: URL) throws -> stat {
+    static func info(_ url: URL) throws -> stat {
         var value = stat()
         guard lstat(url.path, &value) == 0, value.st_mode & S_IFMT == S_IFREG, value.st_nlink == 1,
               access(url.path, W_OK) == 0 else { throw FileOperationSafety.failure(L10n.tr("Choose a writable archive file, not a link.")) }
@@ -16,7 +16,7 @@ nonisolated enum ArchiveAddition {
     }
 
     /// Keep multiplicity: an archive may already contain more than one entry with the same path.
-    private static func manifest(_ archive: URL, staging: URL, control: TransferControl) throws -> [String: Int] {
+    static func memberPaths(_ archive: URL, staging: URL, control: TransferControl) throws -> [String] {
         let paths: [String]
         if archive.pathExtension.lowercased() == "zip" {
             // bsdtar's listing hides AppleDouble members. Inspect the central directory
@@ -39,19 +39,29 @@ nonisolated enum ArchiveAddition {
             }
             paths = text.split(separator: "\n").map(String.init)
         }
-        var names: [String: Int] = [:]
-        for line in paths {
-            // bsdtar escapes control characters. Reject ambiguous listings instead of guessing their names.
-            let parts = line.split(separator: "/").filter { $0 != "." }
-            guard !line.hasPrefix("/"), !line.contains("\\"), !parts.contains("..") else {
+        guard paths.count <= 100_000 else { throw FileOperationSafety.failure(L10n.tr("This archive’s file list cannot be verified.")) }
+        for path in paths {
+            guard !path.hasPrefix("/"), !path.contains("\\"), !path.split(separator: "/").contains("..") else {
                 throw FileOperationSafety.failure(L10n.tr("This archive’s file list cannot be verified."))
             }
-            if !parts.isEmpty { names[parts.joined(separator: "/"), default: 0] += 1 }
         }
-        return names
+        return paths
     }
 
-    private static func checkHeader(_ archive: URL, _ format: ArchiveOutputFormat) throws {
+    static func canonical(_ path: String) -> String {
+        path.split(separator: "/").filter { $0 != "." }.joined(separator: "/")
+    }
+
+    static func manifest(_ archive: URL, staging: URL, control: TransferControl) throws -> [String: Int] {
+        var counts: [String: Int] = [:]
+        for path in try memberPaths(archive, staging: staging, control: control) {
+            let name = canonical(path)
+            if !name.isEmpty { counts[name, default: 0] += 1 }
+        }
+        return counts
+    }
+
+    static func checkHeader(_ archive: URL, _ format: ArchiveOutputFormat) throws {
         let handle = try FileHandle(forReadingFrom: archive)
         defer { try? handle.close() }
         let header = try handle.read(upToCount: 512) ?? Data()
@@ -66,10 +76,11 @@ nonisolated enum ArchiveAddition {
         guard valid else { throw FileOperationSafety.failure(L10n.tr("The archive contents do not match its extension.")) }
     }
 
-    static func run(_ selection: [URL], into archive: URL, control: TransferControl) throws {
+    @discardableResult
+    static func run(_ selection: [URL], into archive: URL, control: TransferControl) throws -> ArchiveEditHistory {
         let fm = FileManager.default
         guard !control.cancelled else { throw CancellationError() }
-        let initial = try info(archive)
+        let initial = try ArchiveStamp(archive)
         guard let format = format(archive) else { throw FileOperationSafety.failure(L10n.tr("This archive format cannot be updated.")) }
         try checkHeader(archive, format)
         let urls = FileOperationSafety.topLevel(selection)
@@ -117,19 +128,15 @@ nonisolated enum ArchiveAddition {
             throw FileOperationSafety.failure(L10n.tr("The updated archive could not be verified. The original was kept."))
         }
         try ArchiveOperations.run("/usr/bin/tar", ["-xOf", candidate.path, "--passphrase", password], in: staging, control: control)
+        return try commit(candidate, archive: archive, initial: initial, control: control)
+    }
+
+    static func commit(_ candidate: URL, archive: URL, initial: ArchiveStamp, control: TransferControl) throws -> ArchiveEditHistory {
         // Preserve Finder tags, permission bits and ACLs on the archive itself.
         guard copyfile(archive.path, candidate.path, nil, copyfile_flags_t(COPYFILE_ACL | COPYFILE_STAT | COPYFILE_XATTR)) == 0 else {
             throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
         }
-        try fm.setAttributes([.modificationDate: Date()], ofItemAtPath: candidate.path)
-        let latest = try info(archive)
-        guard latest.st_dev == initial.st_dev, latest.st_ino == initial.st_ino, latest.st_size == initial.st_size,
-              latest.st_ctimespec.tv_sec == initial.st_ctimespec.tv_sec, latest.st_ctimespec.tv_nsec == initial.st_ctimespec.tv_nsec else {
-            throw FileOperationSafety.failure(L10n.tr("The archive changed during the operation. Try again."))
-        }
-        guard !control.cancelled else { throw CancellationError() }
-        guard Darwin.rename(candidate.path, archive.path) == 0 else {
-            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-        }
+        try FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: candidate.path)
+        return try ArchiveEditHistory.install(candidate, at: archive, expected: initial, control: control)
     }
 }

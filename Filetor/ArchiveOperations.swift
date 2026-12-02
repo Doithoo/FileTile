@@ -29,6 +29,7 @@ nonisolated enum ArchiveOperations {
         var outputs: [URL] = []
         var failures: [String] = []
         var cancelled = false
+        var history: ArchiveEditHistory?
     }
 
     /// Pane roots can represent searches, tags or ancestors of expanded rows.

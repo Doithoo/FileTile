@@ -71,6 +71,17 @@ extension Regression {
         try check(sounds == 1 && contents(extra) == "dragged" && !FileTools.exists(output.appending(path: extra.lastPathComponent))
                   && (try ZipPreviewReader.read(archive).entries.contains { $0.path == extra.lastPathComponent }),
                   "list drop updates the archive, not its parent, and plays the transfer sound once")
+        try check(app.undoTitle?.contains(archive.lastPathComponent) == true, "drop undo identifies its archive")
+        app.undoFileOperation(ifCurrent: app.undoSteps.last?.id)
+        try await until("undo drop completes") { !app.historyBusy }
+        try check(!(try ZipPreviewReader.read(archive).entries.contains { $0.path == extra.lastPathComponent }), "context undo reverses the drag")
+        app.redo()
+        try await until("redo drop completes") { !app.historyBusy }
+        let listing = try ArchiveContents.list(archive, control: TransferControl())
+        try await app.removeArchiveMembers([extra.lastPathComponent], from: archive, reviewed: listing.stamp)
+        try check(app.undoTitle?.contains("Remove") == true && !(try ZipPreviewReader.read(archive).entries.contains { $0.path == extra.lastPathComponent }), "manager records one removal in pane history")
+        app.undoFileOperation(ifCurrent: app.undoSteps.last?.id)
+        try await until("undo manager completes") { !app.historyBusy }
         let grid = IconFileDropView(frame: CGRect(x: 0, y: 0, width: 200, height: 100))
         grid.app = app; grid.pane = pane
         grid.targets = [.archive(archive): grid.bounds]

@@ -110,7 +110,7 @@ extension Regression {
         try check(!symlinkResult.failures.isEmpty && contents(outside) == "untouched", "archive symlinks cannot redirect writes outside staging")
         try check(!(try fm.contentsOfDirectory(atPath: output.path)).contains { $0.hasPrefix(".filetor-archive-") }, "successful and failed archive operations release their staging directories")
 
-        try check(ArchiveMenuAction.available(for: [compressed.outputs[0]]) == [.compress, .extract], "ZIP context menus expose only built-in compression and extraction")
+        try check(ArchiveMenuAction.available(for: [compressed.outputs[0]]) == [.compress, .extract, .manage], "single ZIP exposes archive management")
         try check(ArchiveMenuAction.available(for: [rawXZ]) == [.compress], "unsupported archives use Open With instead of product-specific actions")
         try check(ArchiveMenuAction.available(for: [original, compressed.outputs[0]]) == [.compress], "mixed files are not partially extracted")
         try check(ArchiveMenuAction.available(for: [notArchive]) == [.compress], "archive-named folders remain compression targets")

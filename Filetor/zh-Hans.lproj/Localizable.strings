@@ -850,3 +850,15 @@
 "The archive changed during the operation. Try again." = "操作期间压缩包已被其他程序修改，请重试。";
 "Adding to {0}" = "正在向 {0} 添加项目";
 "Encrypted archives cannot be updated." = "不支持向加密压缩包添加项目。";
+
+"Manage Archive Contents…" = "管理压缩包内容…";
+"Browse the archive and remove selected items." = "浏览压缩包并移除所选项目。";
+"Add {0} to {1}" = "向 {1} 添加 {0} 项";
+"Removing items from {0}" = "正在从 {0} 移除项目";
+"Remove {0} from {1}" = "从 {1} 移除 {0} 项";
+"This archive is empty." = "压缩包为空。";
+"Remove from Archive…" = "从压缩包移除…";
+"Remove from Archive?" = "从压缩包移除？";
+"{0} selected items" = "所选的 {0} 项";
+"Remove “{0}” from {1}? Selected folders include all their contents. Original files on disk are kept." = "要从 {1} 移除“{0}”吗？移除文件夹会同时移除其所有内容。磁盘上的原文件会保留。";
+"This TAR contains a hard link to the selected contents. The archive was kept unchanged." = "此 TAR 压缩包包含指向所选内容的硬链接。压缩包未更改。";
