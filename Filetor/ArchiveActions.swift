@@ -9,14 +9,14 @@ enum ArchiveMenuAction: String, CaseIterable, Identifiable {
         switch self {
         case .manage: return L10n.tr("Manage Archive Contents…")
         case .compress: return L10n.tr("Compress To")
-        case .extract: return L10n.tr("Extract Archive")
+        case .extract: return L10n.tr("Extract")
         }
     }
     var help: String {
         switch self {
         case .manage: return L10n.tr("Browse the archive and remove selected items.")
         case .compress: return L10n.tr("Create an archive beside the selected items.")
-        case .extract: return L10n.tr("Extract each archive into a new folder beside it. Original archives and existing files are kept.")
+        case .extract: return L10n.tr("Extract the contents beside each archive or into a folder you choose.")
         }
     }
     static func available(for urls: Set<URL>) -> [Self] {
@@ -40,6 +40,28 @@ struct CompressionFormatMenu: View {
     }
 }
 
+enum ArchiveExtractionChoice: CaseIterable {
+    case here, folder
+    var title: String {
+        switch self {
+        case .here: L10n.tr("Extract Here")
+        case .folder: L10n.tr("Extract to Folder…")
+        }
+    }
+    var symbol: String { self == .here ? "arrow.down.to.line" : "folder" }
+}
+
+struct ExtractionMenu: View {
+    let perform: (ArchiveExtractionChoice) -> Void
+    var body: some View {
+        Menu(ArchiveMenuAction.extract.title) {
+            ForEach(ArchiveExtractionChoice.allCases, id: \.self) { choice in
+                Button { perform(choice) } label: { Label(choice.title, systemImage: choice.symbol) }
+            }
+        }.help(ArchiveMenuAction.extract.help)
+    }
+}
+
 struct ArchiveContextActions: View {
     let urls: Set<URL>
     let app: AppModel
@@ -52,7 +74,7 @@ struct ArchiveContextActions: View {
             case .manage:
                 Button(action.title) { app.activate(pane); app.managedArchive = urls.first }.help(action.help)
             case .extract:
-                Button(action.title) { app.activate(pane); app.decompress(urls) }.help(action.help)
+                ExtractionMenu { choice in app.activate(pane); app.decompress(urls, choice: choice) }
             }
         }
     }
@@ -102,7 +124,29 @@ extension AppModel {
         startArchiveOperation(urls, operation: .compress(format, directory))
     }
 
-    func decompress(_ urls: Set<URL>) { startArchiveOperation(urls, operation: .extract) }
+    func decompress(_ urls: Set<URL>, choice: ArchiveExtractionChoice = .here,
+                    chooseFolder: (URL) -> URL? = AppModel.chooseExtractionFolder) {
+        guard let first = urls.min(by: { $0.path < $1.path }) else { return }
+        let directory: URL?
+        switch choice {
+        case .here: directory = nil // Resolve each archive's own parent, including in virtual panes.
+        case .folder:
+            guard let chosen = chooseFolder(first.deletingLastPathComponent()) else { return }
+            directory = chosen
+        }
+        startArchiveOperation(urls, operation: .extract(directory))
+    }
+
+    private static func chooseExtractionFolder(_ initial: URL) -> URL? {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = initial
+        panel.prompt = L10n.tr("Extract")
+        return panel.runModal() == .OK ? panel.url : nil
+    }
 
     func addFiles(_ urls: [URL], toArchive archive: URL, in pane: PaneModel) {
         startArchiveOperation(Set(urls), operation: .add(archive), in: pane)
@@ -123,7 +167,7 @@ extension AppModel {
     }
 
     private enum Operation {
-        case compress(ArchiveOutputFormat, URL), extract, add(URL)
+        case compress(ArchiveOutputFormat, URL), extract(URL?), add(URL)
     }
 
     private func startArchiveOperation(_ urls: Set<URL>, operation: Operation, in origin: PaneModel? = nil) {
@@ -161,7 +205,7 @@ extension AppModel {
                         return ArchiveOperations.Result(outputs: [archive], history: history)
                     } catch is CancellationError { return ArchiveOperations.Result(cancelled: true) }
                     catch { return ArchiveOperations.Result(failures: [error.localizedDescription]) }
-                case .extract: return ArchiveOperations.extract(list, control: job.control)
+                case .extract(let directory): return ArchiveOperations.extract(list, in: directory, control: job.control)
                 case .compress(let format, let directory):
                     return ArchiveOperations.compress(list, in: directory, format: format, control: job.control)
                 }

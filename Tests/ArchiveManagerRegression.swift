@@ -22,8 +22,9 @@ extension Regression {
             let removal = try ArchiveContents.remove(["Tree/" + literal, "extra.txt"], from: archive, reviewed: first.stamp, control: c)
             let removed = try Data(contentsOf: archive)
             let listing = try ArchiveContents.list(archive, control: c)
-            let unpack = ArchiveOperations.extract([archive], in: src, control: c)
-            guard let dest = unpack.outputs.first else { throw FileOperationSafety.failure(unpack.failures.joined()) }
+            let dest = try folder(root, "unpack-manager-" + format.suffix)
+            let unpack = ArchiveOperations.extract([archive], in: dest, control: c)
+            guard unpack.outputs.count == 1 else { throw FileOperationSafety.failure(unpack.failures.joined()) }
             try check(contents(dest.appending(path: "Tree/Other/" + literal)) == "keep me" && !FileTools.exists(dest.appending(path: "Tree/" + literal))
                       && !FileTools.exists(dest.appending(path: "extra.txt")) && contents(a) == "remove me" && contents(b) == "keep me", "\(format) precise multi-selection and original files")
             var message = await removal.toggle()

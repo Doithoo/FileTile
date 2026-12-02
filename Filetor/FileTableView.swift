@@ -827,7 +827,14 @@ struct FileTableView: NSViewRepresentable {
                 case .manage:
                     entry = item(action.title) { app.managedArchive = urls.first }
                 case .extract:
-                    entry = item(action.title) { app.decompress(urls) }
+                    entry = NSMenuItem(title: action.title, action: nil, keyEquivalent: "")
+                    let destinations = NSMenu()
+                    for choice in ArchiveExtractionChoice.allCases {
+                        let option = item(choice.title) { app.decompress(urls, choice: choice) }
+                        option.image = NSImage(systemSymbolName: choice.symbol, accessibilityDescription: nil)
+                        destinations.addItem(option)
+                    }
+                    entry.submenu = destinations
                 }
                 entry.toolTip = action.help
                 menu.addItem(entry)

@@ -151,7 +151,7 @@ private struct WorkspaceCommands: Commands {
                     .disabled(app.active.selection.isEmpty)
                 CompressionFormatMenu { app.compress(app.active.selection, as: $0) }
                     .disabled(app.active.selection.isEmpty)
-                Button(L10n.tr("Extract Archive")) { app.decompress(app.active.selection) }
+                ExtractionMenu { app.decompress(app.active.selection, choice: $0) }
                     .disabled(app.active.selection.isEmpty || !app.active.selection.allSatisfy(FileTools.isArchive))
                 Divider()
                 Button(L10n.tr("Rotate Left")) { app.rotateImages(app.active.selection, degrees: 270) }

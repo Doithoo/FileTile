@@ -36,7 +36,7 @@ struct AppCommand: Identifiable {
         AppCommand(id: "moveOther", title: L10n.tr("Move to Other Pane"), keys: "F6", isEnabled: hasSelection) { $0.transfer($0.active.selection, move: true) },
         AppCommand(id: "info", title: L10n.tr("Get Info"), keys: "⌘ I", isEnabled: hasSelection) { $0.getInfo($0.active.selection) },
         AppCommand(id: "compress", title: L10n.tr("Compress to ZIP"), isEnabled: hasSelection) { $0.compress($0.active.selection) },
-        AppCommand(id: "decompress", title: L10n.tr("Extract Archive"), isEnabled: hasArchive) { $0.decompress($0.active.selection) },
+        AppCommand(id: "decompress", title: L10n.tr("Extract Here"), isEnabled: hasArchive) { $0.decompress($0.active.selection) },
         AppCommand(id: "rotL", title: L10n.tr("Rotate Left"), isEnabled: hasImage) { $0.rotateImages($0.active.selection, degrees: 270) },
         AppCommand(id: "rotR", title: L10n.tr("Rotate Right"), isEnabled: hasImage) { $0.rotateImages($0.active.selection, degrees: 90) },
         AppCommand(id: "optimize", title: L10n.tr("Optimize Images…"), isEnabled: hasImage) { $0.optimizeImages($0.active.selection) },

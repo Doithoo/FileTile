@@ -251,7 +251,6 @@
 "Expansion stopped at the display limit ({0} folders, {1} items, or {2} levels). Open a subfolder to continue." = "Expansion stopped at the display limit ({0} folders, {1} items, or {2} levels). Open a subfolder to continue.";
 "Extensions" = "Extensions";
 "Extract Archive" = "Extract Archive";
-"Extract each archive into a new folder beside it. Original archives and existing files are kept." = "Extract each archive into a new folder beside it. Original archives and existing files are kept.";
 "Extracting {0} archive(s)" = "Extracting {0} archive(s)";
 "Favorites" = "Favorites";
 "File" = "File";
@@ -532,7 +531,7 @@
 "Right modified" = "Right modified";
 "Right size" = "Right size";
 "Right to left" = "Right to left";
-"Right-click a file for copy, cut, paste, Move to… and other actions. Right-click empty space to create a folder or a common file type. Compress To creates a ZIP, 7z, TAR.GZ, TAR.XZ or TAR beside the selection. For items from different folders, choose a destination. Extract Archive opens these formats, bzip2-compressed TARs and individual GZIP or BZIP2 files. For other formats, use Open With; Other… lets you select an application manually. Right-click an application and choose Show Package Contents to browse inside it." = "Right-click a file for copy, cut, paste, Move to… and other actions. Right-click empty space to create a folder or a common file type. Compress To creates a ZIP, 7z, TAR.GZ, TAR.XZ or TAR beside the selection. For items from different folders, choose a destination. Extract Archive opens these formats, bzip2-compressed TARs and individual GZIP or BZIP2 files. For other formats, use Open With; Other… lets you select an application manually. Right-click an application and choose Show Package Contents to browse inside it.";
+"Right-click a file for copy, cut, paste, Move to… and other actions. Right-click empty space to create a folder or a common file type. Compress To creates a ZIP, 7z, TAR.GZ, TAR.XZ or TAR beside the selection. For items from different folders, choose a destination. Choose Extract Here to unpack beside the archive, or Extract to Folder… to choose a destination. Existing items are kept. Extraction also supports bzip2-compressed TARs and individual GZIP or BZIP2 files. For other formats, use Open With; Other… lets you select an application manually. Right-click an application and choose Show Package Contents to browse inside it." = "Right-click a file for copy, cut, paste, Move to… and other actions. Right-click empty space to create a folder or a common file type. Compress To creates a ZIP, 7z, TAR.GZ, TAR.XZ or TAR beside the selection. For items from different folders, choose a destination. Choose Extract Here to unpack beside the archive, or Extract to Folder… to choose a destination. Existing items are kept. Extraction also supports bzip2-compressed TARs and individual GZIP or BZIP2 files. For other formats, use Open With; Other… lets you select an application manually. Right-click an application and choose Show Package Contents to browse inside it.";
 "Right-click the toolbar and choose Customize Toolbar to add, remove or reorder tools. Choose Icon Only for a compact layout; hover over an icon for its description. The rightmost sidebar icon shows or hides the information panel. Get Info opens Finder’s information window for the selected files." = "Right-click the toolbar and choose Customize Toolbar to add, remove or reorder tools. Choose Icon Only for a compact layout; hover over an icon for its description. The rightmost sidebar icon shows or hides the information panel. Get Info opens Finder’s information window for the selected files.";
 "Right: {0}" = "Right: {0}";
 "Rotate Left" = "Rotate Left";
@@ -862,3 +861,8 @@
 "{0} selected items" = "{0} selected items";
 "Remove “{0}” from {1}? Selected folders include all their contents. Original files on disk are kept." = "Remove “{0}” from {1}? Selected folders include all their contents. Original files on disk are kept.";
 "This TAR contains a hard link to the selected contents. The archive was kept unchanged." = "This TAR contains a hard link to the selected contents. The archive was kept unchanged.";
+
+"Extract" = "Extract";
+"Extract Here" = "Extract Here";
+"Extract to Folder…" = "Extract to Folder…";
+"Extract the contents beside each archive or into a folder you choose." = "Extract the contents beside each archive or into a folder you choose.";

@@ -69,7 +69,7 @@ enum ToolCatalog {
                 run: { $0.trash($0.active.selection, from: $0.active) }),
         ToolDef(id: "compress", title: L10n.tr("Compress to ZIP"), symbol: "arrow.down.right.and.arrow.up.left", needsSelection: true,
                 run: { $0.compress($0.active.selection) }),
-        ToolDef(id: "decompress", title: L10n.tr("Extract Archive"), symbol: "arrow.up.left.and.arrow.down.right", needsSelection: true,
+        ToolDef(id: "decompress", title: L10n.tr("Extract Here"), symbol: "arrow.up.left.and.arrow.down.right", needsSelection: true,
                 run: { $0.decompress($0.active.selection) }),
         ToolDef(id: "optimize", title: L10n.tr("Optimize"), symbol: "photo", needsSelection: true,
                 run: { $0.optimizeImages($0.active.selection) }),

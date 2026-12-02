@@ -43,7 +43,7 @@ enum Shortcuts {
             ("Get Info", "⌘ I"),
             ("Share (right-click)", "—"),
             ("Compress to ZIP", "—"),
-            ("Extract Archive", "—"),
+            ("Extract Here", "—"),
             ("Rotate Left", "—"),
             ("Rotate Right", "—"),
             ("Convert Image", "—"),

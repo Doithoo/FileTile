@@ -255,6 +255,19 @@ extension Regression {
         try check(app.cropURL == imageA && menu.item(withTitle: "Rotate Left") == nil && menu.item(withTitle: "Rotate Right") == nil,
                   "single-image menu opens the selected image editor and omits both rotation commands")
         app.cropURL = nil
+        try await until("archive row is available for extraction") { coordinator.items.contains { $0.url.path == archive.path } }
+        let archiveRow = coordinator.items.firstIndex { $0.url.path == archive.path }!
+        table.selectRowIndexes(IndexSet(integer: archiveRow), byExtendingSelection: false)
+        coordinator.populateContextMenu(menu, row: archiveRow)
+        guard let extract = menu.item(withTitle: "Extract")?.submenu, let here = extract.items.first else {
+            throw FileOperationSafety.failure("Missing extraction submenu")
+        }
+        try check(extract.items.map(\.title) == ["Extract Here", "Extract to Folder…"], "native Extract submenu offers both destinations")
+        NSApp.sendAction(here.action!, to: here.target, from: here)
+        let unpackJob = app.transfers.jobs.last!
+        try await until("extract here finishes") { unpackJob.isFinished }
+        try check(try Data(contentsOf: destination.appending(path: "one 2.png")) == Data(contentsOf: imageA)
+                  && !FileTools.exists(destination.appending(path: "Archive")), "native Extract Here publishes beside the archive without replacing the original")
         right.showPackageContents(existing)
         try check(right.currentURL == destination, "package action ignores a target that is not a package directory")
     }

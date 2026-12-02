@@ -199,7 +199,13 @@ nonisolated enum ArchiveOperations {
                     try run(format.kind == .gzip ? "/usr/bin/gzip" : "/usr/bin/bzip2", ["-dc", url.path],
                             in: staging, output: contents.appending(path: format.name), control: control)
                 }
-                result.outputs.append(try publish(contents, named: format.name, in: directory, control: control))
+                // Only publish fully extracted top-level items. Keeping a colliding folder
+                // together avoids merging into an existing tree (including directory links).
+                let children = try FileManager.default.contentsOfDirectory(at: contents, includingPropertiesForKeys: nil)
+                for child in children.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+                    let target = try publish(child, named: child.lastPathComponent, in: directory, control: control)
+                    result.outputs.append(target)
+                }
                 control.add(1)
             } catch is CancellationError { result.cancelled = true; break }
             catch {

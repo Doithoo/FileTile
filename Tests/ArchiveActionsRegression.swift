@@ -20,7 +20,7 @@ extension Regression {
             let archive = try packed(ext, flags: flags)
             let result = ArchiveOperations.extract([archive], in: output, control: TransferControl())
             if !result.failures.isEmpty { print(result.failures.joined(separator: "\n")) }
-            try check(result.failures.isEmpty && result.outputs.count == 1 && contents(result.outputs[0].appending(path: "资料/文件.txt")) == payload
+            try check(result.failures.isEmpty && result.outputs.count == 1 && contents(result.outputs[0].appending(path: "文件.txt")) == payload
                       && FileTools.exists(archive), "built-in extraction preserves Unicode data and source for \(ext)")
             try check(result.outputs[0].lastPathComponent.hasPrefix("资料") && !result.outputs[0].lastPathComponent.contains(".tar"),
                       "compound \(ext) removes the full archive suffix and keeps existing results")
@@ -29,14 +29,16 @@ extension Regression {
             let archive = inputs.appending(path: "-中文 空格.txt." + ext)
             try ArchiveOperations.run(tool, ["-c", original.path], in: scratch, output: archive, control: TransferControl())
             let result = ArchiveOperations.extract([archive], in: output, control: TransferControl())
-            try check(result.failures.isEmpty && contents(result.outputs[0].appending(path: "-中文 空格.txt")) == payload
+            try check(result.failures.isEmpty && contents(result.outputs[0]) == payload
                       && contents(original) == payload && FileTools.exists(archive), "raw \(ext) becomes one complete file, not a TAR error")
         }
         let compressed = ArchiveOperations.compress([original, leaf], in: output, control: TransferControl())
         try check(compressed.failures.isEmpty && compressed.outputs.count == 1, "ZIP compression stages a multi-folder selection")
-        let expanded = ArchiveOperations.extract(compressed.outputs, in: output, control: TransferControl())
-        try check(expanded.failures.isEmpty && contents(expanded.outputs[0].appending(path: "资料/文件.txt")) == payload
-                  && contents(expanded.outputs[0].appending(path: "-中文 空格.txt")) == payload, "built-in ZIP round trip preserves multi-selection paths")
+        let chosen = try folder(root, "Chosen destination")
+        let expanded = ArchiveOperations.extract(compressed.outputs, in: chosen, control: TransferControl())
+        try check(expanded.failures.isEmpty && Set(expanded.outputs.map(\.lastPathComponent)) == ["资料", "-中文 空格.txt"]
+                  && contents(chosen.appending(path: "资料/文件.txt")) == payload
+                  && contents(chosen.appending(path: "-中文 空格.txt")) == payload, "ZIP entries appear directly in the chosen folder")
         let again = ArchiveOperations.compress([original, leaf], in: output, control: TransferControl())
         try check(again.outputs.first?.lastPathComponent == "Archive 2.zip" && FileTools.exists(compressed.outputs[0]), "ZIP creation keeps existing archives")
         let selfZip = ArchiveOperations.compress([source], in: source, control: TransferControl())
@@ -64,13 +66,13 @@ extension Regression {
         try check(FileTools.run("/usr/bin/xattr", ["-w", "com.filetor.fixture", "preserved", metadataFile.path]) == nil, "create metadata fixture")
         let metadataArchive = ArchiveOperations.compress([metadataFile], in: output, control: TransferControl())
         let metadataResult = ArchiveOperations.extract(metadataArchive.outputs, in: output, control: TransferControl())
-        let metadataCopy = metadataResult.outputs.first?.appending(path: "Metadata.txt")
+        let metadataCopy = metadataResult.outputs.first
         try check(metadataCopy != nil && FileTools.run("/usr/bin/xattr", ["-p", "com.filetor.fixture", metadataCopy!.path]) == nil,
                   "native ZIP round trip preserves macOS extended metadata")
         let empty = inputs.appending(path: "Empty.zip")
         try Data([0x50,0x4b,0x05,0x06] + Array(repeating: 0, count: 18)).write(to: empty)
         let emptyResult = ArchiveOperations.extract([empty], in: output, control: TransferControl())
-        try check(emptyResult.failures.isEmpty && (try fm.contentsOfDirectory(atPath: emptyResult.outputs[0].path)).isEmpty, "valid empty ZIP produces an empty result folder")
+        try check(emptyResult.failures.isEmpty && emptyResult.outputs.isEmpty && !FileTools.exists(output.appending(path: "Empty")), "valid empty ZIP creates no wrapper")
         let encrypted = inputs.appending(path: "Encrypted.zip")
         try check(FileTools.run("/usr/bin/zip", ["-q", "-P", "fixture-password", encrypted.path, "./-中文 空格.txt"], cwd: inputs) == nil, "create encrypted archive fixture")
         let encryptedResult = ArchiveOperations.extract([encrypted], in: output, control: TransferControl())
@@ -78,7 +80,7 @@ extension Regression {
         let rawXZ = try file(inputs, "Raw.xz", "fixture")
         let notArchive = try folder(inputs, "Directory.zip")
         try check(!FileTools.isArchive(rawXZ) && !FileTools.isArchive(notArchive), "unsupported raw XZ and archive-named directories are not offered built-in extraction")
-        let mixed = ArchiveOperations.extract([broken, empty], in: output, control: TransferControl())
+        let mixed = ArchiveOperations.extract([broken, metadataArchive.outputs[0]], in: output, control: TransferControl())
         try check(mixed.failures.count == 1 && mixed.outputs.count == 1, "batch extraction reports errors while preserving successful results")
 
         // Construct tiny TAR fixtures directly so dangerous member names are not normalized by an archiver.
@@ -151,20 +153,31 @@ extension Regression {
         app.decompress(pane.selection)
         let inlineJob = app.transfers.jobs.last!
         try await until("inline extraction finishes") { inlineJob.isFinished && !pane.loading }
-        let besideA = archives.appending(path: "Example")
-        try check(contents(besideA.appending(path: "资料/文件.txt")) == payload
+        let besideA = archives.appending(path: "资料")
+        try check(contents(besideA.appending(path: "文件.txt")) == payload
                   && pane.sortedItems.contains { $0.url.path == besideA.path }
-                  && !FileTools.exists(downloads.appending(path: "Example")),
+                  && !FileTools.exists(archives.appending(path: "Example")) && !FileTools.exists(downloads.appending(path: "资料")),
                   "extracting an inline archive creates a visible sibling inside its expanded folder")
         let marker = try file(besideA, "keep.txt")
         app.decompress([archiveA, archiveB])
         let batchJob = app.transfers.jobs.last!
         try await until("cross-folder extraction finishes") { batchJob.isFinished }
-        try check(contents(archives.appending(path: "Example 2/资料/文件.txt")) == payload
-                  && contents(other.appending(path: "Example/资料/文件.txt")) == payload
+        try check(contents(archives.appending(path: "资料 2/文件.txt")) == payload
+                  && contents(other.appending(path: "资料/文件.txt")) == payload
                   && contents(marker) == "fixture" && FileTools.exists(archiveA) && FileTools.exists(archiveB)
-                  && !FileTools.exists(downloads.appending(path: "Example")),
+                  && !FileTools.exists(archives.appending(path: "Example")) && !FileTools.exists(downloads.appending(path: "资料")),
                   "same-name archives use their own parents and preserve existing results and source archives")
+        let selectedDestination = try folder(root, "Picked")
+        var pickerCalls = 0
+        app.decompress([archiveA, archiveB], choice: .folder) { _ in pickerCalls += 1; return nil }
+        try check(!app.transfers.hasActive && pickerCalls == 1, "cancelling the folder chooser queues no extraction")
+        app.decompress([archiveA, archiveB], choice: .folder) { _ in pickerCalls += 1; return selectedDestination }
+        let chosenJob = app.transfers.jobs.last!
+        try await until("chosen destination batch finishes") { chosenJob.isFinished }
+        try check(pickerCalls == 2 && contents(selectedDestination.appending(path: "资料/文件.txt")) == payload
+                  && contents(selectedDestination.appending(path: "资料 2/文件.txt")) == payload
+                  && contents(selectedDestination.appending(path: "-中文 空格 2.txt")) == payload
+                  && !FileTools.exists(selectedDestination.appending(path: "Example")), "one choice for the batch; preserve colliding files and folders")
         let images = try folder(downloads, "Images")
         let photos = try (1...3).map { try file(images, "Elian \($0).png", "photo-\($0)") }
         pane.reloadKeepingSelection()
@@ -198,9 +211,9 @@ extension Regression {
             try check(magicMatches && archive.lastPathComponent == "Archive." + format.suffix && FileTools.isArchive(archive),
                       "real \(format.rawValue) container has matching signature, name and extract action")
             let unpacked = ArchiveOperations.extract([archive], in: dest, control: TransferControl())
-            guard let extracted = unpacked.outputs.first else { throw FileOperationSafety.failure(unpacked.failures.joined()) }
-            try check(contents(extracted.appending(path: original.lastPathComponent)) == payload
-                      && contents(extracted.appending(path: "资料/文件.txt")) == payload && contents(original) == payload,
+            guard unpacked.outputs.count == 2 else { throw FileOperationSafety.failure(unpacked.failures.joined()) }
+            try check(contents(dest.appending(path: original.lastPathComponent)) == payload
+                      && contents(dest.appending(path: "资料/文件.txt")) == payload && contents(original) == payload,
                       "\(format.rawValue) preserves selected file and folder contents on round trip")
             let second = ArchiveOperations.compress([original, source], in: dest, format: format, control: TransferControl())
             try check(second.outputs.first?.lastPathComponent == "Archive 2." + format.suffix

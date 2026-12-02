@@ -15,8 +15,9 @@ extension Regression {
             let packed = ArchiveOperations.compress([old], in: output, format: format, control: TransferControl())
             guard let archive = packed.outputs.first else { throw FileOperationSafety.failure(packed.failures.joined()) }
             try ArchiveAddition.run([note, nested, child], into: archive, control: TransferControl())
-            let unpacked = ArchiveOperations.extract([archive], in: output, control: TransferControl())
-            guard let result = unpacked.outputs.first else { throw FileOperationSafety.failure(unpacked.failures.joined()) }
+            let result = try folder(root, "unpack-drop-" + format.suffix)
+            let unpacked = ArchiveOperations.extract([archive], in: result, control: TransferControl())
+            guard !unpacked.outputs.isEmpty else { throw FileOperationSafety.failure(unpacked.failures.joined()) }
             try check(contents(result.appending(path: "保留.txt")) == "old contents"
                       && contents(result.appending(path: "-晚到.txt")) == "late contents"
                       && contents(result.appending(path: "补充资料/child.txt")) == "nested contents"

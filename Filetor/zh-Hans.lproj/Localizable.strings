@@ -251,7 +251,6 @@
 "Expansion stopped at the display limit ({0} folders, {1} items, or {2} levels). Open a subfolder to continue." = "展开已达到显示上限（{0} 个文件夹、{1} 个项目或 {2} 层）。请打开子文件夹继续浏览。";
 "Extensions" = "扩展名";
 "Extract Archive" = "解压缩";
-"Extract each archive into a new folder beside it. Original archives and existing files are kept." = "在每个压缩包所在的目录中新建文件夹进行解压，保留原压缩包和已有文件。";
 "Extracting {0} archive(s)" = "正在解压 {0} 个压缩包";
 "Favorites" = "个人收藏";
 "File" = "文件";
@@ -532,7 +531,7 @@
 "Right modified" = "右侧修改时间";
 "Right size" = "右侧大小";
 "Right to left" = "从右到左";
-"Right-click a file for copy, cut, paste, Move to… and other actions. Right-click empty space to create a folder or a common file type. Compress To creates a ZIP, 7z, TAR.GZ, TAR.XZ or TAR beside the selection. For items from different folders, choose a destination. Extract Archive opens these formats, bzip2-compressed TARs and individual GZIP or BZIP2 files. For other formats, use Open With; Other… lets you select an application manually. Right-click an application and choose Show Package Contents to browse inside it." = "右键点击文件可拷贝、剪切、粘贴或“移动到…”等。右键点击空白处可新建文件夹或常用格式文件。“压缩为”可在所选项目旁创建 ZIP、7z、TAR.GZ、TAR.XZ 或 TAR。若项目来自不同文件夹，会提示选择保存位置。“解压缩”支持这些格式，以及以 bzip2 压缩的 TAR 和单独的 GZIP、BZIP2 文件。其他格式可使用“打开方式”；“其他…”可手动选择应用。右键点击应用程序并选择“显示包内容”可浏览内部文件。";
+"Right-click a file for copy, cut, paste, Move to… and other actions. Right-click empty space to create a folder or a common file type. Compress To creates a ZIP, 7z, TAR.GZ, TAR.XZ or TAR beside the selection. For items from different folders, choose a destination. Choose Extract Here to unpack beside the archive, or Extract to Folder… to choose a destination. Existing items are kept. Extraction also supports bzip2-compressed TARs and individual GZIP or BZIP2 files. For other formats, use Open With; Other… lets you select an application manually. Right-click an application and choose Show Package Contents to browse inside it." = "右键点击文件可拷贝、剪切、粘贴或“移动到…”等。右键点击空白处可新建文件夹或常用格式文件。“压缩为”可在所选项目旁创建 ZIP、7z、TAR.GZ、TAR.XZ 或 TAR。若项目来自不同文件夹，会提示选择保存位置。选择“解压到此处”可将内容直接放在压缩包旁；选择“解压到指定文件夹…”可另选位置。已有文件不会被覆盖。也支持解压以 bzip2 压缩的 TAR 和单独的 GZIP、BZIP2 文件。其他格式可使用“打开方式”；“其他…”可手动选择应用。右键点击应用程序并选择“显示包内容”可浏览内部文件。";
 "Right-click the toolbar and choose Customize Toolbar to add, remove or reorder tools. Choose Icon Only for a compact layout; hover over an icon for its description. The rightmost sidebar icon shows or hides the information panel. Get Info opens Finder’s information window for the selected files." = "右键点击工具栏并选择“自定义工具栏”，可添加、移除工具或调整顺序。选择“仅图标”可获得简洁布局，将鼠标悬停在图标上可查看说明。最右侧的侧栏图标用于显示或隐藏信息面板。“显示简介”会为选中文件打开访达简介窗口。";
 "Right: {0}" = "右侧：{0}";
 "Rotate Left" = "向左旋转";
@@ -862,3 +861,8 @@
 "{0} selected items" = "所选的 {0} 项";
 "Remove “{0}” from {1}? Selected folders include all their contents. Original files on disk are kept." = "要从 {1} 移除“{0}”吗？移除文件夹会同时移除其所有内容。磁盘上的原文件会保留。";
 "This TAR contains a hard link to the selected contents. The archive was kept unchanged." = "此 TAR 压缩包包含指向所选内容的硬链接。压缩包未更改。";
+
+"Extract" = "解压";
+"Extract Here" = "解压到此处";
+"Extract to Folder…" = "解压到指定文件夹…";
+"Extract the contents beside each archive or into a folder you choose." = "将内容解压到各压缩包所在目录，或解压到指定文件夹。";
