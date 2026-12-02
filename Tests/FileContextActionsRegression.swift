@@ -4,6 +4,7 @@ import SwiftUI
 extension Regression {
     static func fileContextActionsTests(_ root: URL) async throws {
         try imageConversionTests(root)
+        try await cropResizeTests(root)
         let scratch = try folder(root, "Context Actions")
         let source = try folder(scratch, "Source"), destination = try folder(scratch, "Destination")
         let original = try file(source, "中文 笔记.txt", "keep me")
@@ -222,6 +223,7 @@ extension Regression {
         let imageRows = IndexSet(coordinator.items.indices.filter { [imageA, imageB].contains(coordinator.items[$0].url) })
         table.selectRowIndexes(imageRows, byExtendingSelection: false)
         coordinator.populateContextMenu(menu, row: imageRows.first!)
+        try check(menu.item(withTitle: "Crop and Resize…") == nil, "multi-image selection has no single-image editor")
         guard let formats = menu.item(withTitle: "Convert To")?.submenu, let gif = formats.item(withTitle: "GIF") else {
             throw FileOperationSafety.failure("Missing direct conversion submenu")
         }
@@ -235,6 +237,14 @@ extension Regression {
         try check([imageA, imageB].allSatisfy(FileTools.exists), "batch conversion undo preserves original files")
         app.redo()
         try await until("redo restores both converted copies") { !app.historyBusy && results.allSatisfy(FileTools.exists) }
+        let single = coordinator.items.firstIndex { $0.url == imageA }!
+        table.selectRowIndexes(IndexSet(integer: single), byExtendingSelection: false)
+        coordinator.populateContextMenu(menu, row: single)
+        guard let crop = menu.item(withTitle: "Crop and Resize…") else { throw FileOperationSafety.failure("Missing crop action") }
+        NSApp.sendAction(crop.action!, to: crop.target, from: crop)
+        try check(app.cropURL == imageA && menu.item(withTitle: "Rotate Left") == nil && menu.item(withTitle: "Rotate Right") == nil,
+                  "single-image menu opens the selected image editor and omits both rotation commands")
+        app.cropURL = nil
         right.showPackageContents(existing)
         try check(right.currentURL == destination, "package action ignores a target that is not a package directory")
     }

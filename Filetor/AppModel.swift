@@ -162,6 +162,7 @@ final class AppModel {
     var trashDeletionJob: TransferJob?
     /// Images in the Optimize dialog.
     var optimizeURLs: [URL]?
+    var cropURL: URL?
     /// New Project Folder dialog.
     var projectDialog = false
     /// Saved search being created or edited; nil when the dialog is closed.
@@ -442,6 +443,17 @@ final class AppModel {
             refresh()
             if let err { alert = err }
         }
+    }
+
+    func saveCrop(_ url: URL, source: ImageCrop.Source, crop: CGRect, width: Int, height: Int) async throws {
+        backgroundWrites += 1
+        defer { backgroundWrites -= 1 }
+        let copy = try await Task.detached(priority: .userInitiated) {
+            try ImageCrop.save(url, source: source, crop: crop, width: width, height: height)
+        }.value
+        let steps = Self.createdSteps(copy)
+        pushUndo(L10n.tr("Crop and Resize"), undo: steps.undo, redo: steps.redo)
+        refresh()
     }
 
     func convertImages(_ urls: Set<URL>, to format: ImageOutputFormat) {

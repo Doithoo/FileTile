@@ -39,6 +39,9 @@ struct FileItemMenu: View {
                 ImageFormatButtons(urls: images) { format in app.activate(pane); app.convertImages(images, to: format) }
             }
         }
+        if let url = ImageCrop.target(images) {
+            Button(L10n.tr("Crop and Resize…")) { app.activate(pane); app.cropURL = url }
+        }
         Button(L10n.tr("Touch — Set Modified Date to Now")) { app.activate(pane); app.touch(targets) }
         Button(L10n.tr("Get Info")) { app.getInfo(targets) }
         Menu(L10n.tr("Tags")) {

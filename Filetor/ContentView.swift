@@ -339,6 +339,9 @@ private struct ToolPanels: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+        .sheet(isPresented: Binding(get: { app.cropURL != nil }, set: { if !$0 { app.cropURL = nil } })) {
+            if let url = app.cropURL { CropResizeSheet(url: url, app: app) }
+        }
         .floatingPanel(isPresented: Binding(get: { app.projectDialog }, set: { app.projectDialog = $0 })) {
             ProjectFolderSheet(app: app)
         }

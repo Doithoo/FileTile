@@ -828,8 +828,6 @@ struct FileTableView: NSViewRepresentable {
             }
             if urls.contains(where: { FileTools.isImage($0) }) {
                 menu.addItem(.separator())
-                menu.addItem(item(L10n.tr("Rotate Left")) { [weak self] in self?.parent.app.rotateImages(urls, degrees: 270) })
-                menu.addItem(item(L10n.tr("Rotate Right")) { [weak self] in self?.parent.app.rotateImages(urls, degrees: 90) })
                 let formats = ImageOutputFormat.choices(for: urls)
                 if !formats.isEmpty {
                     let convert = NSMenuItem(title: L10n.tr("Convert To"), action: nil, keyEquivalent: "")
@@ -839,6 +837,9 @@ struct FileTableView: NSViewRepresentable {
                     }
                     convert.submenu = submenu
                     menu.addItem(convert)
+                }
+                if let url = ImageCrop.target(urls) {
+                    menu.addItem(item(L10n.tr("Crop and Resize…")) { app.cropURL = url })
                 }
                 menu.addItem(item(L10n.tr("Optimize…")) { [weak self] in self?.parent.app.optimizeImages(urls) })
                 menu.addItem(item(L10n.tr("Strip Metadata")) { [weak self] in self?.parent.app.stripMetadata(urls) })
