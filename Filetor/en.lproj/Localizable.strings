@@ -839,3 +839,14 @@
 "Compressing to {0}" = "Compressing to {0}";
 "Create an archive beside the selected items." = "Create an archive beside the selected items.";
 "The selected items are in different folders. Choose where to save the archive." = "The selected items are in different folders. Choose where to save the archive.";
+"Choose a writable archive file, not a link." = "Choose a writable archive file, not a link.";
+"This archive’s file list cannot be verified." = "This archive’s file list cannot be verified.";
+"The archive contents do not match its extension." = "The archive contents do not match its extension.";
+"This archive format cannot be updated." = "This archive format cannot be updated.";
+"Select one or more files." = "Select one or more files.";
+"An archive cannot contain itself or its enclosing folder." = "An archive cannot contain itself or its enclosing folder.";
+"“{0}” has a conflicting name. Nothing was added." = "“{0}” has a conflicting name. Nothing was added.";
+"The updated archive could not be verified. The original was kept." = "The updated archive could not be verified. The original was kept.";
+"The archive changed during the operation. Try again." = "The archive changed during the operation. Try again.";
+"Adding to {0}" = "Adding to {0}";
+"Encrypted archives cannot be updated." = "Encrypted archives cannot be updated.";

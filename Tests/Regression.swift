@@ -462,9 +462,12 @@ struct Regression {
             } else if CommandLine.arguments.contains("--trash-only") {
                 try await trashDeletionTests(root)
                 try await trashFeedbackTests(root)
+            } else if CommandLine.arguments.contains("--archive-drop-only") {
+                try await archiveDropTests(root)
             } else if CommandLine.arguments.contains("--archive-actions-only") {
                 try archiveTests(root)
                 try await archiveActionsTests(root)
+                try await archiveDropTests(root)
             } else if CommandLine.arguments.contains("--enhanced-preview-only") {
                 try await enhancedPreviewTests(root)
                 try await folderPreviewTests(root)
@@ -487,6 +490,7 @@ struct Regression {
                 try await transferTests(root)
                 try archiveTests(root)
                 try await archiveActionsTests(root)
+                try await archiveDropTests(root)
                 try await paneTests(root)
                 try await liveDirectoryTests(root)
                 try await managerTests(root)

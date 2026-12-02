@@ -33,7 +33,7 @@ struct IconGridView: View {
                     .frame(maxWidth: .infinity)
                     .background(RoundedRectangle(cornerRadius: 8).fill(selected ? Color.primary.opacity(0.08) : Color.clear))
                     .contentShape(Rectangle())
-                    .draggable(item.url)
+                    .draggable(containerItemID: item.url)
                     .dragConfiguration(.init(operationsWithinApp: .init(allowMove: true),
                                              operationsOutsideApp: .init(allowMove: true)))
                     .contextMenu { FileItemMenu(item: item, pane: pane, app: app) }
@@ -47,17 +47,19 @@ struct IconGridView: View {
                             pane.selection = [item.url]
                         }
                     }
-                    .anchorPreference(key: FolderDropFrames.self, value: .bounds) {
-                        item.isDirectory && !item.isPackage ? [item.url: $0] : [:]
+                    .anchorPreference(key: FileDropFrames.self, value: .bounds) {
+                        anchor in FileDropTarget(item).map { [$0: anchor] } ?? [:]
                     }
                 }
             }
             .padding(12)
         }
-        .overlayPreferenceValue(FolderDropFrames.self) { anchors in
+        .dragContainer(for: URL.self, itemID: \.self) { (ids: [URL]) in ids }
+        .dragContainerSelection(Array(pane.selection))
+        .overlayPreferenceValue(FileDropFrames.self) { anchors in
             GeometryReader { geometry in
-                IconFileDropSurface(app: app, directory: pane.currentURL,
-                                    folders: anchors.mapValues { geometry[$0] })
+                IconFileDropSurface(app: app, pane: pane,
+                                    targets: anchors.mapValues { geometry[$0] })
             }
         }
         .focusable()

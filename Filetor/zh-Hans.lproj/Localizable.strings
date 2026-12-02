@@ -839,3 +839,14 @@
 "Compressing to {0}" = "正在压缩为 {0}";
 "Create an archive beside the selected items." = "在所选项目旁创建压缩包。";
 "The selected items are in different folders. Choose where to save the archive." = "所选项目来自不同的文件夹。请选择压缩包的保存位置。";
+"Choose a writable archive file, not a link." = "请选择可写的压缩包原件，不支持链接。";
+"This archive’s file list cannot be verified." = "无法核对这个压缩包的文件列表。";
+"The archive contents do not match its extension." = "压缩包的内容与扩展名不符。";
+"This archive format cannot be updated." = "此格式不支持追加文件。";
+"Select one or more files." = "请选择一个或多个文件。";
+"An archive cannot contain itself or its enclosing folder." = "不能将压缩包自身或包含它的文件夹加入包内。";
+"“{0}” has a conflicting name. Nothing was added." = "“{0}”与其他项目同名，未添加任何内容。";
+"The updated archive could not be verified. The original was kept." = "新压缩包未通过验证，已保留原压缩包。";
+"The archive changed during the operation. Try again." = "操作期间压缩包已被其他程序修改，请重试。";
+"Adding to {0}" = "正在向 {0} 添加项目";
+"Encrypted archives cannot be updated." = "不支持向加密压缩包添加项目。";

@@ -42,7 +42,7 @@ extension Regression {
         }
         func folderCenter() -> NSPoint? {
             guard let view = surface(host),
-                  let rect = view.folders.first(where: { $0.key.path == images.path })?.value,
+                  let rect = view.targets.first(where: { $0.key.url.path == images.path })?.value,
                   !rect.isEmpty else { return nil }
             return view.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil)
         }

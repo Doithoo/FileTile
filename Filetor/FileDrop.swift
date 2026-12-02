@@ -27,28 +27,61 @@ enum FileDrop {
     }
 }
 
+enum FileDropTarget: Hashable {
+    case folder(URL), archive(URL), unsupported(URL)
+
+    init?(_ item: FileItem) {
+        if item.isDirectory && !item.isPackage { self = .folder(item.url) }
+        else if !item.isDirectory, ArchiveAddition.format(item.url) != nil {
+            self = item.isSymbolicLink ? .unsupported(item.url) : .archive(item.url)
+        } else if !item.isDirectory, ArchiveOperations.format(item.url) != nil ||
+                    ["rar", "xz", "001"].contains(item.url.pathExtension.lowercased()) {
+            self = .unsupported(item.url)
+        } else { return nil }
+    }
+
+    var url: URL {
+        switch self { case .folder(let url), .archive(let url), .unsupported(let url): url }
+    }
+    func perform(_ urls: [URL], operation: NSDragOperation, app: AppModel, pane: PaneModel) {
+        switch self {
+        case .folder(let url): app.transferFiles(urls, into: url, move: operation == .move)
+        case .archive(let url): app.addFiles(urls, toArchive: url, in: pane)
+        case .unsupported: break
+        }
+    }
+}
+
 /// AppKit asks for cursor updates repeatedly without changing the files.
 final class FileDropSession {
-    private var key: (board: NSPasteboard.Name, change: Int, target: URL)?
+    private var key: (board: NSPasteboard.Name, change: Int, target: FileDropTarget)?
     private var urls = [URL]()
     private var sameVolume = false
+    private var acceptsArchive = false
 
-    func resolve(board: NSPasteboard, target: URL, allowed: NSDragOperation,
+    func resolve(board: NSPasteboard, target: FileDropTarget, allowed: NSDragOperation,
                  flags: NSEvent.ModifierFlags, recheck: Bool = false) -> (urls: [URL], operation: NSDragOperation) {
-        guard target.isFileURL, !TrashLocation.isCombined(target) else { return ([], []) }
+        guard target.url.isFileURL, !TrashLocation.isCombined(target.url) else { return ([], []) }
         if recheck || key?.board != board.name || key?.change != board.changeCount || key?.target != target {
             urls = board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
-            sameVolume = FileDrop.sameVolume(urls, target)
+            switch target {
+            case .folder(let folder): sameVolume = FileDrop.sameVolume(urls, folder)
+            case .archive(let archive):
+                acceptsArchive = !urls.contains { $0.standardizedFileURL.path == archive.standardizedFileURL.path }
+            case .unsupported: break
+            }
             key = (board.name, board.changeCount, target)
         }
         guard !urls.isEmpty else { return ([], []) }
+        if case .unsupported = target { return ([], []) }
+        if case .archive = target { return (urls, acceptsArchive ? allowed.intersection(.copy) : []) }
         return (urls, FileDrop.operation(sameVolume: sameVolume, flags: flags, allowed: allowed))
     }
 }
 
-struct FolderDropFrames: PreferenceKey {
-    static let defaultValue: [URL: Anchor<CGRect>] = [:]
-    static func reduce(value: inout [URL: Anchor<CGRect>], nextValue: () -> [URL: Anchor<CGRect>]) {
+struct FileDropFrames: PreferenceKey {
+    static let defaultValue: [FileDropTarget: Anchor<CGRect>] = [:]
+    static func reduce(value: inout [FileDropTarget: Anchor<CGRect>], nextValue: () -> [FileDropTarget: Anchor<CGRect>]) {
         value.merge(nextValue()) { _, newer in newer }
     }
 }
@@ -57,21 +90,21 @@ struct FolderDropFrames: PreferenceKey {
 /// through to SwiftUI for selection, opening files, starting drags and menus.
 struct IconFileDropSurface: NSViewRepresentable {
     let app: AppModel
-    let directory: URL
-    let folders: [URL: CGRect]
+    let pane: PaneModel
+    let targets: [FileDropTarget: CGRect]
 
     func makeNSView(context: Context) -> IconFileDropView { IconFileDropView() }
     func updateNSView(_ view: IconFileDropView, context: Context) {
         view.app = app
-        view.directory = directory
-        view.folders = folders
+        view.pane = pane
+        view.targets = targets
     }
 }
 
 final class IconFileDropView: NSView {
     weak var app: AppModel?
-    var directory: URL?
-    var folders = [URL: CGRect]()
+    weak var pane: PaneModel?
+    var targets = [FileDropTarget: CGRect]()
     private let drag = FileDropSession()
     private var highlight: CGRect? { didSet { if oldValue != highlight { needsDisplay = true } } }
     override var isFlipped: Bool { true }
@@ -85,14 +118,15 @@ final class IconFileDropView: NSView {
 
     private func drop(_ info: NSDraggingInfo, perform: Bool = false) -> NSDragOperation {
         let point = convert(info.draggingLocation, from: nil)
-        let folder = folders.first { $0.value.contains(point) }
-        guard let target = folder?.key ?? directory else { return [] }
+        let hit = targets.first { $0.value.contains(point) }
+        guard let pane, let app else { return [] }
+        let target = hit?.key ?? .folder(pane.currentURL)
         let decision = drag.resolve(board: info.draggingPasteboard, target: target,
                                     allowed: info.draggingSourceOperationMask, flags: NSEvent.modifierFlags,
                                     recheck: perform)
-        highlight = decision.operation.isEmpty || perform ? nil : folder?.value
+        highlight = decision.operation.isEmpty || perform ? nil : hit?.value
         if perform, !decision.operation.isEmpty {
-            app?.transferFiles(decision.urls, into: target, move: decision.operation == .move)
+            target.perform(decision.urls, operation: decision.operation, app: app, pane: pane)
         }
         return decision.operation
     }

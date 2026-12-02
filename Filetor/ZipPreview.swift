@@ -21,7 +21,7 @@ nonisolated enum ZipPreviewReader {
         let limited: Bool
     }
 
-    static func read(_ url: URL, cancelled: () -> Bool = { false }) throws -> Listing {
+    static func read(_ url: URL, maxEntries: Int = entryLimit, maxDirectoryBytes: Int = directoryByteLimit, cancelled: () -> Bool = { false }) throws -> Listing {
         let file = try PreviewFile(url)
         guard file.size >= 22 else { throw PreviewFile.error(L10n.tr("Not a complete ZIP archive.")) }
         let tailLength = Int(min(file.size, 65_557))
@@ -62,11 +62,11 @@ nonisolated enum ZipPreviewReader {
         guard directoryOffset <= directoryEnd, directorySize <= directoryEnd - directoryOffset else {
             throw PreviewFile.error(L10n.tr("ZIP directory extends beyond the archive."))
         }
-        let length = Int(min(directorySize, UInt64(directoryByteLimit)))
+        let length = Int(min(directorySize, UInt64(maxDirectoryBytes)))
         let bytes = [UInt8](try file.read(at: directoryOffset, count: length))
         var entries: [ZipPreviewEntry] = []
         var offset = 0
-        while UInt64(entries.count) < total && entries.count < entryLimit {
+        while UInt64(entries.count) < total && entries.count < maxEntries {
             guard !cancelled() else { throw CancellationError() }
             if bytes.count - offset < 46 {
                 if directorySize > UInt64(bytes.count) { break }

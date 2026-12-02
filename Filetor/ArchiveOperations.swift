@@ -85,9 +85,10 @@ nonisolated enum ArchiveOperations {
         process.standardOutput = outputHandle ?? FileHandle.nullDevice
         process.standardError = errorHandle
         var environment = ProcessInfo.processInfo.environment
-        for key in ["TAR_OPTIONS", "TAR_READER_OPTIONS", "TAR_WRITER_OPTIONS", "GZIP", "BZIP", "BZIP2", "XZ_OPT", "XZ_DEFAULTS"] {
+        for key in ["TAR_OPTIONS", "TAR_READER_OPTIONS", "TAR_WRITER_OPTIONS", "GZIP", "BZIP", "BZIP2", "XZ_OPT", "XZ_DEFAULTS", "ZIPOPT", "ZIP"] {
             environment.removeValue(forKey: key)
         }
+        environment["LC_ALL"] = "en_US.UTF-8"
         process.environment = environment
         try process.run()
         var cancellationTime: Date?
@@ -109,7 +110,7 @@ nonisolated enum ArchiveOperations {
         }
     }
 
-    private static func stage(in directory: URL) throws -> URL {
+    static func stage(in directory: URL) throws -> URL {
         let stage = directory.appending(path: ".filetor-archive-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: stage, withIntermediateDirectories: false,
                                                attributes: [.posixPermissions: 0o700])

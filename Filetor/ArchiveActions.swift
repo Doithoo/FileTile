@@ -98,16 +98,21 @@ extension AppModel {
 
     func decompress(_ urls: Set<URL>) { startArchiveOperation(urls, operation: .extract) }
 
-    private enum Operation {
-        case compress(ArchiveOutputFormat, URL), extract
+    func addFiles(_ urls: [URL], toArchive archive: URL, in pane: PaneModel) {
+        startArchiveOperation(Set(urls), operation: .add(archive), in: pane)
     }
 
-    private func startArchiveOperation(_ urls: Set<URL>, operation: Operation) {
+    private enum Operation {
+        case compress(ArchiveOutputFormat, URL), extract, add(URL)
+    }
+
+    private func startArchiveOperation(_ urls: Set<URL>, operation: Operation, in origin: PaneModel? = nil) {
         guard !urls.isEmpty else { return }
-        let pane = active
+        let pane = origin ?? active
         let list = urls.sorted { $0.path < $1.path }
         let title: String
         switch operation {
+        case .add(let archive): title = L10n.tr("Adding to \(archive.lastPathComponent)")
         case .extract: title = L10n.tr("Extracting \(list.count) archive(s)")
         case .compress(let format, _): title = L10n.tr("Compressing to \(format.rawValue)")
         }
@@ -130,6 +135,12 @@ extension AppModel {
             }
             let result = await Task.detached(priority: .userInitiated) {
                 switch operation {
+                case .add(let archive):
+                    do {
+                        try ArchiveAddition.run(list, into: archive, control: job.control)
+                        return ArchiveOperations.Result(outputs: [archive])
+                    } catch is CancellationError { return ArchiveOperations.Result(cancelled: true) }
+                    catch { return ArchiveOperations.Result(failures: [error.localizedDescription]) }
                 case .extract: return ArchiveOperations.extract(list, control: job.control)
                 case .compress(let format, let directory):
                     return ArchiveOperations.compress(list, in: directory, format: format, control: job.control)
@@ -141,6 +152,7 @@ extension AppModel {
             job.fraction = 1
             job.isFinished = true
             job.currentName = result.cancelled ? L10n.tr("Cancelled; completed results were kept") : (result.failures.isEmpty ? L10n.tr("Completed") : L10n.tr("Completed with errors"))
+            if case .add = operation, !result.outputs.isEmpty { transfers.playTransferSound() }
             pane.reloadKeepingSelection()
             if !result.failures.isEmpty {
                 var message = result.failures.joined(separator: "\n")

@@ -565,27 +565,26 @@ struct FileTableView: NSViewRepresentable {
 
         private let fileDrop = FileDropSession()
 
-        private func targetFolder(row: Int, operation: NSTableView.DropOperation) -> URL? {
-            guard operation == .on, items.indices.contains(row), items[row].isDirectory,
-                  !items[row].isPackage else { return nil }
-            return items[row].url
+        private func rowTarget(row: Int, operation: NSTableView.DropOperation) -> FileDropTarget? {
+            guard operation == .on, items.indices.contains(row) else { return nil }
+            return FileDropTarget(items[row])
         }
 
         func tableView(_ tableView: NSTableView, validateDrop info: NSDraggingInfo, proposedRow row: Int,
                        proposedDropOperation op: NSTableView.DropOperation) -> NSDragOperation {
-            let folder = targetFolder(row: row, operation: op)
-            if folder == nil { tableView.setDropRow(-1, dropOperation: .on) }
-            return fileDrop.resolve(board: info.draggingPasteboard, target: folder ?? parent.pane.currentURL,
+            let hit = rowTarget(row: row, operation: op)
+            if hit == nil { tableView.setDropRow(-1, dropOperation: .on) }
+            return fileDrop.resolve(board: info.draggingPasteboard, target: hit ?? .folder(parent.pane.currentURL),
                                     allowed: info.draggingSourceOperationMask, flags: NSEvent.modifierFlags).operation
         }
 
         func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo, row: Int,
                        dropOperation op: NSTableView.DropOperation) -> Bool {
-            let target = targetFolder(row: row, operation: op) ?? parent.pane.currentURL
+            let target = rowTarget(row: row, operation: op) ?? .folder(parent.pane.currentURL)
             let drop = fileDrop.resolve(board: info.draggingPasteboard, target: target,
                                         allowed: info.draggingSourceOperationMask, flags: NSEvent.modifierFlags, recheck: true)
             guard !drop.operation.isEmpty else { return false }
-            parent.app.transferFiles(drop.urls, into: target, move: drop.operation == .move)
+            target.perform(drop.urls, operation: drop.operation, app: parent.app, pane: parent.pane)
             return true
         }
 
