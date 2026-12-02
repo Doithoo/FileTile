@@ -1,132 +1,182 @@
 import SwiftUI
 
-/// Rename several files at once: replace text, add text, or number them. Shows a live preview.
 struct BatchRenameSheet: View {
     let app: AppModel
     let urls: [URL]
-    @Environment(\.closePanel) private var dismiss
+    @Environment(\.dismiss) private var dismiss
+    @State private var rules = BatchRenameRules()
+    @State private var session: RenameSession?
+    @State private var preview: BatchRenameRules.Preview?
+    @State private var evaluated: BatchRenameRules?
+    @State private var showingHelp = false
     @AppStorage("textSize") private var textSize = 1
 
-    @State private var mode = 0
-    @State private var find = ""
-    @State private var replaceWith = ""
-    @State private var addText = ""
-    @State private var addAfter = false
-    @State private var baseName = ""
-    @State private var start = 1
-
-    private var s: CGFloat { UIScale.value(textSize) }
-
-    private func split(_ name: String) -> (stem: String, ext: String) {
-        let ns = name as NSString
-        let ext = ns.pathExtension
-        return ext.isEmpty ? (name, "") : (ns.deletingPathExtension, "." + ext)
+    private struct Request: Equatable {
+        var rules: BatchRenameRules
+        var ready: Bool
     }
-
-    private var newNames: [String] {
-        urls.enumerated().map { i, url in
-            let (stem, ext) = split(url.lastPathComponent)
-            switch mode {
-            case 0:
-                guard !find.isEmpty else { return url.lastPathComponent }
-                return stem.replacingOccurrences(of: find, with: replaceWith) + ext
-            case 1:
-                return (addAfter ? stem + addText : addText + stem) + ext
-            default:
-                let base = baseName.isEmpty ? stem : baseName
-                return "\(base) \(start + i)" + ext
-            }
-        }
-    }
-
-    private var problem: String? {
-        let names = newNames
-        if names.contains(where: { $0.trimmingCharacters(in: .whitespaces).isEmpty }) { return L10n.tr("A name cannot be empty.") }
-        if names.contains(where: { $0.contains("/") }) { return L10n.tr("A name cannot contain \"/\".") }
-        if Set(names).count != names.count { return L10n.tr("Two files would get the same name.") }
-        let own = Set(urls.map { $0.standardizedFileURL.path })
-        for (url, name) in zip(urls, names) where name != url.lastPathComponent {
-            let dest = url.deletingLastPathComponent().appending(path: name).standardizedFileURL.path
-            if FileManager.default.fileExists(atPath: dest) && !own.contains(dest) {
-                return L10n.tr("\"\(name)\" already exists in this folder.")
-            }
-        }
-        return nil
-    }
-
-    private var changed: Bool { zip(urls, newNames).contains { $0.lastPathComponent != $1 } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(L10n.tr("Rename \(urls.count) Items")).font(.system(size: 22 * s))
-
-            SegmentedChoice(options: [L10n.tr("Replace Text"), L10n.tr("Add Text"), L10n.tr("Numbering")], selection: $mode, scale: s)
-
-            Group {
-                switch mode {
-                case 0:
-                    field(L10n.tr("Find"), $find)
-                    field(L10n.tr("Replace with"), $replaceWith)
-                case 1:
-                    field(L10n.tr("Text"), $addText)
-                    SegmentedChoice(options: [L10n.tr("Before name"), L10n.tr("After name")],
-                                    selection: Binding(get: { addAfter ? 1 : 0 }, set: { addAfter = ($0 == 1) }), scale: s)
-                default:
-                    field(L10n.tr("Name (empty keeps original)"), $baseName)
-                    HStack(spacing: 10) {
-                        Text(L10n.tr("Start at"))
-                        TextField("1", value: $start, format: .number)
-                            .textFieldStyle(PathsTextFieldStyle(scale: s))
-                            .frame(width: 80 * s)
-                    }
-                }
-            }
-
-            Text(L10n.tr("Preview")).foregroundStyle(.secondary)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 4) {
-                    ForEach(Array(zip(urls, newNames).enumerated()), id: \.offset) { _, pair in
-                        HStack(spacing: 8) {
-                            Text(pair.0.lastPathComponent).foregroundStyle(.secondary).lineLimit(1)
-                            Image(systemName: "arrow.right").font(.system(size: 10 * s)).foregroundStyle(.secondary)
-                            Text(pair.1).lineLimit(1)
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(10)
-            }
-            .frame(height: 170 * s)
-            .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.03)))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.15)))
-
-            if let problem {
-                Text(problem).foregroundStyle(Color.orange)
-            }
-
-            HStack(spacing: 12) {
+        let request = Request(rules: rules, ready: session != nil)
+        let current = evaluated == rules ? preview : nil
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(L10n.tr("Rename \(urls.count) Items")).font(.title2)
                 Spacer()
-                Button(L10n.tr("Cancel")) { dismiss() }
-                    .buttonStyle(PathsButtonStyle(scale: s))
-                    .keyboardShortcut(.cancelAction)
-                Button(L10n.tr("Rename")) {
-                    app.applyBatchRename(Array(zip(urls, newNames)))
-                    dismiss()
+                Button { showingHelp.toggle() } label: { Image(systemName: "questionmark.circle") }
+                    .buttonStyle(.borderless).accessibilityLabel(L10n.tr("Template help"))
+                    .help(L10n.tr("Template help"))
+                    .popover(isPresented: $showingHelp) { help }
+            }
+            VStack(alignment: .leading, spacing: 7) {
+                field(L10n.tr("Name")) {
+                    RenameTemplateField(title: L10n.tr("Name"), text: $rules.name)
+                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(PathsButtonStyle(scale: s, prominent: true))
-                .keyboardShortcut(.defaultAction)
-                .disabled(problem != nil || !changed)
+                field(L10n.tr("Extension")) {
+                    RenameTemplateField(title: L10n.tr("Extension"), text: $rules.ext)
+                }
+                field(L10n.tr("Find")) {
+                    TextField(L10n.tr("Text to find; use a|b for alternatives"), text: $rules.find)
+                }
+                field(L10n.tr("Replace with")) {
+                    TextField(L10n.tr("Replacement text"), text: $rules.replacement)
+                }
+                field("") {
+                    Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 4) {
+                        GridRow {
+                            Toggle(L10n.tr("Match case"), isOn: $rules.matchCase)
+                            Toggle(L10n.tr("First match only"), isOn: $rules.firstOnly)
+                        }
+                        GridRow {
+                            Toggle(L10n.tr("Regular expression"), isOn: $rules.regex)
+                            Toggle(L10n.tr("Include extension"), isOn: $rules.includeExtension)
+                        }
+                    }.toggleStyle(.checkbox)
+                }
+                field(L10n.tr("Letter case")) {
+                    Picker(L10n.tr("Letter case"), selection: $rules.letterCase) {
+                        ForEach(BatchRenameRules.LetterCase.allCases, id: \.self) { Text($0.label).tag($0) }
+                    }.labelsHidden().fixedSize()
+                }
+                field(L10n.tr("Counter")) {
+                    HStack(spacing: 8) {
+                        Text(L10n.tr("Start at")).fixedSize()
+                        TextField(L10n.tr("Start at"), text: $rules.start).frame(width: 63)
+                        Text(L10n.tr("Step")).fixedSize()
+                        TextField(L10n.tr("Step"), text: $rules.step).frame(width: 50)
+                        Picker(L10n.tr("Digits"), selection: $rules.digits) {
+                            ForEach(1...18, id: \.self) { Text(verbatim: String($0)).tag($0) }
+                        }.fixedSize()
+                    }
+                }
+            }
+            Table(preview?.rows ?? []) {
+                TableColumn(L10n.tr("Old name")) { row in
+                    Text(verbatim: row.url.lastPathComponent).lineLimit(1).help(row.url.path)
+                }
+                TableColumn(L10n.tr("New name")) { row in
+                    Text(verbatim: row.name).lineLimit(1)
+                        .foregroundStyle(row.changed ? .primary : .secondary).help(row.name)
+                }
+            }.opacity(current == nil ? 0.6 : 1).frame(minHeight: 130, idealHeight: 205, maxHeight: 340)
+            HStack(spacing: 12) {
+                if let issue = current?.problem {
+                    Label(issue, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                        .lineLimit(2).help(issue)
+                } else if let current {
+                    Text(L10n.tr("\(current.rows.filter(\.changed).count) names will change")).foregroundStyle(.secondary)
+                } else { ProgressView().controlSize(.small) }
+                Spacer()
+                Button(L10n.tr("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L10n.tr("Rename")) {
+                    guard evaluated == rules, let preview, preview.canApply else { return }
+                    let pairs = preview.rows.map { ($0.url, $0.name) }
+                    Task { await app.applyBatchRename(pairs) }
+                    dismiss()
+                }.keyboardShortcut(.defaultAction).disabled(current?.canApply != true)
             }
         }
-        .font(.system(size: 13 * s))
-        .padding(28)
-        .frame(width: 520 * s)
+        .font(.system(size: 13 * UIScale.value(textSize)))
+        .padding(20)
+        .frame(minWidth: 590, idealWidth: 650, maxWidth: 840)
+        .task {
+            session = await Task.detached(priority: .userInitiated) { [urls] in RenameSession(urls) }.value
+        }
+        .task(id: request) {
+            guard let session else { return }
+            do {
+                // Coalesce keystrokes; cancellation also stops older work between files.
+                try await Task.sleep(for: .milliseconds(75))
+                let result = try await withThrowingTaskGroup(of: BatchRenameRules.Preview.self) { group in
+                    group.addTask { try request.rules.preview(session) }
+                    return try await group.next()!
+                }
+                try Task.checkCancellation()
+                preview = result; evaluated = request.rules
+            } catch {
+                guard !Task.isCancelled else { return }
+                preview = .init(rows: session.sources.map { .init(url: $0.url, name: $0.url.lastPathComponent) },
+                                problem: error.localizedDescription)
+                evaluated = request.rules
+            }
+        }
     }
 
-    private func field(_ title: String, _ text: Binding<String>) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+    private func field<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        HStack(spacing: 12) {
             Text(title).foregroundStyle(.secondary)
-            TextField("", text: text).textFieldStyle(PathsTextFieldStyle(scale: s))
+                .frame(width: 90 * UIScale.value(textSize), alignment: .trailing)
+            content().frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+    private var help: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L10n.tr("Template help")).font(.headline)
+            Text(L10n.tr("Use + to insert a marker. [N1-3] takes the first three characters. Type [[ for a literal [."))
+            Text(L10n.tr("Example: Photo-[C] with three digits produces Photo-001, Photo-002… Keep [E] to preserve extensions."))
+            Text(L10n.tr("Dates and times use the local time when this window opened. [YMD] is YYYYMMDD and [hms] is HHMMSS."))
+            Text(L10n.tr("Templates run first, then replacement, then letter case. Include extension applies both text operations to the full name. In a regular expression, use $1 for the first capture."))
+        }.padding().frame(width: 365)
+    }
+}
+
+private struct RenameTemplateField: View {
+    let title: String
+    @Binding var text: String
+    @State private var selection: TextSelection?
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 6) {
+            TextField(title, text: $text, selection: $selection).focused($focused)
+            Menu {
+                token("[N]", L10n.tr("Original name"))
+                token("[N1-3]", L10n.tr("Part of the name"))
+                token("[E]", L10n.tr("Extension"))
+                token("[C]", L10n.tr("Counter"))
+                Divider()
+                token("[YMD]", L10n.tr("Date"))
+                token("[hms]", L10n.tr("Time"))
+                token("[Y]", L10n.tr("Year"))
+                token("[M]", L10n.tr("Month"))
+                token("[D]", L10n.tr("Day"))
+                Divider()
+                token("[P]", L10n.tr("Parent folder"))
+            } label: { Image(systemName: "plus.circle") }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .accessibilityLabel(L10n.tr("Insert marker: \(title)")).help(L10n.tr("Insert marker: \(title)"))
+        }
+    }
+    private func token(_ marker: String, _ label: String) -> some View {
+        Button("\(label)   \(marker)") {
+            let range: Range<String.Index>
+            if let selection, case .selection(let selected) = selection.indices { range = selected }
+            else { range = text.endIndex..<text.endIndex }
+            let prefix = String(text[..<range.lowerBound]) + marker
+            text = prefix + text[range.upperBound...]
+            self.selection = TextSelection(insertionPoint: String.Index(utf16Offset: prefix.utf16.count, in: text))
+            focused = true
         }
     }
 }

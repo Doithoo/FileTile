@@ -433,7 +433,9 @@ struct Regression {
         }
         do {
             try fm.createDirectory(at: root, withIntermediateDirectories: false)
-            if CommandLine.arguments.contains("--localization-only") {
+            if CommandLine.arguments.contains("--batch-rename-only") {
+                try await batchRenameTests(root)
+            } else if CommandLine.arguments.contains("--localization-only") {
                 try await localizationTests(root)
                 try duplicateReportTests(root)
             } else if CommandLine.arguments.contains("--sync-preparation-only") {
@@ -481,6 +483,7 @@ struct Regression {
                 try await qualityTests(root)
                 try await syncPreparationTests(root)
                 try renameTests(root)
+                try await batchRenameTests(root)
                 try await transferTests(root)
                 try archiveTests(root)
                 try await archiveActionsTests(root)

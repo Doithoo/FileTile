@@ -702,7 +702,10 @@ final class AppModel {
 
     func beginRename(_ urls: Set<URL>) {
         if urls.count > 1 {
-            batchRename = urls.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+            batchRename = urls.sorted {
+                let order = $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent)
+                return order == .orderedSame ? $0.path < $1.path : order == .orderedAscending
+            }
             return
         }
         guard let url = urls.first else { return }
@@ -715,31 +718,30 @@ final class AppModel {
 
     private(set) var renameHidesExtension = false
 
-    /// Renames in two steps through temporary names, so swaps and shifted numbering never collide.
-    private static func moveViaTemps(_ moves: [(from: URL, to: URL)]) throws {
-        try RenameTransaction.run(moves)
+    /// The sheet submits exactly its preview. Revalidate on disk after any queued transfer.
+    func applyBatchRename(_ pairs: [(URL, String)]) async {
+        guard pairs.allSatisfy({ FileOperationSafety.validName($0.1) }) else { alert = L10n.tr("Enter valid file names without slashes."); return }
+        let moves = pairs.filter { $0.1 != $0.0.lastPathComponent }
+            .map { (from: $0.0, to: $0.0.deletingLastPathComponent().appendingPathComponent($0.1)) }
+        guard !moves.isEmpty else { return }
+        let id = UUID()
+        _ = await TransferScheduler.shared.acquire(id)
+        defer { TransferScheduler.shared.release(id); refresh() }
+        if let error = await Self.performRename(moves) { alert = L10n.tr("Rename failed: \(error)") }
+        else { rememberRename(moves) }
     }
 
-    func applyBatchRename(_ pairs: [(URL, String)]) {
-        guard pairs.allSatisfy({ FileOperationSafety.validName($0.1) }) else { alert = L10n.tr("Enter valid file names without slashes."); return }
-        let moves = pairs
-            .filter { $0.1 != $0.0.lastPathComponent }
-            .map { (from: $0.0, to: $0.0.deletingLastPathComponent().appending(path: $0.1)) }
-        do {
-            try Self.moveViaTemps(moves)
-            if !moves.isEmpty {
-                pushUndo(L10n.tr("Rename"), undo: {
-                    do { try Self.moveViaTemps(moves.map { (from: $0.to, to: $0.from) }); return nil }
-                    catch { return error.localizedDescription }
-                }, redo: {
-                    do { try Self.moveViaTemps(moves); return nil }
-                    catch { return error.localizedDescription }
-                })
-            }
-        } catch {
-            alert = L10n.tr("Rename failed: \(error.localizedDescription)")
-        }
-        refresh()
+    private nonisolated static func performRename(_ moves: [RenameTransaction.Move]) async -> String? {
+        await Task.detached(priority: .userInitiated) {
+            do { try RenameTransaction.run(moves); return nil as String? }
+            catch { return error.localizedDescription }
+        }.value
+    }
+
+    private func rememberRename(_ moves: [RenameTransaction.Move]) {
+        pushUndo(L10n.tr("Rename"), undo: {
+            await Self.performRename(moves.map { (from: $0.to, to: $0.from) })
+        }, redo: { await Self.performRename(moves) })
     }
 
     func commitRename() {
@@ -755,7 +757,10 @@ final class AppModel {
             alert = L10n.tr("\"\(name)\" already exists.")
             return
         }
-        applyBatchRename([(url, name)])
+        let moves = [(from: url, to: dest)]
+        do { try RenameTransaction.run(moves); rememberRename(moves) }
+        catch { alert = L10n.tr("Rename failed: \(error.localizedDescription)") }
+        refresh()
     }
 
     func eject(_ volume: URL) {

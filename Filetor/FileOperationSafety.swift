@@ -91,26 +91,41 @@ nonisolated enum SourceRetirement {
 nonisolated enum RenameTransaction {
     typealias Move = (from: URL, to: URL)
 
-    static func run(_ moves: [Move], move: (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) }) throws {
+    /// Check the same destinations for preview, execution, undo and redo. Look up
+    /// selected entries by directory and name (two hard links are distinct entries).
+    static func validate(_ moves: [Move]) throws {
         guard !moves.isEmpty else { return }
-        let sources = Set(moves.map { $0.from.standardizedFileURL.path })
+        var caseSensitive: [String: Bool] = [:]
+        func key(_ url: URL) -> String {
+            let parent = url.deletingLastPathComponent().standardizedFileURL
+            let path = parent.path
+            let sensitive = caseSensitive[path] ?? ((try? parent.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]))?.volumeSupportsCaseSensitiveNames ?? true)
+            caseSensitive[path] = sensitive
+            return path + "/" + (sensitive ? url.lastPathComponent : url.lastPathComponent.folding(options: .caseInsensitive, locale: Locale(identifier: "en_US_POSIX")))
+        }
+        let sources = Set(moves.map { key($0.from) })
         guard sources.count == moves.count else { throw FileOperationSafety.failure(L10n.tr("A file was selected more than once.")) }
         var destinations = Set<String>()
         for m in moves {
             let name = m.to.lastPathComponent
-            guard FileOperationSafety.validName(name), m.from.deletingLastPathComponent().standardizedFileURL == m.to.deletingLastPathComponent().standardizedFileURL else {
+            guard FileOperationSafety.validName(name), m.from.deletingLastPathComponent().standardizedFileURL.path == m.to.deletingLastPathComponent().standardizedFileURL.path else {
                 throw FileOperationSafety.failure(L10n.tr("Invalid file name."))
             }
-            guard destinations.insert(m.to.standardizedFileURL.path).inserted else {
+            let dest = key(m.to)
+            guard destinations.insert(dest).inserted else {
                 throw FileOperationSafety.failure(L10n.tr("Two files would get the same name."))
             }
-            if FileOperationSafety.exists(m.to), !moves.contains(where: { FileOperationSafety.sameItem($0.from, m.to) }) {
+            if !sources.contains(dest), FileOperationSafety.exists(m.to) {
                 throw FileOperationSafety.failure(L10n.tr("\"\(name)\" already exists."))
             }
-            if moves.contains(where: { other in
-                other.from != m.from && FileOperationSafety.contains(other.from, m.from.deletingLastPathComponent())
-            }) { throw FileOperationSafety.failure(L10n.tr("Rename folders and their contents separately.")) }
         }
+        if caseSensitive.count > 1, FileOperationSafety.topLevel(moves.map(\.from)).count != moves.count {
+            throw FileOperationSafety.failure(L10n.tr("Rename folders and their contents separately."))
+        }
+    }
+
+    static func run(_ moves: [Move], move: (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) }) throws {
+        try validate(moves)
         var staged: [(original: URL, temporary: URL, final: URL)] = []
         var committed = 0
         do {
