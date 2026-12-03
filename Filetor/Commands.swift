@@ -834,12 +834,12 @@ enum ProjectTemplates {
 
 extension AppModel {
     func createProject(name: String, folders: [String]) {
-        guard requireFolder() else { return }
+        guard let destination = active.creationDirectory else { return }
         guard FileOperationSafety.validName(name), folders.allSatisfy({ path in
             !path.hasPrefix("/") && path.split(separator: "/", omittingEmptySubsequences: false).allSatisfy { FileOperationSafety.validName(String($0)) }
         }) else { alert = L10n.tr("Project folders must use relative paths without empty names or '..'."); return }
         let pane = active
-        let root = pane.currentURL.appending(path: name)
+        let root = destination.appending(path: name)
         let fm = FileManager.default
         do {
             try fm.createDirectory(at: root, withIntermediateDirectories: false)

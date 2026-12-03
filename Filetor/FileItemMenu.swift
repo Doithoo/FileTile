@@ -5,6 +5,7 @@ struct FileItemMenu: View {
     let item: FileItem
     let pane: PaneModel
     let app: AppModel
+    var clipboard: FileClipboard = .shared
     private var targets: Set<URL> { pane.selection.contains(item.url) ? pane.selection : [item.url] }
 
     var body: some View {
@@ -18,13 +19,13 @@ struct FileItemMenu: View {
             FileMenuCommand.openWindow.button { app.openWindow?(item.url) }
         }
         Divider()
-        FileMenuCommand.cut.button { app.activate(pane); FileClipboard.shared.write(targets, cut: true) }
-        FileMenuCommand.copy.button { app.activate(pane); FileClipboard.shared.write(targets) }
+        FileMenuCommand.cut.button { app.activate(pane); clipboard.write(targets, cut: true) }
+        FileMenuCommand.copy.button { app.activate(pane); clipboard.write(targets) }
         FileMenuCommand.paste.button {
             app.activate(pane)
-            FileClipboard.shared.paste(into: item.url.deletingLastPathComponent(), app: app)
+            clipboard.paste(in: pane, app: app)
         }
-        .disabled(!FileClipboard.shared.canPaste || !FileCreation.canCreate(in: item.url.deletingLastPathComponent()))
+        .disabled(!clipboard.canPaste || pane.creationDirectory == nil)
         FileUndoMenuButton(app: app, pane: pane)
         Divider()
         FileMenuCommand.rename.button { app.activate(pane); app.beginRename(targets) }
@@ -46,7 +47,7 @@ struct FileItemMenu: View {
         FileMenuCommand.copyPath.button { app.copyPath(targets) }
         FileMenuCommand.finder.button { NSWorkspace.shared.activateFileViewerSelecting(Array(targets)) }
         FileMenuCommand.terminal.button { app.openTerminal(for: targets) }
-        let folders = targets.filter { FileItem(url: $0).isDirectory }
+        let folders = targets.count == 1 ? (item.isDirectory ? targets : []) : pane.folders(in: targets)
         if !folders.isEmpty {
             FileMenuCommand.favorite.button { app.favorites.insert(Array(folders), before: nil) }
         }
@@ -84,22 +85,19 @@ private struct FileUndoMenuButton: View {
 struct FolderBackgroundMenu: View {
     let pane: PaneModel
     let app: AppModel
-    let directory: URL
-    private var canCreate: Bool {
-        !pane.searchActive && pane.tagFilter == nil && FileCreation.canCreate(in: directory)
-    }
+    private var canCreate: Bool { pane.creationDirectory != nil }
 
     var body: some View {
-        FileMenuCommand.folder.button { app.newFolder(in: pane, directory: directory) }.disabled(!canCreate)
+        FileMenuCommand.folder.button { app.newFolder(in: pane) }.disabled(!canCreate)
         FileMenuCommand.file.menu {
             ForEach(NewFileKind.allCases) { kind in
-                Button(kind.title) { app.newFile(kind, in: pane, directory: directory) }
+                Button(kind.title) { app.newFile(kind, in: pane) }
             }
         }.disabled(!canCreate)
         Divider()
         FileMenuCommand.paste.button {
             app.activate(pane)
-            FileClipboard.shared.paste(into: directory, app: app)
+            FileClipboard.shared.paste(in: pane, app: app)
         }.disabled(!canCreate || !FileClipboard.shared.canPaste)
         FileUndoMenuButton(app: app, pane: pane)
         Divider()

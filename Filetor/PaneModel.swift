@@ -18,9 +18,9 @@ final class PaneModel: Identifiable {
     private var previousDirectoryExpansions = Set<URL>()
     var items: [FileItem] = [] { didSet { invalidateRows() } }
     var selection = Set<URL>()
-    var sortOrder: [KeyPathComparator<FileItem>] = [
-        KeyPathComparator(\FileItem.name, comparator: .localizedStandard)
-    ] { didSet { if oldValue != sortOrder { invalidateRows() } } }
+    private static let nameAscending = KeyPathComparator(\FileItem.name, comparator: .localizedStandard)
+    private static let nameDescending = KeyPathComparator(\FileItem.name, comparator: .localizedStandard, order: .reverse)
+    var sortOrder: [KeyPathComparator<FileItem>] = [PaneModel.nameAscending] { didSet { if oldValue != sortOrder { invalidateRows() } } }
     var errorMessage: String?
     private(set) var trashAccessDenied = false
     var loading = false
@@ -67,6 +67,14 @@ final class PaneModel: Identifiable {
     }
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     var searchActive: Bool { currentURL.isFileURL && tagFilter == nil && searchSubfolders && hasSearchFilters }
+    /// Only a real, single-folder listing has an implicit destination. A local
+    /// name filter still shows that folder; a recursive or tagged result does not.
+    var displayedDirectory: URL? {
+        currentURL.isFileURL && tagFilter == nil && !searchActive ? currentURL : nil
+    }
+    var creationDirectory: URL? {
+        displayedDirectory.flatMap { FileCreation.canCreate(in: $0) ? $0 : nil }
+    }
     /// 0 = list, 1 = icons
     var viewMode = 0 { didSet { invalidateRows(); if !treeActive { cancelExpandAll() } } }
     var showHidden = UserDefaults.standard.bool(forKey: "showHidden") { didSet { cancelExpandAll() } }
@@ -88,7 +96,18 @@ final class PaneModel: Identifiable {
     // Views must observe row changes even on a cache hit. Selection is independent.
     private var rowRevision = 0
     @ObservationIgnored private var cachedRows: (foldersFirst: Bool, items: [FileItem])?
+    @ObservationIgnored private var cachedFolderURLs: Set<URL>?
+    func folders(in targets: Set<URL>) -> Set<URL> {
+        guard !targets.isEmpty else { return [] }
+        _ = rowRevision
+        if cachedFolderURLs == nil {
+            cachedFolderURLs = Set(sortedItems.lazy.filter(\.isDirectory).map(\.url))
+        }
+        return cachedFolderURLs?.intersection(targets) ?? []
+    }
+
     private func invalidateRows() {
+        cachedFolderURLs = nil
         cachedRows = nil
         rowRevision &+= 1
     }
@@ -120,6 +139,17 @@ final class PaneModel: Identifiable {
 
     private func ordered(_ list: [FileItem], foldersFirst: Bool) -> [FileItem] {
         let sized = applicationSizes.isEmpty ? list : list.map(withApplicationSize)
+        // Keep the system's natural ordering while avoiding a type-erased key
+        // path comparison for every pair in the default Name sort.
+        if sortOrder.count == 1, let order = sortOrder.first,
+           order == Self.nameAscending || order == Self.nameDescending {
+            let before: ComparisonResult = order.order == .forward ? .orderedAscending : .orderedDescending
+            let comparator = String.StandardComparator.localizedStandard
+            return sized.sorted { lhs, rhs in
+                if foldersFirst && lhs.isDirectory != rhs.isDirectory { return lhs.isDirectory }
+                return comparator.compare(lhs.name, rhs.name) == before
+            }
+        }
         let sorted = sized.sorted(using: sortOrder)
         guard foldersFirst else { return sorted }
         return sorted.filter { $0.isDirectory } + sorted.filter { !$0.isDirectory }
@@ -625,7 +655,7 @@ final class PaneModel: Identifiable {
         let isQuery = tagFilter != nil
         let combined = combinedTrash
         let recent = isRecents ? RecentItems.shared.items : nil
-        let openFolders = expanded.filter { recent != nil || isQuery || (combined ? TrashLocation.contains($0) : $0.path.hasPrefix(base)) }.sorted { $0.pathComponents.count < $1.pathComponents.count }
+        let openFolders = expanded.filter { recent != nil || isQuery || (combined ? TrashLocation.contains($0) : $0.path.hasPrefix(base)) }
         if !keepSelection {
             selection.removeAll()
             if !isQuery { items = [] }
@@ -680,13 +710,15 @@ final class PaneModel: Identifiable {
                 }
                 guard let items else { self.revision += 1; return }
                 TagStore.shared.remember(items.flatMap(\.tags))
-                let present = Set(items.map(\.url)).union(self.children.values.flatMap { $0.map(\.url) })
-                if self.tagFilter == nil && !self.searchActive {
-                    self.selection = self.selection.intersection(present)
-                }
-                if let pending = self.pendingSelection, pending.first?.deletingLastPathComponent().path == root.path {
-                    self.selection = present.intersection(pending)
-                    self.pendingSelection = nil
+                let pending = self.pendingSelection.flatMap { $0.first?.deletingLastPathComponent().path == root.path ? $0 : nil }
+                if pending != nil || (!self.selection.isEmpty && !isQuery && !self.searchActive) {
+                    let wanted = pending ?? self.selection
+                    var found = Set(items.lazy.map(\.url).filter(wanted.contains))
+                    for list in self.children.values where found.count < wanted.count {
+                        found.formUnion(list.lazy.map(\.url).filter(wanted.contains))
+                    }
+                    self.selection = found
+                    if pending != nil { self.pendingSelection = nil }
                 }
                 self.revision += 1
                 if recent == nil { self.startFolderSizes() }

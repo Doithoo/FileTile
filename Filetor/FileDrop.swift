@@ -131,7 +131,7 @@ final class IconFileDropView: NSView {
             return FileMenuImages.hosted { FileItemMenu(item: item, pane: pane, app: app) }
         }
         pane.selection.removeAll()
-        return FileMenuImages.hosted { FolderBackgroundMenu(pane: pane, app: app, directory: pane.currentURL) }
+        return FileMenuImages.hosted { FolderBackgroundMenu(pane: pane, app: app) }
     }
 
     override init(frame: NSRect) {
@@ -144,7 +144,7 @@ final class IconFileDropView: NSView {
         let point = convert(info.draggingLocation, from: nil)
         let hit = targets.first { $0.value.contains(point) }
         guard let pane, let app else { return [] }
-        let target = hit?.key ?? .folder(pane.currentURL)
+        guard let target = hit?.key ?? pane.displayedDirectory.map(FileDropTarget.folder) else { highlight = nil; return [] }
         let decision = drag.resolve(board: info.draggingPasteboard, target: target,
                                     allowed: info.draggingSourceOperationMask, flags: NSEvent.modifierFlags,
                                     recheck: perform)

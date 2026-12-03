@@ -47,6 +47,34 @@ extension Regression {
         pane.filter = ""
         pane.items.removeAll { $0.name == "first.txt" }
         try check(pane.sortedItems.map(\.name) == ["second.txt"], "in-place mutation invalidates cached rows")
+        let tree = try folder(root, "siblings")
+        let sub = try folder(tree, "子目录"), adjacent = try folder(tree, "子目录 2")
+        let alias = tree.appending(path: "folder-link")
+        try fm.createSymbolicLink(at: alias, withDestinationURL: sub)
+        let child = try file(sub, "Child.txt")
+        try check(Set(FileOperationSafety.topLevel([sub, alias, adjacent, sub])) == [sub, adjacent, alias],
+                  "sibling selections keep folder links as separate items and deduplicate repeated entries")
+        try check(Set(FileOperationSafety.topLevel([child, sub, alias, adjacent])) == [sub, alias, adjacent],
+                  "mixed-depth selections still exclude a child of a selected folder")
+        try check(FileOperationSafety.topLevel([URL(filePath: "/"), URL(filePath: "/Users")]) == [URL(filePath: "/")],
+                  "the filesystem root never qualifies as a sibling of its child")
+        for name in ["File 2", "File 10", "éclair", "文件 3", "file 1"] { _ = try file(tree, name) }
+        let sorting = PaneModel(url: tree)
+        sorting.items = try PaneModel.readDirectory(tree, hidden: true)
+        let grouped = UserDefaults.standard.object(forKey: "foldersFirst")
+        defer { if let grouped { UserDefaults.standard.set(grouped, forKey: "foldersFirst") } else { UserDefaults.standard.removeObject(forKey: "foldersFirst") } }
+        for direction: SortOrder in [.forward, .reverse] {
+            sorting.sortOrder = [KeyPathComparator(\FileItem.name, comparator: .localizedStandard, order: direction)]
+            let reference = sorting.items.sorted(using: sorting.sortOrder)
+            for first in [true, false] {
+                UserDefaults.standard.set(first, forKey: "foldersFirst")
+                let expected = first ? reference.filter(\.isDirectory) + reference.filter { !$0.isDirectory } : reference
+                try check(sorting.sortedItems == expected, "natural name ordering matches Foundation (\(direction), foldersFirst: \(first))")
+            }
+        }
+        try check(sorting.folders(in: [sub, child]) == [sub], "folder commands use the displayed metadata")
+        sorting.items.removeAll { $0.url == sub }
+        try check(sorting.folders(in: [sub]).isEmpty, "refresh invalidates folder metadata used by the menu")
         let control = TransferControl(), moving = engine(true, control: control)
         let failures = await moving.run(items: [(dir, target)])
         try check(failures.isEmpty && control.snapshot.done == 1 && control.snapshot.total == 1 && contents(target.appending(path: "rows/first.txt")) == "fixture", "same-volume directory move completes as one item")

@@ -362,11 +362,12 @@ final class AppModel {
 
     func openSelection() { openItems(active.selection, in: active) }
 
-    func newFile(_ kind: NewFileKind = .text, in targetPane: PaneModel? = nil, directory: URL? = nil) {
+    func newFile(_ kind: NewFileKind = .text, in targetPane: PaneModel? = nil) {
         let pane = targetPane ?? active
         activate(pane)
+        guard let directory = pane.displayedDirectory else { return }
         do {
-            let url = try FileCreation.create(kind, in: directory ?? pane.currentURL)
+            let url = try FileCreation.create(kind, in: directory)
             let steps = Self.createdSteps(url)
             pushUndo(L10n.tr("New File"), paths: [url], undo: steps.undo, redo: steps.redo)
             pane.load()
@@ -584,11 +585,10 @@ final class AppModel {
         for g in groups { g.current.reloadKeepingSelection() }
     }
 
-    func newFolder(in targetPane: PaneModel? = nil, directory: URL? = nil) {
+    func newFolder(in targetPane: PaneModel? = nil) {
         let pane = targetPane ?? active
         activate(pane)
-        let destination = directory ?? pane.currentURL
-        guard FileCreation.canCreate(in: destination) else { return }
+        guard let destination = pane.creationDirectory else { return }
         var name = "Untitled Folder"
         var n = 2
         while FileOperationSafety.exists(destination.appending(path: name)) {

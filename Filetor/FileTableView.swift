@@ -293,8 +293,7 @@ struct FileTableView: NSViewRepresentable {
 
         func pasteHere() {
             parent.app.activate(parent.pane)
-            guard !parent.pane.searchActive, parent.pane.tagFilter == nil else { return }
-            FileClipboard.shared.paste(into: parent.pane.currentURL, app: parent.app)
+            FileClipboard.shared.paste(in: parent.pane, app: parent.app)
         }
 
         func renameSelection() {
@@ -525,7 +524,7 @@ struct FileTableView: NSViewRepresentable {
 
         func tableViewSelectionDidChange(_ notification: Notification) {
             guard !syncing, let table else { return }
-            let urls = Set(table.selectedRowIndexes.compactMap { $0 < items.count ? items[$0].url : nil })
+            let urls = Set(table.selectedRowIndexes.compactMap { items.indices.contains($0) ? items[$0].url : nil })
             parent.pane.selection = urls
             parent.app.activate(parent.pane)
             parent.app.refreshQuickLook()
@@ -574,13 +573,14 @@ struct FileTableView: NSViewRepresentable {
                        proposedDropOperation op: NSTableView.DropOperation) -> NSDragOperation {
             let hit = rowTarget(row: row, operation: op)
             if hit == nil { tableView.setDropRow(-1, dropOperation: .on) }
-            return fileDrop.resolve(board: info.draggingPasteboard, target: hit ?? .folder(parent.pane.currentURL),
+            guard let target = hit ?? parent.pane.displayedDirectory.map(FileDropTarget.folder) else { return [] }
+            return fileDrop.resolve(board: info.draggingPasteboard, target: target,
                                     allowed: info.draggingSourceOperationMask, flags: NSEvent.modifierFlags).operation
         }
 
         func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo, row: Int,
                        dropOperation op: NSTableView.DropOperation) -> Bool {
-            let target = rowTarget(row: row, operation: op) ?? .folder(parent.pane.currentURL)
+            guard let target = rowTarget(row: row, operation: op) ?? parent.pane.displayedDirectory.map(FileDropTarget.folder) else { return false }
             let drop = fileDrop.resolve(board: info.draggingPasteboard, target: target,
                                         allowed: info.draggingSourceOperationMask, flags: NSEvent.modifierFlags, recheck: true)
             guard !drop.operation.isEmpty else { return false }
@@ -721,20 +721,19 @@ struct FileTableView: NSViewRepresentable {
             defer { FileMenuImages.show(in: menu) }
             let app = parent.app, pane = parent.pane
             app.activate(pane)
-            let destination = pane.currentURL
-            let canCreate = !pane.searchActive && pane.tagFilter == nil && FileCreation.canCreate(in: destination)
+            let canCreate = pane.creationDirectory != nil
             if row >= 0, row < items.count, !table.selectedRowIndexes.contains(row) {
                 table.selectRowIndexes([row], byExtendingSelection: false)
             }
             if row < 0 {
                 table.deselectAll(nil)
-                let folder = item(.folder) { app.newFolder(in: pane, directory: destination) }
+                let folder = item(.folder) { app.newFolder(in: pane) }
                 folder.isEnabled = canCreate
                 menu.addItem(folder)
                 let file = heading(.file)
                 let types = NSMenu()
                 for kind in NewFileKind.allCases {
-                    types.addItem(item(kind.title) { app.newFile(kind, in: pane, directory: destination) })
+                    types.addItem(item(kind.title) { app.newFile(kind, in: pane) })
                 }
                 file.submenu = types
                 file.isEnabled = canCreate
@@ -743,7 +742,7 @@ struct FileTableView: NSViewRepresentable {
                 project.isEnabled = canCreate
                 menu.addItem(project)
                 menu.addItem(.separator())
-                let paste = item(.paste) { FileClipboard.shared.paste(into: destination, app: app) }
+                let paste = item(.paste) { FileClipboard.shared.paste(in: pane, app: app) }
                 paste.isEnabled = canCreate && FileClipboard.shared.canPaste
                 menu.addItem(paste)
                 menu.addItem(undoFileItem(app))
@@ -762,15 +761,16 @@ struct FileTableView: NSViewRepresentable {
                 return
             }
             guard items.indices.contains(row) else { return }
-            let urls = Set(table.selectedRowIndexes.compactMap { $0 < items.count ? items[$0].url : nil })
+            let chosen = table.selectedRowIndexes.compactMap { items.indices.contains($0) ? items[$0] : nil }
+            let urls = Set(chosen.map(\.url))
             parent.app.activate(parent.pane)
-            if urls.count == 1, let url = urls.first, items.first(where: { $0.url == url })?.expandable == true {
+            if urls.count == 1, let url = urls.first, chosen.first?.expandable == true {
                 menu.addItem(item(.openTab) { [weak self] in self?.parent.app.activeGroup.newTab(at: url) })
                 menu.addItem(item(.openWindow) { [weak self] in self?.parent.app.openWindow?(url) })
                 menu.addItem(.separator())
             }
             menu.addItem(item(.open) { [weak self] in guard let self else { return }; self.parent.app.openItems(urls, in: self.parent.pane) })
-            if urls.count == 1, let url = urls.first, FileItem(url: url).canShowPackageContents {
+            if urls.count == 1, let url = urls.first, chosen.first?.canShowPackageContents == true {
                 menu.addItem(item(.package) { [weak self] in
                     guard let self else { return }
                     self.parent.app.activate(self.parent.pane)
@@ -799,7 +799,7 @@ struct FileTableView: NSViewRepresentable {
             menu.addItem(.separator())
             menu.addItem(item(.cut) { FileClipboard.shared.write(urls, cut: true) })
             menu.addItem(item(.copy) { FileClipboard.shared.write(urls) })
-            let paste = item(.paste) { FileClipboard.shared.paste(into: destination, app: app) }
+            let paste = item(.paste) { FileClipboard.shared.paste(in: pane, app: app) }
             paste.isEnabled = canCreate && FileClipboard.shared.canPaste
             menu.addItem(paste)
             menu.addItem(undoFileItem(app))
@@ -813,7 +813,7 @@ struct FileTableView: NSViewRepresentable {
             menu.addItem(item(.copyPane) { [weak self] in self?.parent.app.transfer(urls, move: false) })
             menu.addItem(item(.movePane) { [weak self] in self?.parent.app.transfer(urls, move: true) })
             menu.addItem(.separator())
-            menu.addItem(tagsItem(urls))
+            menu.addItem(tagsItem(urls, chosen: chosen))
             menu.addItem(.separator())
             for action in ArchiveMenuAction.available(for: urls) {
                 let entry: NSMenuItem
@@ -845,7 +845,7 @@ struct FileTableView: NSViewRepresentable {
                 entry.toolTip = action.help
                 menu.addItem(entry)
             }
-            if urls.count == 1, let only = urls.first, items.first(where: { $0.url == only })?.isDirectory == true {
+            if urls.count == 1, let only = urls.first, chosen.first?.isDirectory == true {
                 menu.addItem(item(.archiveProject) { [weak self] in self?.parent.app.archiveFolder = only })
             }
             if urls.contains(where: { FileTools.isImage($0) }) {
@@ -887,7 +887,7 @@ struct FileTableView: NSViewRepresentable {
             }
             menu.addItem(item(.finder) { NSWorkspace.shared.activateFileViewerSelecting(Array(urls)) })
             menu.addItem(item(.terminal) { app.openTerminal(for: urls) })
-            let folders = urls.filter { u in items.first { $0.url == u }?.isDirectory ?? false }
+            let folders = chosen.filter(\.isDirectory).map(\.url)
             if !folders.isEmpty {
                 menu.addItem(.separator())
                 menu.addItem(item(.favorite) { [weak self] in
@@ -928,9 +928,8 @@ struct FileTableView: NSViewRepresentable {
             announceLayout()
         }
 
-        private func tagsItem(_ urls: Set<URL>) -> NSMenuItem {
+        private func tagsItem(_ urls: Set<URL>, chosen: [FileItem]) -> NSMenuItem {
             let store = TagStore.shared
-            let chosen = items.filter { urls.contains($0.url) }
             let top = heading(.tags)
             let sub = NSMenu()
             for tag in store.all {

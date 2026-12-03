@@ -43,8 +43,10 @@ nonisolated struct FileItem: Identifiable, Hashable, Sendable {
         .creationDateKey, .addedToDirectoryDateKey, .contentAccessDateKey, .tagNamesKey
     ]
 
+    private static let keySet = Set(keys)
+
     init(url: URL, displayedURL: URL? = nil) {
-        let v = try? url.resourceValues(forKeys: Set(Self.keys))
+        let v = try? url.resourceValues(forKeys: Self.keySet)
         self.url = (displayedURL ?? url).standardizedFileURL
         self.name = url.lastPathComponent
         self.isDirectory = v?.isDirectory ?? false

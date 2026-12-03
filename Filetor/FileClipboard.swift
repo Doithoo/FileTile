@@ -42,6 +42,11 @@ final class FileClipboard {
         cutGeneration = cut && written ? pasteboard.changeCount : nil
     }
 
+    func paste(in pane: PaneModel, app: AppModel) {
+        guard let directory = pane.displayedDirectory else { return }
+        paste(into: directory, app: app)
+    }
+
     func paste(into directory: URL, app: AppModel) {
         guard canPaste, FileCreation.canCreate(in: directory) else { return }
         let move = isCut

@@ -42,6 +42,33 @@ extension Regression {
         defer { app.stop() }
         try await until("clipboard panes ready") { !left.loading && !right.loading }
 
+        let originalSubfolders = right.searchSubfolders
+        let marker = try file(source, "never-paste-from-results.txt")
+        clipboard.write([marker], cut: true)
+        right.searchSubfolders = true
+        right.filter = "never-paste"
+        try check(right.creationDirectory == nil, "a recursive search has no implicit file destination")
+        clipboard.paste(in: right, app: app)
+        app.newFolder(in: right)
+        app.newFile(.empty, in: right)
+        app.createProject(name: "Should not exist", folders: [])
+        let writes = try fm.contentsOfDirectory(atPath: destination.path)
+        try check(writes.isEmpty && FileTools.exists(marker) && clipboard.isCut && !app.transfers.hasActive,
+                  "pasting or creating from recursive results cannot write into the underlying folder")
+        right.searchSubfolders = false
+        try check(right.creationDirectory == destination, "filtering the current directory retains an unambiguous destination")
+        right.clearSearch()
+        right.searchSubfolders = originalSubfolders
+        right.showTag("Test destination")
+        try check(right.displayedDirectory == nil, "tag results cannot use the previously visited directory for writes")
+        right.clearTag()
+        for url in [PaneModel.recentsURL, PaneModel.allTagsURL, TrashLocation.home] {
+            try check(PaneModel(url: url).creationDirectory == nil, "no create or paste destination in \(url.lastPathComponent)")
+        }
+        let resultsPane = PaneModel(url: PaneModel.recentsURL)
+        let resultsMenu = FileMenuImages.hosted { FileItemMenu(item: FileItem(url: marker), pane: resultsPane, app: app, clipboard: clipboard) }
+        try check(resultsMenu.item(withTitle: FileMenuCommand.paste.title)?.isEnabled == false,
+                  "icon results do not offer Paste into a clicked file's real parent")
         try check(!app.canUndoFileOperation, "file undo is unavailable without history")
 
         clipboard.write([original], cut: true)

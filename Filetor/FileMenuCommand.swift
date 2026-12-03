@@ -198,8 +198,8 @@ struct FileSelectionCommands: View {
             FileMenuCommand.crop.button { app.cropURL = ImageCrop.target(urls) }
                 .disabled(ImageCrop.target(urls) == nil)
             FileMenuCommand.favorite.button {
-                app.favorites.insert(urls.filter { FileItem(url: $0).isDirectory }, before: nil)
-            }.disabled(!urls.contains { FileItem(url: $0).isDirectory })
+                app.favorites.insert(Array(app.active.folders(in: urls)), before: nil)
+            }.disabled(app.active.folders(in: urls).isEmpty)
         }.disabled(urls.isEmpty)
         ForEach(PaneSplitAxis.allCases, id: \.self) { axis in
             axis.menuCommand.button { app.splitPane(app.active, axis: axis) }.disabled(!app.canSplitPane)

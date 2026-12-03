@@ -1,6 +1,7 @@
 """Shared release configuration and a checksum-pinned native dependency."""
 import hashlib
 import json
+import os
 import subprocess
 import tempfile
 import urllib.request
@@ -16,6 +17,16 @@ PRODUCT_NAME = CONFIG["product_name"]
 EXECUTABLE = CONFIG["executable"]
 BUILD_DIR = ROOT / ".build/pro"
 APP_PATH = BUILD_DIR / f"{PRODUCT_NAME}.app"
+
+
+def macos_sdk():
+    # Some CLT SDKs declare SwiftUI macros without shipping their compiler
+    # plugin. Honor a caller's choice, then prefer the known local 26.5 SDK.
+    if os.environ.get("SDKROOT"):
+        return os.environ["SDKROOT"]
+    stable = Path("/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk")
+    return str(stable) if stable.is_dir() else subprocess.check_output(
+        ["xcrun", "--sdk", "macosx", "--show-sdk-path"], text=True).strip()
 
 
 def sparkle():

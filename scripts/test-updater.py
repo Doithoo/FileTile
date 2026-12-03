@@ -15,7 +15,7 @@ import threading
 import time
 import uuid
 
-from build_support import ROOT, CONFIG, sparkle
+from build_support import ROOT, CONFIG, macos_sdk, sparkle
 
 spec = importlib.util.spec_from_file_location("release_filetor", ROOT / "scripts/release.py")
 release = importlib.util.module_from_spec(spec)
@@ -46,7 +46,7 @@ def run_tests(root, dependency):
     report.parent.mkdir(parents=True, exist_ok=True)
     # A failed run must not leave a previous successful summary looking current.
     report.unlink(missing_ok=True)
-    sdk = "/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk"
+    sdk = macos_sdk()
     executable = root / "UpdateProbe"
     subprocess.run(["xcrun", "swiftc", "-swift-version", "5", "-default-isolation", "MainActor", "-sdk", sdk,
                     "-parse-as-library", "-F", str(dependency), "-framework", "Sparkle", "-Xlinker", "-rpath", "-Xlinker",

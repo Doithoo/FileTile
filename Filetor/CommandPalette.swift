@@ -16,8 +16,8 @@ struct AppCommand: Identifiable {
     @MainActor private static func hasArchive(_ app: AppModel) -> Bool { !app.active.selection.isEmpty && app.active.selection.allSatisfy { FileTools.isArchive($0) } }
 
     static let all: [AppCommand] = [
-        AppCommand(id: "newFolder", title: L10n.tr("New Folder"), keys: "⇧ ⌘ N") { $0.newFolder() },
-        AppCommand(id: "projectFolder", title: L10n.tr("New Project Folder…")) { $0.projectDialog = true },
+        AppCommand(id: "newFolder", title: L10n.tr("New Folder"), keys: "⇧ ⌘ N", isEnabled: { $0.active.creationDirectory != nil }) { $0.newFolder() },
+        AppCommand(id: "projectFolder", title: L10n.tr("New Project Folder…"), isEnabled: { $0.active.creationDirectory != nil }) { $0.projectDialog = true },
         AppCommand(id: "archiveProject", title: L10n.tr("Archive Project…")) { app in
             let selected = app.active.selection
             if selected.count == 1, let folder = selected.first,

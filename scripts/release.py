@@ -65,6 +65,7 @@ def main():
         raise RuntimeError("Commit the intended changes before preparing or publishing a release")
     if os.environ.get("FILETOR_ADHOC_BUILD") == "1":
         raise RuntimeError("Releases require the persistent code signing identity")
+    run(sys.executable, "scripts/check_release_settings.py")
     revision = capture("git", "rev-parse", "HEAD")
     output = ROOT / ".build/releases" / CONFIG["version"]
     tag = "v" + CONFIG["version"]
@@ -103,7 +104,10 @@ def main():
         (output / "release-notes.md").write_text(notes)
         hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in [archive, feed, output / "release-notes.md"]}
         (output / "SHA256SUMS").write_text("".join(f"{digest}  {name}\n" for name, digest in hashes.items()))
-        manifest.write_text(json.dumps({"commit": revision, "version": CONFIG["version"], "build": CONFIG["build"],
+        bundle_bytes = sum(p.stat().st_size for p in app.rglob("*") if not p.is_symlink() and p.is_file())
+        print(f"Size (bytes): bundle files {bundle_bytes:,}, download {archive.stat().st_size:,}")
+        manifest.write_text(json.dumps({"bundle_bytes": bundle_bytes, "download_bytes": archive.stat().st_size,
+                                        "commit": revision, "version": CONFIG["version"], "build": CONFIG["build"],
                                         "designated_requirement": designated, "archive_signature": signature, "files": hashes}, indent=2) + "\n")
         print(f"Prepared and verified {output}. Publish with: python3 scripts/release.py --publish")
         return

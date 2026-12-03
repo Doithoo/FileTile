@@ -10,32 +10,31 @@ import shutil
 import subprocess
 import tempfile
 import code_signing
-from build_support import APP_PATH, BUILD_DIR, BUNDLE_ID, CONFIG, EXECUTABLE, FEED_URL, PRODUCT_NAME, sparkle
+from build_support import APP_PATH, BUILD_DIR, BUNDLE_ID, CONFIG, EXECUTABLE, FEED_URL, PRODUCT_NAME, macos_sdk, sparkle
 
 root = Path(__file__).resolve().parents[1]
 out = BUILD_DIR
 out.mkdir(parents=True, exist_ok=True)
 subprocess.run([sys.executable, str(root / "scripts/check_localization.py")], check=True)
-app = APP_PATH
-macos = app / "Contents" / "MacOS"
-resources = app / "Contents" / "Resources"
-macos.mkdir(parents=True, exist_ok=True)
+benchmark = "--benchmark" in sys.argv
+testing = "--test" in sys.argv or benchmark
+# Never collect stale resources from a previous build or modify a signed bundle
+# while running a test. Stage a release on the same filesystem as its final path.
+staging = None if testing else tempfile.TemporaryDirectory(prefix="bundle-", dir=out)
+app = Path(staging.name) / APP_PATH.name if staging else APP_PATH
+macos = app / "Contents/MacOS"
+resources = out / "Resources" if testing else app / "Contents/Resources"
+if not testing:
+    macos.mkdir(parents=True, exist_ok=True)
 resources.mkdir(parents=True, exist_ok=True)
-# Shared by the app and command-line regression runner.
 for source in sorted((root / "Filetor").glob("*.lproj")):
     shutil.copytree(source, resources / source.name, dirs_exist_ok=True)
-    shutil.copytree(source, out / "Resources" / source.name, dirs_exist_ok=True)
-sdk = subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()
-# The installed 27.x CLT SDK declares SwiftUI macros but omits their compiler
-# plugin. Use the installed stable SDK, or an explicit SDKROOT, for local builds.
-stable_sdk = Path("/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk")
-sdk = os.environ.get("SDKROOT", str(stable_sdk) if stable_sdk.exists() else sdk)
-testing = "--test" in sys.argv
+sdk = macos_sdk()
 # Keep Xcode and the release build on the same first-party-distributed 7-Zip binary.
 seven = root / "Filetor/SevenZip.bundle"
 if hashlib.sha256((seven / "Contents/MacOS/7zz").read_bytes()).hexdigest() != "56cf8eb2fdc6f9c0ac5d7a3cd238505814ac8ed6b88a7c64a7e3256036252c60":
     raise RuntimeError("7-Zip binary does not match the pinned upstream release")
-helper = (out / "Resources" if testing else resources) / seven.name
+helper = resources / seven.name
 if helper.exists():
     shutil.rmtree(helper)
 shutil.copytree(seven, helper)
@@ -45,9 +44,9 @@ sparkle_dir = sparkle()
 binary_dir = out / "Symbols" / CONFIG["version"] / str(CONFIG["build"])
 if not testing:
     binary_dir.mkdir(parents=True, exist_ok=True)
-command = ["xcrun", "swiftc", "-Onone" if testing else "-O", "-whole-module-optimization", "-swift-version", "5", "-default-isolation", "MainActor",
+command = ["xcrun", "swiftc", "-Onone" if testing and not benchmark else "-O", "-whole-module-optimization", "-swift-version", "5", "-default-isolation", "MainActor",
            "-target", f"{platform.machine()}-apple-macosx26.0", "-sdk", sdk, "-module-name", EXECUTABLE,
-           "-module-cache-path", str(out / "ModuleCache"), "-o", str(out / "FiletorRegression" if testing else binary_dir / EXECUTABLE)]
+           "-module-cache-path", str(out / "ModuleCache"), "-o", str(out / "BrowsingBenchmark" if benchmark else out / "FiletorRegression" if testing else binary_dir / EXECUTABLE)]
 if not testing:
     command += ["-gline-tables-only", "-debug-prefix-map", f"{root}=."]
 command += ["-F", str(sparkle_dir), "-framework", "Sparkle", "-Xlinker", "-rpath", "-Xlinker",
@@ -60,6 +59,11 @@ if (webp / "lib/libwebp.a").exists():
     (module / "module.modulemap").write_text('module libwebp { header "' + str(webp / "include/webp/encode.h") + '" export * }\n')
     command += ["-I", str(out / "Modules"), "-Xcc", "-I" + str(webp / "include"), str(webp / "lib/libwebp.a"), str(webp / "lib/libsharpyuv.a")]
 command += [str(p) for p in sorted((root / "Filetor").glob("*.swift")) if not (testing and p.name == "MyApp.swift")]
+if benchmark:
+    command.append(str(root / "scripts/bench/BrowsingBenchmark.swift"))
+    subprocess.run(command, check=True)
+    subprocess.run([str(out / "BrowsingBenchmark")], check=True)
+    sys.exit(0)
 if testing:
     command += [str(p) for p in sorted((root / "Tests").glob("*Regression.swift"))]
     subprocess.run(command, check=True)
@@ -109,9 +113,6 @@ with tempfile.TemporaryDirectory(dir=out) as temporary:
     for filename in ("Assets.car", "FileTile.icns"):
         shutil.copy2(catalog / filename, resources / filename)
     info.update(icon_info)
-# Incremental local bundles may still contain the retired synthetic cues.
-for obsolete in ("TrashClick.wav", "MoveThud.wav"):
-    (resources / obsolete).unlink(missing_ok=True)
 (resources / "LICENSE.txt").write_text((root / "LICENSE").read_text())
 if (webp / "COPYING").exists():
     shutil.copy2(webp / "COPYING", resources / "libwebp-LICENSE.txt")
@@ -129,4 +130,14 @@ if os.environ.get("FILETOR_ADHOC_BUILD") == "1":
     subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
 else:
     code_signing.sign(app)
-print(app)
+previous = Path(staging.name) / "previous"
+if APP_PATH.exists():
+    APP_PATH.rename(previous)
+try:
+    app.rename(APP_PATH)
+except OSError:
+    if previous.exists():
+        previous.rename(APP_PATH)
+    raise
+staging.cleanup()
+print(APP_PATH)

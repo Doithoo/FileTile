@@ -75,7 +75,7 @@ open ".build/pro/FileTile.app"
 
 首次构建会下载固定版本的 Sparkle 并校验完整性。上述命令对开发副本进行本地临时签名，不需要维护者的证书。开发副本与已安装的发布版共用偏好设置；若只想用临时测试文件运行回归检查，可执行 `python3 scripts/build.py --test`。
 
-SDK 选择和 Xcode 操作请见[开发与验证指南](docs/DEVELOPMENT.md)；签名与发布步骤见[发布指南（英文）](docs/UPDATES.md)。
+SDK 选择和 Xcode 操作请见[开发与验证指南](docs/DEVELOPMENT.md)；签名与发布步骤见[发布指南（英文）](docs/UPDATES.md)。性能实测、当前限制及 1.0 验收条件见[稳定性评估](docs/STABILITY.md)。
 
 ## 参与项目与许可证
 

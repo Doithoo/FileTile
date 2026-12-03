@@ -59,6 +59,13 @@ nonisolated enum FileOperationSafety {
             return $0.path < $1.path
         }
         guard sorted.count > 1 else { return sorted }
+        // Ordinary selections in a single folder contain siblings only. No disk
+        // lookups are needed to rule out overlap. Root is its own parent.
+        let parent = sorted[0].deletingLastPathComponent().path
+        if !parent.isEmpty && sorted.allSatisfy({
+            $0.isFileURL && $0.path != "/" && $0.lastPathComponent != "." && $0.lastPathComponent != ".."
+                && $0.deletingLastPathComponent().path == parent
+        }) { return sorted }
         var result: [URL] = []
         // Only actual directories can cover later selections. A sync made of
         // regular files should not re-read every preceding file for each row.

@@ -72,8 +72,7 @@ struct IconGridView: View {
             app.activate(pane); FileClipboard.shared.write(pane.selection, cut: true)
         }
         .onCommand(#selector(NSText.paste(_:))) {
-            guard !pane.searchActive, pane.tagFilter == nil else { return }
-            app.activate(pane); FileClipboard.shared.paste(into: pane.currentURL, app: app)
+            app.activate(pane); FileClipboard.shared.paste(in: pane, app: app)
         }
         .onKeyPress(.space, phases: .down) { press in
             guard press.modifiers.intersection([.command, .option, .control]).isEmpty,
@@ -83,7 +82,7 @@ struct IconGridView: View {
             return .handled
         }
         .background(Color(nsColor: .textBackgroundColor))
-        .contextMenu { FolderBackgroundMenu(pane: pane, app: app, directory: pane.currentURL) }
+        .contextMenu { FolderBackgroundMenu(pane: pane, app: app) }
         .onTapGesture { pane.selection = [] }
     }
 }

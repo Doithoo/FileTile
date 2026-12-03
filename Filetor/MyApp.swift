@@ -122,13 +122,15 @@ private struct WorkspaceCommands: Commands {
                 Divider()
                 Button(L10n.tr("New Folder")) { app.newFolder() }
                     .keyboardShortcut(FileMenuCommand.folder.shortcut)
+                    .disabled(app.active.creationDirectory == nil)
                 Menu(L10n.tr("New File")) {
                     ForEach(NewFileKind.allCases) { kind in
                         Button(kind.title) { app.newFile(kind) }
                     }
                 }
-                .disabled(app.active.searchActive || app.active.tagFilter != nil || !FileCreation.canCreate(in: app.active.currentURL))
+                .disabled(app.active.creationDirectory == nil)
                 Button(L10n.tr("New Project Folder…")) { app.projectDialog = true }
+                    .disabled(app.active.creationDirectory == nil)
                 Button(L10n.tr("Rename…")) { app.beginRename(app.active.selection) }
                     .keyboardShortcut(FileMenuCommand.rename.shortcut)
                 Divider()
