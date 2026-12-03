@@ -110,6 +110,7 @@ private struct WorkspaceCommands: Commands {
                 Button(L10n.tr("Restore Toolbar Defaults")) { app.toolbarModel.restoreDefaults() }
             }
             CommandMenu(L10n.tr("Commands")) {
+                FileSelectionCommands(app: app)
                 Menu(L10n.tr("Open with")) {
                     ForEach(app.openApps(for: app.active.selection), id: \.self) { appURL in
                         Button(FileManager.default.displayName(atPath: appURL.path)) {
@@ -137,6 +138,7 @@ private struct WorkspaceCommands: Commands {
                 Button(L10n.tr("Copy to…")) { app.chooseFolderAndTransfer(app.active.selection, move: false) }
                     .disabled(app.active.selection.isEmpty)
                 Button(L10n.tr("Move to…")) { app.chooseFolderAndTransfer(app.active.selection, move: true) }
+                    .keyboardShortcut(FileMenuCommand.moveTo.shortcut)
                     .disabled(app.active.selection.isEmpty)
                 Button(L10n.tr("Move to Trash")) { app.trash(app.active.selection, from: app.active) }
                     .keyboardShortcut(FileMenuCommand.trash.shortcut)
@@ -156,6 +158,7 @@ private struct WorkspaceCommands: Commands {
                 CompressionFormatMenu { app.compress(app.active.selection, as: $0) }
                     .disabled(app.active.selection.isEmpty)
                 Button(L10n.tr("Create Encrypted Copy…")) { app.encryptionDialog(app.active.selection, in: app.active) }
+                    .keyboardShortcut(FileMenuCommand.encrypt.shortcut)
                     .disabled(app.active.selection.isEmpty)
                 ExtractionMenu { app.decompress(app.active.selection, choice: $0) }
                     .disabled(app.active.selection.isEmpty || !app.active.selection.allSatisfy(FileTools.isArchive))

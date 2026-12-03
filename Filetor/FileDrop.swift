@@ -84,8 +84,8 @@ final class FileDropSession {
 }
 
 struct FileDropFrames: PreferenceKey {
-    static let defaultValue: [FileDropTarget: Anchor<CGRect>] = [:]
-    static func reduce(value: inout [FileDropTarget: Anchor<CGRect>], nextValue: () -> [FileDropTarget: Anchor<CGRect>]) {
+    static let defaultValue: [FileItem: Anchor<CGRect>] = [:]
+    static func reduce(value: inout [FileItem: Anchor<CGRect>], nextValue: () -> [FileItem: Anchor<CGRect>]) {
         value.merge(nextValue()) { _, newer in newer }
     }
 }
@@ -95,13 +95,16 @@ struct FileDropFrames: PreferenceKey {
 struct IconFileDropSurface: NSViewRepresentable {
     let app: AppModel
     let pane: PaneModel
-    let targets: [FileDropTarget: CGRect]
+    let frames: [FileItem: CGRect]
 
     func makeNSView(context: Context) -> IconFileDropView { IconFileDropView() }
     func updateNSView(_ view: IconFileDropView, context: Context) {
         view.app = app
         view.pane = pane
-        view.targets = targets
+        view.menuFrames = frames
+        view.targets = Dictionary(uniqueKeysWithValues: frames.compactMap { item, frame in
+            FileDropTarget(item).map { ($0, frame) }
+        })
     }
 }
 
@@ -112,7 +115,24 @@ final class IconFileDropView: NSView {
     private let drag = FileDropSession()
     private var highlight: CGRect? { didSet { if oldValue != highlight { needsDisplay = true } } }
     override var isFlipped: Bool { true }
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    var menuFrames = [FileItem: CGRect]()
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard let event = NSApp.currentEvent, event.type == .rightMouseDown ||
+                (event.type == .leftMouseDown && event.modifierFlags.contains(.control)) else { return nil }
+        return super.hitTest(point)
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        guard let app, let pane else { return nil }
+        let location = convert(event.locationInWindow, from: nil)
+        app.activate(pane)
+        if let item = menuFrames.first(where: { $0.value.contains(location) })?.key {
+            if !pane.selection.contains(item.url) { pane.selection = [item.url] }
+            return FileMenuImages.hosted { FileItemMenu(item: item, pane: pane, app: app) }
+        }
+        pane.selection.removeAll()
+        return FileMenuImages.hosted { FolderBackgroundMenu(pane: pane, app: app, directory: pane.currentURL) }
+    }
 
     override init(frame: NSRect) {
         super.init(frame: frame)

@@ -24,6 +24,12 @@ enum Shortcuts {
             ("Go to Folder", "⇧ ⌘ G"),
         ]),
         ShortcutGroup(title: "Files", entries: [
+            ("Open", "⌘ O"),
+            ("Copy Path", "⌥ ⌘ C"),
+            ("Move to…", "⌃ ⌘ M"),
+            ("Reveal in Finder", "⇧ ⌘ R"),
+            ("Open in Terminal", "⌃ ⇧ T"),
+            ("Add to Favorites", "⌃ ⌘ T"),
             ("New Folder", "⇧ ⌘ N"),
             ("New Project Folder", "—"),
             ("Rename", "F2"),
@@ -40,6 +46,8 @@ enum Shortcuts {
             ("Move to Other Pane", "F6"),
         ]),
         ShortcutGroup(title: "Tools", entries: [
+            ("Crop and Resize…", "⌃ ⌘ C"),
+            ("Create Encrypted Copy…", "⌃ ⌘ E"),
             ("Get Info", "⌘ I"),
             ("Share (right-click)", "—"),
             ("Compress to ZIP", "—"),
@@ -62,6 +70,8 @@ enum Shortcuts {
             ("Restore Toolbar Defaults", "—"),
         ]),
         ShortcutGroup(title: "Window", entries: [
+            ("Split Horizontally (Top / Bottom)", "⌃ ⌘ H"),
+            ("Split Vertically (Left / Right)", "⌃ ⌘ V"),
             ("New Tab", "⌘ T"),
             ("Close Tab", "⌘ W"),
             ("New Window", "⌘ N"),
@@ -83,11 +93,8 @@ struct ShortcutsPanel: View {
 
     private var columns: [[(name: String, keys: String)]] {
         let entries = Shortcuts.groups.first { $0.title == selected }?.entries ?? []
-        return (0..<3).map { c in
-            let start = c * perColumn
-            guard start < entries.count else { return [] }
-            return Array(entries[start..<min(start + perColumn, entries.count)])
-        }
+        let count = max(perColumn, (entries.count + 2) / 3)
+        return (0..<3).map { Array(entries.dropFirst($0 * count).prefix(count)) }
     }
 
     var body: some View {
@@ -123,19 +130,21 @@ struct ShortcutsPanel: View {
             }
             .padding(.horizontal, 22)
             Divider()
-            HStack(alignment: .top, spacing: 40) {
-                ForEach(0..<3, id: \.self) { c in
-                    VStack(spacing: 0) {
-                        ForEach(Array(columns[c].enumerated()), id: \.offset) { _, e in
-                            row(e.name, e.keys)
+            ScrollView {
+                HStack(alignment: .top, spacing: 40) {
+                    ForEach(0..<3, id: \.self) { c in
+                        VStack(spacing: 0) {
+                            ForEach(Array(columns[c].enumerated()), id: \.offset) { _, e in
+                                row(e.name, e.keys)
+                            }
+                            Spacer(minLength: 0)
                         }
-                        Spacer(minLength: 0)
+                        .frame(maxWidth: .infinity)
                     }
-                    .frame(maxWidth: .infinity)
                 }
+                .padding(.horizontal, 22)
+                .padding(.top, 4)
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 4)
             Spacer(minLength: 0)
         }
         .frame(height: 232 * s)

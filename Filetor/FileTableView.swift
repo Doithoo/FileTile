@@ -718,6 +718,7 @@ struct FileTableView: NSViewRepresentable {
             guard let table else { return }
             menu.removeAllItems()
             menu.autoenablesItems = false
+            defer { FileMenuImages.show(in: menu) }
             let app = parent.app, pane = parent.pane
             app.activate(pane)
             let destination = pane.currentURL
@@ -866,11 +867,7 @@ struct FileTableView: NSViewRepresentable {
                 menu.addItem(item(.strip) { [weak self] in self?.parent.app.stripMetadata(urls) })
             }
             menu.addItem(.separator())
-            menu.addItem(item(.copyPath) {
-                let paths = urls.map(\.path).sorted().joined(separator: "\n")
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(paths, forType: .string)
-            })
+            menu.addItem(item(.copyPath) { app.copyPath(urls) })
             menu.addItem(item(.touch) { [weak self] in self?.parent.app.touch(urls) })
             menu.addItem(item(.info) { [weak self] in self?.parent.app.getInfo(urls) })
             let shareItems = urls.sorted { $0.path < $1.path }
@@ -889,14 +886,7 @@ struct FileTableView: NSViewRepresentable {
                 menu.addItem(shareItem)
             }
             menu.addItem(item(.finder) { NSWorkspace.shared.activateFileViewerSelecting(Array(urls)) })
-            menu.addItem(item(.terminal) { [weak self] in
-                guard let first = urls.sorted(by: { $0.path < $1.path }).first else { return }
-                let isDir = self?.items.first { $0.url == first }?.isDirectory ?? false
-                let folder = isDir ? first : first.deletingLastPathComponent()
-                NSWorkspace.shared.open([folder],
-                                        withApplicationAt: URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app"),
-                                        configuration: NSWorkspace.OpenConfiguration())
-            })
+            menu.addItem(item(.terminal) { app.openTerminal(for: urls) })
             let folders = urls.filter { u in items.first { $0.url == u }?.isDirectory ?? false }
             if !folders.isEmpty {
                 menu.addItem(.separator())

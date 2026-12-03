@@ -106,6 +106,16 @@ enum FileMenuCommand: String, CaseIterable {
 
     var shortcut: KeyboardShortcut? {
         switch self {
+        case .open: .init("o")
+        case .copyPath: .init("c", modifiers: [.option, .command])
+        case .moveTo: .init("m", modifiers: [.control, .command])
+        case .finder: .init("r", modifiers: [.shift, .command])
+        case .terminal: .init("t", modifiers: [.control, .shift])
+        case .crop: .init("c", modifiers: [.control, .command])
+        case .encrypt: .init("e", modifiers: [.control, .command])
+        case .favorite: .init("t", modifiers: [.control, .command])
+        case .horizontal: .init("h", modifiers: [.control, .command])
+        case .vertical: .init("v", modifiers: [.control, .command])
         case .cut: .init("x")
         case .copy: .init("c")
         case .paste: .init("v")
@@ -130,6 +140,7 @@ enum FileMenuCommand: String, CaseIterable {
         guard let shortcut else { return }
         item.keyEquivalent = String(shortcut.key.character)
         var flags: NSEvent.ModifierFlags = []
+        if shortcut.modifiers.contains(.control) { flags.insert(.control) }
         if shortcut.modifiers.contains(.command) { flags.insert(.command) }
         if shortcut.modifiers.contains(.option) { flags.insert(.option) }
         if shortcut.modifiers.contains(.shift) { flags.insert(.shift) }
@@ -148,4 +159,50 @@ enum FileMenuCommand: String, CaseIterable {
 
 extension PaneSplitAxis {
     var menuCommand: FileMenuCommand { self == .horizontal ? .horizontal : .vertical }
+}
+
+/// The release can still be compiled with the macOS 26 SDK. This is the public
+/// macOS 27 NSMenuItem.preferredImageVisibility setter (visible = 1).
+enum FileMenuImages {
+    private static func show(_ item: NSMenuItem) {
+        guard item.image != nil, #available(macOS 27, *),
+              item.responds(to: NSSelectorFromString("setPreferredImageVisibility:")) else { return }
+        item.setValue(1, forKey: "preferredImageVisibility")
+    }
+    static func show(in menu: NSMenu) {
+        for item in menu.items {
+            show(item)
+            if let sub = item.submenu { show(in: sub) }
+        }
+    }
+
+    static func hosted<Content: View>(@ViewBuilder _ content: () -> Content) -> NSMenu {
+        let menu = NSHostingMenu(rootView: content())
+        menu.update()
+        show(in: menu)
+        return menu
+    }
+}
+
+/// Register the same shortcuts when no context menu is open. The workspace
+/// passes its active pane, so shortcuts also work in secondary windows.
+struct FileSelectionCommands: View {
+    let app: AppModel
+    var body: some View {
+        let urls = app.active.selection
+        Group {
+            FileMenuCommand.open.button { app.openItems(urls, in: app.active) }
+            FileMenuCommand.copyPath.button { app.copyPath(urls) }
+            FileMenuCommand.finder.button { NSWorkspace.shared.activateFileViewerSelecting(Array(urls)) }
+            FileMenuCommand.terminal.button { app.openTerminal(for: urls) }
+            FileMenuCommand.crop.button { app.cropURL = ImageCrop.target(urls) }
+                .disabled(ImageCrop.target(urls) == nil)
+            FileMenuCommand.favorite.button {
+                app.favorites.insert(urls.filter { FileItem(url: $0).isDirectory }, before: nil)
+            }.disabled(!urls.contains { FileItem(url: $0).isDirectory })
+        }.disabled(urls.isEmpty)
+        ForEach(PaneSplitAxis.allCases, id: \.self) { axis in
+            axis.menuCommand.button { app.splitPane(app.active, axis: axis) }.disabled(!app.canSplitPane)
+        }
+    }
 }

@@ -43,6 +43,13 @@ struct FileItemMenu: View {
             FileMenuCommand.crop.button { app.activate(pane); app.cropURL = url }
         }
         FileMenuCommand.touch.button { app.activate(pane); app.touch(targets) }
+        FileMenuCommand.copyPath.button { app.copyPath(targets) }
+        FileMenuCommand.finder.button { NSWorkspace.shared.activateFileViewerSelecting(Array(targets)) }
+        FileMenuCommand.terminal.button { app.openTerminal(for: targets) }
+        let folders = targets.filter { FileItem(url: $0).isDirectory }
+        if !folders.isEmpty {
+            FileMenuCommand.favorite.button { app.favorites.insert(Array(folders), before: nil) }
+        }
         FileMenuCommand.info.button { app.getInfo(targets) }
         FileMenuCommand.tags.menu {
             ForEach(TagStore.shared.all) { tag in

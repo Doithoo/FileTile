@@ -48,7 +48,7 @@ struct IconGridView: View {
                         }
                     }
                     .anchorPreference(key: FileDropFrames.self, value: .bounds) {
-                        anchor in FileDropTarget(item).map { [$0: anchor] } ?? [:]
+                        anchor in [item: anchor]
                     }
                 }
             }
@@ -59,7 +59,7 @@ struct IconGridView: View {
         .overlayPreferenceValue(FileDropFrames.self) { anchors in
             GeometryReader { geometry in
                 IconFileDropSurface(app: app, pane: pane,
-                                    targets: anchors.mapValues { geometry[$0] })
+                                    frames: anchors.mapValues { geometry[$0] })
             }
         }
         .focusable()

@@ -2,6 +2,31 @@ import AppKit
 import SwiftUI
 
 extension Regression {
+    /// Optional visual smoke test: capture only the test process's actual popup, not the desktop.
+    static func snapshotFileMenu(_ menu: NSMenu, from view: NSView, destination: URL) {
+        guard let window = view.window else { return }
+        let timer = Timer(timeInterval: 0.7, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                defer { menu.cancelTracking() }
+                let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+                guard let popup = windows.first(where: {
+                    ($0[kCGWindowOwnerPID as String] as? Int32) == getpid()
+                        && ($0[kCGWindowLayer as String] as? Int ?? 0) >= Int(CGWindowLevelForKey(.popUpMenuWindow))
+                }), let id = popup[kCGWindowNumber as String] as? Int else { return }
+                let capture = Process()
+                capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+                capture.arguments = ["-x", "-o", "-l", String(id), destination.path]
+                if (try? capture.run()) != nil { capture.waitUntilExit() }
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        let event = NSEvent.mouseEvent(with: .rightMouseDown, location: NSPoint(x: 110, y: 330),
+                                       modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+                                       context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        NSMenu.popUpContextMenu(menu, with: event, for: view)
+        timer.invalidate()
+    }
+
     static func fileContextActionsTests(_ root: URL) async throws {
         try imageConversionTests(root)
         try await cropResizeTests(root)
@@ -148,9 +173,19 @@ extension Regression {
             guard let item = menu.item(withTitle: command.title), item.image != nil, item.keyEquivalent == key else { return false }
             return key.isEmpty || item.keyEquivalentModifierMask == modifiers
         }
-        let iconMenu = NSHostingMenu(rootView: FileItemMenu(item: FileItem(url: newest), pane: right, app: app))
-        iconMenu.update()
+        let iconMenu = FileMenuImages.hosted { FileItemMenu(item: FileItem(url: newest), pane: right, app: app) }
         for (context, rendered) in [("list", menu), ("icon", iconMenu as NSMenu)] {
+            if #available(macOS 27, *) {
+                try check(rendered.items.filter { $0.image != nil }.allSatisfy { ($0.value(forKey: "preferredImageVisibility") as? NSNumber)?.intValue == 1 },
+                          "\(context) requests visible symbols instead of system-automatic hiding")
+            }
+            try check(presentation(rendered, .copyPath, key: "c", modifiers: [.command, .option])
+                      && presentation(rendered, .moveTo, key: "m", modifiers: [.command, .control])
+                      && presentation(rendered, .open, key: "o", modifiers: .command),
+                      "\(context) exposes real shortcuts for path copy, move and open")
+            if let directory = ProcessInfo.processInfo.environment["FILETILE_CAPTURE_FILE_MENUS"] {
+                snapshotFileMenu(rendered, from: table, destination: URL(fileURLWithPath: directory).appending(path: context + ".png"))
+            }
             try check(presentation(rendered, .copy, key: "c", modifiers: .command)
                       && presentation(rendered, .info, key: "i", modifiers: .command),
                       "\(context) menu exposes native images and Command shortcuts")
@@ -271,6 +306,16 @@ extension Regression {
         NSApp.sendAction(crop.action!, to: crop.target, from: crop)
         try check(app.cropURL == imageA && menu.item(withTitle: "Rotate Left") == nil && menu.item(withTitle: "Rotate Right") == nil,
                   "single-image menu opens the selected image editor and omits both rotation commands")
+        app.cropURL = nil
+        app.activate(right)
+        right.selection = [imageA]
+        let workspaceMenu = NSHostingMenu(rootView: FileSelectionCommands(app: app))
+        workspaceMenu.update()
+        let cropKey = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.control, .command], timestamp: 0,
+                                       windowNumber: window.windowNumber, context: nil, characters: "c", charactersIgnoringModifiers: "c",
+                                       isARepeat: false, keyCode: 8)!
+        try check(workspaceMenu.performKeyEquivalent(with: cropKey) && app.cropURL == imageA,
+                  "Control-Command-C opens Crop for the active pane with no context menu showing")
         app.cropURL = nil
         try await until("archive row is available for extraction") { coordinator.items.contains { $0.url.path == archive.path } }
         let archiveRow = coordinator.items.firstIndex { $0.url.path == archive.path }!

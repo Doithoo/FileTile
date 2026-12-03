@@ -342,8 +342,8 @@ final class AppModel {
 
     func newTab() { activeGroup.newTab() }
 
-    func copyPath() {
-        let sel = active.selection
+    func copyPath(_ selection: Set<URL>? = nil) {
+        let sel = selection ?? active.selection
         guard !sel.isEmpty || active.currentURL.isFileURL else { return }
         let paths = sel.isEmpty
             ? [active.currentURL.path]
@@ -402,9 +402,12 @@ final class AppModel {
         refresh()
     }
 
-    func openTerminal() {
-        guard active.currentURL.isFileURL else { return }
-        NSWorkspace.shared.open([active.currentURL],
+    func openTerminal(for selection: Set<URL> = []) {
+        let folder = selection.min(by: { $0.path < $1.path }).map {
+            FileItem(url: $0).isDirectory ? $0 : $0.deletingLastPathComponent()
+        } ?? active.currentURL
+        guard folder.isFileURL else { return }
+        NSWorkspace.shared.open([folder],
                                 withApplicationAt: URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app"),
                                 configuration: NSWorkspace.OpenConfiguration())
     }
