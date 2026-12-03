@@ -6,7 +6,7 @@
 
 Filetile is a native macOS file manager for working in several folders at once. Keep source files in one pane and a destination in another, expand a folder without losing your place, and press Space to see what’s inside a file or ZIP archive. The interface is built with SwiftUI and AppKit.
 
-**[Download for Apple Silicon](https://github.com/Doithoo/Filetile/releases/latest)** · [Release notes](https://github.com/Doithoo/Filetile/releases) · [Report an issue](https://github.com/Doithoo/Filetile/issues)
+**[Download for Mac (Apple silicon · DMG)](https://github.com/Doithoo/Filetile/releases/latest/download/Filetile-arm64.dmg)** · [Release notes](https://github.com/Doithoo/Filetile/releases) · [Report an issue](https://github.com/Doithoo/Filetile/issues)
 
 ![Filetile with two panes: the Field Guide tab shows an expanded Manuscript folder beside a separate Delivery folder.](docs/images/workspace-en.png)
 
@@ -14,8 +14,8 @@ Filetile is a native macOS file manager for working in several folders at once. 
 
 The published app requires **macOS 26 or later** and a **Mac with Apple silicon**. There is no Intel download. The interface and built-in help are available in English and Simplified Chinese.
 
-1. Open the [latest release](https://github.com/Doithoo/Filetile/releases/latest). Under **Assets**, download `Filetile-<version>-arm64.zip`. The *Source code* archives do not contain the app.
-2. Unzip the download, move **Filetile.app** to **Applications**, then open it from there.
+1. [Download the disk image (DMG)](https://github.com/Doithoo/Filetile/releases/latest/download/Filetile-arm64.dmg) and double-click it to open it in Finder.
+2. Drag **Filetile** onto **Applications** in the same window. After the copy finishes, eject the disk image and open Filetile from Applications.
 3. If macOS blocks the first launch, see [First launch and folder access](#first-launch-and-folder-access). To change the interface language, open **Settings → General → Interface language**, choose a language, then quit and reopen the app.
 
 Already using an earlier version? Use **Check for Updates…** in your existing app to move to Filetile with your settings intact.

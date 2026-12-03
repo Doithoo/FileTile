@@ -6,7 +6,7 @@
 
 Filetile（文件格）是一款原生 macOS 文件管理器，适合经常需要在多个文件夹之间整理资料的人。你可以把源文件和目标目录并排放，在列表里展开子文件夹，或按空格查看文件和 ZIP 压缩包里的内容。界面使用 SwiftUI 和 AppKit 构建。
 
-**[下载 Apple 芯片版](https://github.com/Doithoo/Filetile/releases/latest)** · [版本记录](https://github.com/Doithoo/Filetile/releases) · [反馈问题](https://github.com/Doithoo/Filetile/issues)
+**[下载 Mac 版（Apple 芯片 · DMG）](https://github.com/Doithoo/Filetile/releases/latest/download/Filetile-arm64.dmg)** · [版本记录](https://github.com/Doithoo/Filetile/releases) · [反馈问题](https://github.com/Doithoo/Filetile/issues)
 
 ![Filetile 中文界面：左侧窗格的 Field Guide 标签页展开了 Manuscript 文件夹，右侧窗格独立显示 Delivery 目录。](docs/images/workspace-zh-Hans.png)
 
@@ -14,8 +14,8 @@ Filetile（文件格）是一款原生 macOS 文件管理器，适合经常需�
 
 发布版适用于搭载 **Apple 芯片**、运行 **macOS 26 或更高版本**的 Mac，目前不提供 Intel 安装包。应用界面和内置帮助均支持简体中文和英文。
 
-1. 打开[最新版本](https://github.com/Doithoo/Filetile/releases/latest)，在 **Assets** 下下载 `Filetile-<版本号>-arm64.zip`。标为 *Source code* 的压缩包只有源码，不含可直接运行的应用。
-2. 解压，把 **Filetile.app** 拖入“应用程序”文件夹，再从那里打开。
+1. [下载 DMG 安装包](https://github.com/Doithoo/Filetile/releases/latest/download/Filetile-arm64.dmg)，双击后会在 Finder 中打开。
+2. 将 **Filetile** 拖到同一窗口里的 **Applications（应用程序）**。复制完成后推出磁盘映像，再从“应用程序”打开 Filetile。
 3. 如果 macOS 阻止首次打开，请见[首次打开与文件夹权限](#首次打开与文件夹权限)。应用默认跟随系统语言；若要切换，进入**设置 → 通用 → 界面语言**，选择后退出并重新打开应用。
 
 如果你已安装早期版本，直接在旧版中选择**检查更新…** 即可升级到 Filetile 并保留设置。

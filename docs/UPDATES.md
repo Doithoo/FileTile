@@ -16,7 +16,7 @@ The signed feed specifies an increasing numeric build, Apple Silicon hardware an
 2. Write `docs/releases/<version>.md`. Keep release descriptions suitable for Filetile users.
 3. Run `python3 scripts/build.py --test`. For updater changes, also run `python3 scripts/test-updater.py`.
 4. Commit the intended source changes with an English Conventional Commit, then push the branch to `origin` (`Doithoo/Filetile`). Do not create an upstream pull request.
-5. Run `python3 scripts/release.py`. It requires a clean checkout, runs regression checks, builds, verifies the application signature, creates a ZIP preserving framework symlinks, signs both archive and appcast, and records the source commit plus checksums under `.build/releases/<version>/`.
+5. Run `python3 scripts/release.py`. It requires a clean checkout, runs regression checks, builds, verifies the application signature, creates the signed ZIP and appcast, builds a compressed read-only DMG from that same ZIP, mounts it to verify the application signature, contents and Applications shortcut, and records the source commit plus checksums under `.build/releases/<version>/`.
 6. Run `python3 scripts/release.py --publish`. It verifies the prepared files, signing key, pushed source commit and increasing build; uploads to a draft release; checks the uploaded assets; then makes the release public and latest. Interrupted uploads leave a draft that can be retried. Published versions are immutable: use a new version for any correction.
 
 Git commits alone do not create installable updates. Complete the release steps after each improvement that should reach the installed app. Publishing never needs access to the upstream repository and creates no pull request there.
@@ -45,7 +45,7 @@ The release preparation command uses `scripts/build.py`, which embeds the full v
 
 ## Branding and continuity
 
-Product name and executable are defined in `scripts/release-config.json`. The native interface uses `Filetile/ProductInfo.swift`; keep Xcode product settings aligned. Published releases are titled `Filetile <version>` and contain `Filetile-<version>-arm64.zip`. Historical release tags and notes are retained unchanged. Use `scripts/build.py` and `scripts/release.py`; the obsolete personal-build wrappers have been removed.
+Product name and executable are defined in `scripts/release-config.json`. The native interface uses `Filetile/ProductInfo.swift`; keep Xcode product settings aligned. Published releases are titled `Filetile <version>` and offer `Filetile-arm64.dmg` for first-time installation and `Filetile-<version>-arm64.zip` for Sparkle. Keep the DMG filename stable for the README’s latest-download link; release notes link to the specific tag. Starting with the next release after 0.29.5, both downloads are listed in `SHA256SUMS`. For 0.29.5 the DMG was added after publication; its checksum is in the release description. Historical release tags and notes are retained unchanged. Use `scripts/build.py` and `scripts/release.py`; the obsolete personal-build wrappers have been removed.
 
 Version `0.3.0` / build `3` follows `0.2.0-personal.2` / build `2`. Sparkle compares numeric builds, so the branding change does not interrupt upgrading.
 

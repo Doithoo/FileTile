@@ -6,11 +6,13 @@ from datetime import datetime, timezone
 from email.utils import format_datetime
 import hashlib
 import json
+import os
 from pathlib import Path
 import platform
 import plistlib
 import subprocess
 import sys
+import tempfile
 import urllib.request
 import urllib.parse
 import xml.etree.ElementTree as ET
@@ -27,6 +29,46 @@ def run(*args, **kwargs):
 
 def capture(*args):
     return subprocess.check_output(list(args), cwd=ROOT, text=True).strip()
+
+
+DMG_NAME = f"{PRODUCT_NAME}-arm64.dmg"  # Stable filename for releases/latest/download.
+
+
+def make_dmg(archive, destination):
+    """Package the signed ZIP's exact app for drag-to-Applications installation."""
+    with tempfile.TemporaryDirectory() as directory:
+        temp = Path(directory)
+        contents = temp / "contents"
+        contents.mkdir()
+        run("ditto", "-x", "-k", str(archive), str(contents))
+        app = contents / f"{PRODUCT_NAME}.app"
+        if set(contents.iterdir()) != {app}:
+            raise RuntimeError("Expected exactly one application in the release archive")
+        code_signing.verify(app)
+        (contents / "Applications").symlink_to("/Applications")
+        image = temp / DMG_NAME
+        run("hdiutil", "create", "-quiet", "-format", "UDZO", "-fs", "HFS+",
+            "-volname", PRODUCT_NAME, "-srcfolder", str(contents), str(image))
+        run("hdiutil", "verify", "-quiet", str(image))
+        mount = temp / "mounted"
+        mount.mkdir()
+        run("hdiutil", "attach", "-quiet", "-readonly", "-nobrowse", "-mountpoint", str(mount), str(image))
+        try:
+            if os.readlink(mount / "Applications") != "/Applications":
+                raise RuntimeError("Invalid Applications shortcut on the disk image")
+            code_signing.verify(mount / app.name)
+            run("diff", "-qr", "--no-dereference", str(app), str(mount / app.name))
+        finally:
+            run("hdiutil", "detach", "-quiet", str(mount))
+        # The output may be on another volume.
+        run("ditto", str(image), str(destination))
+
+
+def github_notes(notes, tag):
+    url = f"https://github.com/{CONFIG['repository']}/releases/download/{tag}/{DMG_NAME}"
+    return (f"**[下载 Mac 版（Apple 芯片） / Download for Mac (Apple silicon)]({url})**\n\n"
+            f"打开 DMG，将 **{PRODUCT_NAME}** 拖入 **Applications（应用程序）**。  \n"
+            f"Open the DMG and drag **{PRODUCT_NAME}** into **Applications**.\n\n" + notes)
 
 
 def make_feed(archive, signature, notes, destination, *, version=None, build=None, download_url=None):
@@ -69,6 +111,7 @@ def main():
     output = ROOT / ".build/releases" / CONFIG["version"]
     tag = "v" + CONFIG["version"]
     archive = output / f"{PRODUCT_NAME}-{CONFIG['version']}-arm64.zip"
+    dmg = output / DMG_NAME
     feed = output / "appcast.xml"
     manifest = output / "release.json"
     notes = args.notes.read_text()
@@ -97,11 +140,12 @@ def main():
         run("ditto", "-c", "-k", "--keepParent", "--norsrc", "--noextattr", str(app), str(archive))
         signature = capture(sign, "--account", account, "-p", str(archive))
         run(sign, "--account", account, "--verify", str(archive), signature)
+        make_dmg(archive, dmg)
         make_feed(archive, signature, notes, feed)
         run(sign, "--account", account, str(feed))
         run(sign, "--account", account, "--verify", str(feed))
         (output / "release-notes.md").write_text(notes)
-        hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in [archive, feed, output / "release-notes.md"]}
+        hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in [archive, dmg, feed, output / "release-notes.md"]}
         (output / "SHA256SUMS").write_text("".join(f"{digest}  {name}\n" for name, digest in hashes.items()))
         bundle_bytes = sum(p.stat().st_size for p in app.rglob("*") if not p.is_symlink() and p.is_file())
         print(f"Size (bytes): bundle files {bundle_bytes:,}, download {archive.stat().st_size:,}")
@@ -115,6 +159,8 @@ def main():
         raise RuntimeError("Prepared release does not match HEAD; prepare it again")
     if prepared.get("designated_requirement") != code_signing.requirement():
         raise RuntimeError("Prepared release code identity does not match the configured certificate")
+    if dmg.name not in prepared["files"]:
+        raise RuntimeError("Prepared release has no verified installer; prepare it again")
     for name, expected in prepared["files"].items():
         if hashlib.sha256((output / name).read_bytes()).hexdigest() != expected:
             raise RuntimeError(f"Prepared release asset changed: {name}")
@@ -144,7 +190,7 @@ def main():
     if len(candidates) > 1:
         raise RuntimeError("Multiple matching drafts exist; resolve them before publishing")
     fields = {"tag_name": tag, "target_commitish": revision, "draft": True, "name": title,
-              "body": (output / "release-notes.md").read_text(), "prerelease": False}
+              "body": github_notes((output / "release-notes.md").read_text(), tag), "prerelease": False}
     if candidates:
         draft = candidates[0]
     else:
@@ -157,14 +203,16 @@ def main():
     run("gh", "api", f"repos/{repo}/releases/{release_id}", "--method", "PATCH", "--input", "-",
         input=json.dumps(fields), text=True, capture_output=True)
     assets_by_name = {asset["name"]: asset for asset in draft.get("assets", [])}
-    for path, content_type in [(archive, "application/zip"), (feed, "application/xml"), (output / "SHA256SUMS", "text/plain")]:
+    uploads = [(dmg, "application/x-apple-diskimage"), (archive, "application/zip"),
+               (feed, "application/xml"), (output / "SHA256SUMS", "text/plain")]
+    for path, content_type in uploads:
         if path.name in assets_by_name:
             run("gh", "api", f"repos/{repo}/releases/assets/{assets_by_name[path.name]['id']}", "--method", "DELETE", capture_output=True)
         upload_url = f"https://uploads.github.com/repos/{repo}/releases/{release_id}/assets?" + urllib.parse.urlencode({"name": path.name})
         run("gh", "api", upload_url, "--method", "POST", "-H", f"Content-Type: {content_type}", "--input", str(path), capture_output=True)
     uploaded = json.loads(capture("gh", "api", f"repos/{repo}/releases/{release_id}"))
     assets = {a["name"]: a for a in uploaded["assets"]}
-    for path in [archive, feed, output / "SHA256SUMS"]:
+    for path, _ in uploads:
         asset = assets.get(path.name)
         if not asset or asset["size"] != path.stat().st_size:
             raise RuntimeError("Uploaded assets are incomplete; release remains a draft")
