@@ -16,7 +16,9 @@ The published app requires **macOS 26 or later** and a **Mac with Apple silicon*
 
 1. [Download the disk image (DMG)](https://github.com/Doithoo/Filetile/releases/latest/download/Filetile-arm64.dmg) and double-click it to open it in Finder.
 2. Drag **Filetile** onto **Applications** in the same window. After the copy finishes, eject the disk image and open Filetile from Applications.
-3. If macOS blocks the first launch, see [First launch and folder access](#first-launch-and-folder-access). To change the interface language, open **Settings → General → Interface language**, choose a language, then quit and reopen the app.
+3. If macOS cannot verify the developer on first launch and you trust the copy downloaded from this project, go to **System Settings → Privacy & Security → Security → Open Anyway**, then confirm. Skip this step if Filetile opens normally.
+
+To change the interface language, open **Settings → General → Interface language**, choose a language, then quit and reopen the app.
 
 Already using an earlier version? Use **Check for Updates…** in your existing app to move to Filetile with your settings intact.
 
@@ -56,7 +58,7 @@ For more tools, including duplicate detection, saved searches and image conversi
 
 ## First launch and folder access
 
-**macOS blocked the app.** Published builds use the maintainer’s persistent signing certificate; they are not Developer ID signed or notarized by Apple. If you downloaded the release from this repository and trust it, try opening it once, then look for **Open Anyway** in **System Settings → Privacy & Security**. There is no need to disable Gatekeeper.
+**Why might macOS block the first launch?** Filetile uses the maintainer’s signing certificate and is not Developer ID signed or notarized by Apple. The **Open Anyway** exception applies to this app and appears after you try to open it. If the alert says the app is damaged or will damage your computer, do not override it. See [Apple’s guidance](https://support.apple.com/en-us/102445).
 
 **Trash or a protected folder won’t open.** In **Filetile → Settings → Folder Access**, use **Reveal Current App** to identify the installed copy. If the location requires Full Disk Access, add that copy in **System Settings → Privacy & Security → Full Disk Access**, then quit and reopen Filetile. macOS controls these permissions.
 

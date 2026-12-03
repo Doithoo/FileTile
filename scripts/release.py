@@ -68,7 +68,12 @@ def github_notes(notes, tag):
     url = f"https://github.com/{CONFIG['repository']}/releases/download/{tag}/{DMG_NAME}"
     return (f"**[下载 Mac 版（Apple 芯片） / Download for Mac (Apple silicon)]({url})**\n\n"
             f"打开 DMG，将 **{PRODUCT_NAME}** 拖入 **Applications（应用程序）**。  \n"
-            f"Open the DMG and drag **{PRODUCT_NAME}** into **Applications**.\n\n" + notes)
+            f"Open the DMG and drag **{PRODUCT_NAME}** into **Applications**.\n\n"
+            "首次打开：本应用未经 Apple 公证。如果 macOS 提示无法验证开发者，且你信任此下载，"
+            "请在尝试打开后前往 **系统设置 → 隐私与安全性 → 安全性 → 仍要打开** 并确认。  \n"
+            "First launch: this app is not notarized by Apple. If macOS cannot verify the developer "
+            "and you trust this download, try opening the app, then choose "
+            "**System Settings → Privacy & Security → Security → Open Anyway** and confirm.\n\n" + notes)
 
 
 def make_feed(archive, signature, notes, destination, *, version=None, build=None, download_url=None):
