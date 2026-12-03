@@ -28,7 +28,10 @@ def main():
                         help="Keep temporary fixture files after a successful run for inspection")
     args = parser.parse_args()
     dependency = sparkle()
-    root = Path(tempfile.mkdtemp(prefix="updater-fixtures-", dir=ROOT / ".build"))
+    # A checkout can live in Downloads or Documents. Do not launch fixture apps
+    # or ask Sparkle to install updates in a user-protected directory.
+    temp_dir = subprocess.check_output(["/usr/bin/getconf", "DARWIN_USER_TEMP_DIR"], text=True).strip()
+    root = Path(tempfile.mkdtemp(prefix="filetile-updater-", dir=temp_dir))
     try:
         run_tests(root, dependency)
     except BaseException:
@@ -68,17 +71,16 @@ def run_tests(root, dependency):
             bundle_id = "com.doithoo.Filetile.UpdateProbe." + uuid.uuid4().hex
             log = case / "probe.log"
             feed = case / "appcast.xml"
-            # Exercise both an older renamed bundle and a case-only rename on APFS.
-            rename_from = {"renamed": ("Filetor Pro", "FiletorPro", "0.15.8"),
+            # Simulate the old on-disk layout without advertising a retired
+            # display name to Launch Services or macOS permission dialogs.
+            rename_from = {"renamed": ("Filetile Previous", "FiletilePrevious", "0.15.8"),
                            "spelling": ("FileTile", "FileTile", "0.29.4")}.get(mode)
-            current = CONFIG["product_name"]
-            old_name, old_exe, old_version = rename_from or ("Filetile Update Probe", "UpdateProbe", "1")
-            new_name, new_exe = (current, CONFIG["executable"]) if rename_from else (old_name, old_exe)
+            new_name, new_exe = CONFIG["product_name"], CONFIG["executable"]
+            old_name, old_exe, old_version = rename_from or (new_name, new_exe, "1")
             app = case / "installed" / (old_name + ".app")
             candidate = case / "candidate" / (new_name + ".app")
             for bundle, build in [(app, "1"), (candidate, "2")]:
                 executable_name = old_exe if build == "1" else new_exe
-                product_name = old_name if build == "1" else new_name
                 version = old_version if build == "1" else CONFIG["version"] if rename_from else build
                 macos = bundle / "Contents/MacOS"
                 macos.mkdir(parents=True)
@@ -86,8 +88,8 @@ def run_tests(root, dependency):
                 frameworks = bundle / "Contents/Frameworks"
                 frameworks.mkdir()
                 subprocess.run(["ditto", str(dependency / "Sparkle.framework"), str(frameworks / "Sparkle.framework")], check=True)
-                info = {"CFBundleIdentifier": bundle_id, "CFBundleExecutable": executable_name, "CFBundleName": product_name,
-                        "CFBundleDisplayName": product_name,
+                info = {"CFBundleIdentifier": bundle_id, "CFBundleExecutable": executable_name, "CFBundleName": new_name,
+                        "CFBundleDisplayName": new_name,
                         "CFBundlePackageType": "APPL", "CFBundleVersion": build, "CFBundleShortVersionString": version,
                         "LSMinimumSystemVersion": "26.0", "LSUIElement": True, "ProbeLog": str(log), "ProbeMode": mode,
                         "SUFeedURL": base_url + f"/{mode}/appcast.xml", "SUPublicEDKey": CONFIG["public_ed_key"],
@@ -112,7 +114,10 @@ def run_tests(root, dependency):
                 feed.write_text(feed.read_text().replace("Native updater integration fixture", "Modified untrusted release notes"))
             elif mode == "unreachable":
                 feed.unlink()
-            process = subprocess.Popen([str(app / "Contents/MacOS" / old_exe)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            def launch(exe):
+                return subprocess.Popen([str(app / "Contents/MacOS" / exe)], cwd=case,
+                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            process = launch(old_exe)
             deadline = time.monotonic() + 75
             reopened = False
             try:
@@ -123,14 +128,20 @@ def run_tests(root, dependency):
                         info_path = app / "Contents/Info.plist"
                         if info_path.exists() and plistlib.loads(info_path.read_bytes())["CFBundleVersion"] == "2":
                             subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
-                            process = subprocess.Popen([str(app / "Contents/MacOS/UpdateProbe")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                            process = launch(new_exe)
                             reopened = True
                     if any(marker in text for marker in ["INSTALLED_PREFERENCES_PRESERVED", "PREFERENCES_LOST", "UPDATE_ERROR:", "START_ERROR:", "NO_UPDATE", "SETTINGS_ERROR:"]):
                         break
                     time.sleep(0.2)
                 else:
                     raise RuntimeError(f"{mode} timed out: {text}")
-                if mode in ["valid", "signature_migration", "renamed", "spelling", "automatic"]:
+                updated = mode in ["valid", "signature_migration", "renamed", "spelling", "automatic"]
+                launches = [line for line in text.splitlines() if line.startswith("LAUNCHED:")]
+                expected = [f"LAUNCHED: 1 | {old_exe} | {new_name}"]
+                if updated:
+                    expected.append(f"LAUNCHED: 2 | {new_exe} | {new_name}")
+                assert launches == expected, (expected, text)
+                if updated:
                     if mode == "automatic":
                         assert "COMBINED_SETTINGS_VERIFIED" in text, text
                         assert "INSTALL_ON_QUIT" in text, text
@@ -146,7 +157,6 @@ def run_tests(root, dependency):
                         assert info["CFBundleDisplayName"] == new_name
                         assert info["CFBundleShortVersionString"] == CONFIG["version"]
                         assert info["CFBundleExecutable"] == new_exe
-                        assert ("LAUNCHED: " + new_exe) in text, text
                         # exists() alone cannot verify spelling on case-insensitive disks.
                         assert [p.name for p in (installed[0] / "Contents/MacOS").iterdir()] == [new_exe]
                 elif mode == "no_update":

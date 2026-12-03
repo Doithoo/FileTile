@@ -31,7 +31,10 @@ final class ProbeDriver: NSObject, NSApplicationDelegate, SPUUserDriver, SPUUpda
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        log("LAUNCHED: \(Bundle.main.executableURL!.lastPathComponent)")
+        let build = info["CFBundleVersion"] as! String
+        let executable = Bundle.main.executableURL!.lastPathComponent
+        let displayName = NSRunningApplication.current.localizedName ?? "<unknown>"
+        log("LAUNCHED: \(build) | \(executable) | \(displayName)")
         if info["CFBundleVersion"] as? String == "2" {
             log(UserDefaults.standard.string(forKey: "toolbar.fixture") == "customized toolbar survives update" ? "INSTALLED_PREFERENCES_PRESERVED" : "PREFERENCES_LOST")
             NSApp.terminate(nil)
