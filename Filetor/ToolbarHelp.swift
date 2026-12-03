@@ -5,10 +5,12 @@ import AppKit
 /// The view never consumes clicks or interferes with toolbar dragging/popovers.
 struct ToolbarHelp: NSViewRepresentable {
     let text: String
+    var identifier: NSUserInterfaceItemIdentifier? = nil
 
     func makeNSView(context: Context) -> ToolbarHelpView { ToolbarHelpView() }
 
     func updateNSView(_ view: ToolbarHelpView, context: Context) {
+        view.identifier = identifier
         if view.toolTip != text { view.toolTip = text }
     }
 }
@@ -19,8 +21,8 @@ final class ToolbarHelpView: NSView {
 }
 
 extension View {
-    func toolbarHelp(_ text: String) -> some View {
-        background(ToolbarHelp(text: text))
+    func toolbarHelp(_ text: String, identifier: NSUserInterfaceItemIdentifier? = nil) -> some View {
+        background(ToolbarHelp(text: text, identifier: identifier))
             .accessibilityHint(text)
     }
 }

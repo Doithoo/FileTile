@@ -178,6 +178,8 @@ struct TabStrip: View {
     let group: PaneGroup
     let app: AppModel
     @AppStorage("textSize") private var textSize = 1
+    @State private var hoveredTab: UUID?
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     private var closeTitle: String {
         group.tabs.count > 1 ? L10n.tr("Close Tab") : (app.groups.count > 1 ? L10n.tr("Close Pane") : L10n.tr("Close Window"))
     }
@@ -196,14 +198,21 @@ struct TabStrip: View {
                             let name = tab.title
                             HStack(spacing: 6) {
                                 Text(name).lineLimit(1)
-                                Button { app.closeTab(in: group, at: i) } label: {
-                                    Image(systemName: "xmark").font(.caption2)
-                                        .frame(width: 20, height: 20)
-                                        .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel(closeTitle)
-                                .toolbarHelp(closeTitle)
+                                    .toolbarHelp(tab.currentURL.isFileURL ? tab.currentURL.path : name, identifier: .init("tab-title-" + tab.id.uuidString))
+                                // Reserve the close slot so hovering never shifts adjacent tabs.
+                                Color.clear.frame(width: 20, height: 20)
+                                    .overlay {
+                                        if hoveredTab == tab.id || voiceOverEnabled {
+                                            Button { app.closeTab(in: group, at: i) } label: {
+                                                Image(systemName: "xmark").font(.caption2)
+                                                    .frame(width: 20, height: 20)
+                                                    .contentShape(Rectangle())
+                                            }
+                                            .buttonStyle(.plain)
+                                            .accessibilityLabel(closeTitle)
+                                            .toolbarHelp(closeTitle)
+                                        }
+                                    }
                             }
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
@@ -211,6 +220,10 @@ struct TabStrip: View {
                             .background(i == group.selected ? Color.primary.opacity(0.12) : Color.clear,
                                         in: RoundedRectangle(cornerRadius: 6))
                             .contentShape(Rectangle())
+                            .onHover { inside in
+                                if inside { hoveredTab = tab.id }
+                                else if hoveredTab == tab.id { hoveredTab = nil }
+                            }
                             .onTapGesture { group.selected = i; app.activate(tab) }
                             .draggable(tab.id.uuidString)
                             .dropDestination(for: String.self) { values, _ in

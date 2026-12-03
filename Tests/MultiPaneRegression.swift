@@ -166,7 +166,7 @@ extension Regression {
         try splitMenu(tables()[0], .vertical)
         try await until("vertical split UI") { tables().count == 2 }
         try splitMenu(tables()[0], .horizontal)
-        try await until("nested split UI") { tables().count == 3 && help("Close Pane").count == 3 }
+        try await until("nested split UI") { tables().count == 3 }
         try await Task.sleep(for: .milliseconds(200))
         let frames = tables().map { $0.convert($0.bounds, to: host) }
         try check(frames.filter { $0.width > 280 && $0.height > 100 }.count == 3
@@ -237,8 +237,8 @@ extension Regression {
         app.chooseOtherPane(from: app.active, title: "Choose Pane") { picked = $0.id }
         let visibleChoice = app.pendingPaneChoice!
         let target = visibleChoice.destinations.first { $0.directory == b }!
-        try await until("destination picker UI") { !help(b.path).isEmpty }
-        click(help(b.path)[0])
+        try await until("destination picker UI") { help(b.path).contains { $0.identifier == nil } }
+        click(help(b.path).first { $0.identifier == nil }!)
         try await until("destination picker click") { app.pendingPaneChoice == nil }
         try check(picked == target.id, "destination picker receives a real click and selects the displayed group")
         try await Task.sleep(for: .milliseconds(200))
@@ -254,11 +254,43 @@ extension Regression {
             host.cacheDisplay(in: host.bounds, to: bitmap)
             try bitmap.representation(using: .png, properties: [:])?.write(to: output)
         }
+        func hover(_ point: NSPoint) {
+            warpPointer(window.convertPoint(toScreen: point))
+            window.sendEvent(NSEvent.mouseEvent(with: .mouseMoved, location: point, modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, eventNumber: 0, clickCount: 0, pressure: 0)!)
+        }
+        func hoverTab(_ closeTitle: String, tab: PaneModel? = nil) async throws {
+            let id = NSUserInterfaceItemIdentifier("tab-title-" + (tab ?? app.active).id.uuidString)
+            func tabLabel() -> ToolbarHelpView? {
+                descendants(host).compactMap { $0 as? ToolbarHelpView }.first { $0.identifier == id && !$0.visibleRect.isEmpty }
+            }
+            try await until("updated tab layout") { tabLabel() != nil && tables().count == app.visibleGroups.count }
+            host.layoutSubtreeIfNeeded()
+            let label = tabLabel()!
+            let frame = label.convert(label.bounds, to: nil)
+            let away = NSPoint(x: frame.midX, y: frame.midY - 70)
+            hover(away)
+            try await until("close controls hidden outside tab strip") { help(closeTitle).isEmpty }
+            hover(NSPoint(x: frame.midX, y: frame.midY))
+            try await until("only hovered tab has a close control") { help(closeTitle).count == 1 }
+            try check(label.convert(label.bounds, to: nil) == frame, "tab title stays in place when revealing close")
+        }
+        try await hoverTab("Close Pane")
         click(help("Close Pane")[0])
         try await until("single tab close click") { app.groups.count == 2 && tables().count == 2 }
         try check(app.layout.valid(for: app.groups.map(\.id)), "single-tab close button removes a pane through a real mouse click")
+        try await hoverTab("Close Pane")
         click(help("Close Pane")[0])
-        try await until("last pane UI") { app.groups.count == 1 && help("Close Window").count == 1 }
+        try await until("last pane UI") { app.groups.count == 1 }
+        let lastGroup = app.activeGroup, originalTab = lastGroup.current
+        lastGroup.newTab(at: scratch)
+        let selected = lastGroup.current
+        try await hoverTab("Close Tab", tab: originalTab)
+        try check(lastGroup.current === selected, "hovering an inactive tab does not select it")
+        click(help("Close Tab")[0])
+        try await until("inactive tab closes without changing selection") { lastGroup.tabs.count == 1 && lastGroup.current === selected }
+        try await hoverTab("Close Window")
         click(help("Close Window")[0])
         try await until("last tab closes window") { !window.isVisible }
         try check(app.groups.count == 1, "closing the last tab closes the window without creating an empty workspace")
