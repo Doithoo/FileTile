@@ -11,7 +11,7 @@ extension Regression {
         _ = try file(directory, ".hidden")
         let package = try folder(directory, "Fixture.app")
         let bundleContents = try folder(package, "Contents")
-        try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "com.filetor.preview.fixture", "CFBundlePackageType": "APPL"],
+        try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "com.filetile.preview.fixture", "CFBundlePackageType": "APPL"],
                                            format: .xml, options: 0).write(to: bundleContents.appending(path: "Info.plist"))
         let link = directory.appending(path: "Folder link")
         try fm.createSymbolicLink(at: link, withDestinationURL: nested)

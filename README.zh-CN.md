@@ -1,26 +1,26 @@
 <img src="docs/images/filetile.png" width="72" height="72" alt="">
 
-# FileTile · 文件格
+# Filetile · 文件格
 
 [English](README.md) · **简体中文**
 
-FileTile（文件格）是一款原生 macOS 文件管理器，适合经常需要在多个文件夹之间整理资料的人。你可以把源文件和目标目录并排放，在列表里展开子文件夹，或按空格查看文件和 ZIP 压缩包里的内容。界面使用 SwiftUI 和 AppKit 构建。
+Filetile（文件格）是一款原生 macOS 文件管理器，适合经常需要在多个文件夹之间整理资料的人。你可以把源文件和目标目录并排放，在列表里展开子文件夹，或按空格查看文件和 ZIP 压缩包里的内容。界面使用 SwiftUI 和 AppKit 构建。
 
-**[下载 Apple 芯片版](https://github.com/Doithoo/FileTile/releases/latest)** · [版本记录](https://github.com/Doithoo/FileTile/releases) · [反馈问题](https://github.com/Doithoo/FileTile/issues)
+**[下载 Apple 芯片版](https://github.com/Doithoo/Filetile/releases/latest)** · [版本记录](https://github.com/Doithoo/Filetile/releases) · [反馈问题](https://github.com/Doithoo/Filetile/issues)
 
-![FileTile 中文界面：左侧窗格的 Field Guide 标签页展开了 Manuscript 文件夹，右侧窗格独立显示 Delivery 目录。](docs/images/workspace-zh-Hans.png)
+![Filetile 中文界面：左侧窗格的 Field Guide 标签页展开了 Manuscript 文件夹，右侧窗格独立显示 Delivery 目录。](docs/images/workspace-zh-Hans.png)
 
 ## 安装与更新
 
 发布版适用于搭载 **Apple 芯片**、运行 **macOS 26 或更高版本**的 Mac，目前不提供 Intel 安装包。应用界面和内置帮助均支持简体中文和英文。
 
-1. 打开[最新版本](https://github.com/Doithoo/FileTile/releases/latest)，在 **Assets** 下下载 `FileTile-<版本号>-arm64.zip`。标为 *Source code* 的压缩包只有源码，不含可直接运行的应用。
-2. 解压，把 **FileTile.app** 拖入“应用程序”文件夹，再从那里打开。
+1. 打开[最新版本](https://github.com/Doithoo/Filetile/releases/latest)，在 **Assets** 下下载 `Filetile-<版本号>-arm64.zip`。标为 *Source code* 的压缩包只有源码，不含可直接运行的应用。
+2. 解压，把 **Filetile.app** 拖入“应用程序”文件夹，再从那里打开。
 3. 如果 macOS 阻止首次打开，请见[首次打开与文件夹权限](#首次打开与文件夹权限)。应用默认跟随系统语言；若要切换，进入**设置 → 通用 → 界面语言**，选择后退出并重新打开应用。
 
-如果你已安装 **Filetor Pro**，直接在旧版中选择**检查更新…** 即可升级到 FileTile 并保留设置。
+如果你已安装早期版本，直接在旧版中选择**检查更新…** 即可升级到 Filetile 并保留设置。
 
-以后可从 **FileTile → 检查更新…** 手动升级，也可在**设置 → 更新**中开启**自动检查并安装更新**。Sparkle 会验证更新清单和安装包的签名。自动更新在退出应用时安装，无需手动覆盖旧版。
+以后可从 **Filetile → 检查更新…** 手动升级，也可在**设置 → 更新**中开启**自动检查并安装更新**。Sparkle 会验证更新清单和安装包的签名。自动更新在退出应用时安装，无需手动覆盖旧版。
 
 ## 从双窗格开始
 
@@ -39,8 +39,8 @@ FileTile（文件格）是一款原生 macOS 文件管理器，适合经常需�
 | 工具 | 能做什么 |
 | --- | --- |
 | 拖动文件 | 拖进同一卷上的文件夹默认移动，拖到其他卷默认复制。来源允许时，按住 ⌥ 可复制，按住 ⌘ 可移动。 |
-| 整理文件 | 通过右键菜单拷贝、剪切、粘贴、移动到指定目录、批量重命名或新建文本文件。右键点击项目或空白处，选择「撤销」即可撤销当前窗口最近一次可撤销的文件操作。点击侧栏「最近」会在当前窗格中显示最近访问的文件和文件夹，支持列表和图标视图。侧栏还可访问收藏夹、已挂载的磁盘和废纸篓。点击「新建标签…」无需选中文件即可创建命名标签；「所有标签」包括七种标准标签、在 FileTile 中创建或浏览文件时发现的标签，也包括从侧栏移除的标签。目录还会显示 Spotlight 在本机已索引文件上找到的标签。 |
-| 创建加密副本 | 右键选择**创建加密副本…**，为一个或多个文件、文件夹生成可分享的 7z 包。内容和包内文件名均受密码保护，外层包名仍可见。在 FileTile 中双击可就地解密或另选目录，已有同名项目会保留。经常编辑或需要完整保留 Mac 元数据时，请使用保险库。 |
+| 整理文件 | 通过右键菜单拷贝、剪切、粘贴、移动到指定目录、批量重命名或新建文本文件。右键点击项目或空白处，选择「撤销」即可撤销当前窗口最近一次可撤销的文件操作。点击侧栏「最近」会在当前窗格中显示最近访问的文件和文件夹，支持列表和图标视图。侧栏还可访问收藏夹、已挂载的磁盘和废纸篓。点击「新建标签…」无需选中文件即可创建命名标签；「所有标签」包括七种标准标签、在 Filetile 中创建或浏览文件时发现的标签，也包括从侧栏移除的标签。目录还会显示 Spotlight 在本机已索引文件上找到的标签。 |
+| 创建加密副本 | 右键选择**创建加密副本…**，为一个或多个文件、文件夹生成可分享的 7z 包。内容和包内文件名均受密码保护，外层包名仍可见。在 Filetile 中双击可就地解密或另选目录，已有同名项目会保留。经常编辑或需要完整保留 Mac 元数据时，请使用保险库。 |
 | 保险库 | 从**文件 → 新建保险库…**创建带密码的加密映像，可保存在本机或外置磁盘上。点击侧栏保险库在当前窗格浏览，点路径栏的锁即可锁定所有窗口中的这个库。忘记密码无法恢复。 |
 | 网络共享 | 从侧栏**共享 → 连接服务器**进入。可挂载 SMB、WebDAV（HTTPS 或 HTTP）、NFS、只读 FTP，在当前窗格或侧栏“设备”中浏览。可以粘贴完整地址，也可以选择类型后输入主机和路径。SFTP 使用已注册的外部客户端，不会挂载磁盘。 |
 | 批量重命名 | 选中多个项目，右键选择**重命名…**。点「＋」组合原名、上级文件夹、日期或编号，可叠加查找替换和大小写规则。例：名称填 `照片-[C]`，扩展名保留 `[E]`，编号位数选 3，预览即显示 `照片-001.jpg` 等新名称。确认后整批操作可一次撤销。 |
@@ -52,13 +52,13 @@ FileTile（文件格）是一款原生 macOS 文件管理器，适合经常需�
 | 预览 | 内置预览支持文件夹、ZIP 文件列表、常见文本与源代码、Markdown、JSON 和属性列表（plist）。图片、PDF 等受支持的媒体使用 macOS 系统快速查看。预览 ZIP 时只列出条目，无需解压。 |
 | 压缩与解压 | 选中项目，右键选择**压缩为 → ZIP、7z、TAR.GZ、TAR.XZ 或 TAR**，即可在原文件所在目录生成一个归档。列表中展开的子文件夹也遵循此规则；跨目录选择时会询问保存位置。选择**解压 → 解压到此处**，将内容直接放到各压缩包旁，或用**解压到指定文件夹…**选择目的地。保留包内目录结构；遇到同名文件或文件夹会自动编号，不覆盖、不合并。支持解压上述格式、以 bzip2 压缩的 TAR 及单独的 gzip、bzip2 文件。遇到 RAR、其他加密格式或分卷压缩包，请通过**打开方式**选择已安装的兼容应用，也可点“其他…”手动选择。 |
 
-查找重复文件、保存搜索、转换图片等工具的用法，可在**帮助 → FileTile 帮助**中查阅。使用指南和快捷键参考均可离线查看。
+查找重复文件、保存搜索、转换图片等工具的用法，可在**帮助 → Filetile 帮助**中查阅。使用指南和快捷键参考均可离线查看。
 
 ## 首次打开与文件夹权限
 
 **macOS 提示无法打开应用。** 发布版使用维护者固定的代码签名证书，未使用 Apple Developer ID 签名，也未经 Apple 公证。如果确认安装包来自本仓库且信任它，请先尝试打开一次，再到**系统设置 → 隐私与安全性**查看“仍要打开”选项。无需关闭系统安全防护。
 
-**废纸篓或受保护目录打不开。** 在 **FileTile → 设置 → 文件夹访问权限**中点击**显示当前应用位置**，确认正在运行的是哪一份应用。如果该位置需要完全磁盘访问权限，请在**系统设置 → 隐私与安全性 → 完全磁盘访问权限**中添加这一份应用，然后退出并重新打开 FileTile。授权由 macOS 管理。
+**废纸篓或受保护目录打不开。** 在 **Filetile → 设置 → 文件夹访问权限**中点击**显示当前应用位置**，确认正在运行的是哪一份应用。如果该位置需要完全磁盘访问权限，请在**系统设置 → 隐私与安全性 → 完全磁盘访问权限**中添加这一份应用，然后退出并重新打开 Filetile。授权由 macOS 管理。
 
 文件操作在本机执行。检查更新会连接 GitHub，更新组件不上传文件内容，也不发送系统配置报告。选择“帮助 → 报告问题…”会打开一份可编辑的 GitHub 草稿，附上应用和 macOS 版本，由你决定是否提交。
 
@@ -67,10 +67,10 @@ FileTile（文件格）是一款原生 macOS 文件管理器，适合经常需�
 在安装了 Python 3 并已选择 Xcode 26 或更新版本作为开发工具目录（含 Swift 工具链、macOS SDK 和图标编译器） 的 Mac 上运行：
 
 ```sh
-git clone https://github.com/Doithoo/FileTile.git
-cd FileTile
-FILETOR_ADHOC_BUILD=1 python3 scripts/build.py
-open ".build/pro/FileTile.app"
+git clone https://github.com/Doithoo/Filetile.git
+cd Filetile
+FILETILE_ADHOC_BUILD=1 python3 scripts/build.py
+open ".build/pro/Filetile.app"
 ```
 
 首次构建会下载固定版本的 Sparkle 并校验完整性。上述命令对开发副本进行本地临时签名，不需要维护者的证书。开发副本与已安装的发布版共用偏好设置；若只想用临时测试文件运行回归检查，可执行 `python3 scripts/build.py --test`。
@@ -79,8 +79,8 @@ SDK 选择和 Xcode 操作请见[开发与验证指南](docs/DEVELOPMENT.md)；�
 
 ## 参与项目与许可证
 
-欢迎在[本仓库的 Issues](https://github.com/Doithoo/FileTile/issues) 报告可复现的问题或提出功能建议。反馈问题时，请附上应用和 macOS 版本、复现步骤，以及你期望看到的结果。提交代码改动时，请以 **Doithoo/FileTile** 为目标仓库，并说明验证方式。
+欢迎在[本仓库的 Issues](https://github.com/Doithoo/Filetile/issues) 报告可复现的问题或提出功能建议。反馈问题时，请附上应用和 macOS 版本、复现步骤，以及你期望看到的结果。提交代码改动时，请以 **Doithoo/Filetile** 为目标仓库，并说明验证方式。
 
-FileTile 由 **Doithoo** 独立维护，基于 **David Praznik** 的 [Filetor](https://github.com/davidpraznik/Filetor) 开发，上游原图标也出自 David Praznik。FileTile 使用自己的新图标。项目采用 [MIT 许可证](LICENSE)；Sparkle 和可选的 libwebp 保留各自的许可证。
+Filetile 由 **Doithoo** 独立维护，基于 **David Praznik** 的 [Filetor](https://github.com/davidpraznik/Filetor) 开发，上游原图标也出自 David Praznik。Filetile 使用自己的新图标。项目采用 [MIT 许可证](LICENSE)；Sparkle 和可选的 libwebp 保留各自的许可证。
 
-加密副本使用内置的独立 7-Zip 程序（作者 Igor Pavlov）。[许可证声明](Filetor/SevenZip.bundle/Contents/Resources/LICENSE.txt) · [对应版本源码](https://github.com/ip7z/7zip/releases/tag/26.06)。
+加密副本使用内置的独立 7-Zip 程序（作者 Igor Pavlov）。[许可证声明](Filetile/SevenZip.bundle/Contents/Resources/LICENSE.txt) · [对应版本源码](https://github.com/ip7z/7zip/releases/tag/26.06)。

@@ -28,7 +28,7 @@ final class PaneDraggingFixture: NSObject, NSDraggingInfo {
 
 extension Regression {
     static func paneDragTests(_ root: URL) async throws {
-        let suite = "FiletorPaneToolbar." + UUID().uuidString
+        let suite = "FiletilePaneToolbar." + UUID().uuidString
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         let entries = ["dual", "sidebar", "swap", "goTo", "space", "dual", "view"].map { ToolbarEntry(kind: $0) }
@@ -107,7 +107,7 @@ extension Regression {
 
         let window = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 1200, height: 720), styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        window.title = "FileTile — Pane Movement"
+        window.title = "Filetile — Pane Movement"
         let host = NSHostingView(rootView: DualPaneView(app: app).background(Color(nsColor: .windowBackgroundColor)))
         window.contentView = host
         window.makeKeyAndOrderFront(nil)

@@ -235,7 +235,7 @@ struct Regression {
         app.activeIndex = 0
         let window = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 940, height: 420), styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        window.title = "FileTile — Folder Expansion Test"
+        window.title = "Filetile — Folder Expansion Test"
         let host = NSHostingView(rootView: PaneContainer(app: app, index: 0))
         window.contentView = host
         window.makeKeyAndOrderFront(nil)
@@ -345,7 +345,7 @@ struct Regression {
     }
 
     static func updateTests(_ root: URL) async throws {
-        let domain = "FiletorUpdatePreferences-\(UUID().uuidString)"
+        let domain = "FiletileUpdatePreferences-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
         defaults.set(false, forKey: "autoUpdate")
@@ -388,7 +388,7 @@ struct Regression {
         try check(AppModel.hasActiveFileOperations, "background compression blocks restart before its task begins")
         try await until("background archive finishes") { !AppModel.hasActiveFileOperations }
         try check(app1.backgroundWrites == 0, "background write tracking clears after compression")
-        try check(UpdateChecker.shared.feedURLString(for: SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil).updater) == "https://github.com/Doithoo/FileTile/releases/latest/download/appcast.xml" && UpdateChecker.repo == "Doithoo/FileTile", "updater uses the canonical FileTile repository feed")
+        try check(UpdateChecker.shared.feedURLString(for: SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil).updater) == "https://github.com/Doithoo/Filetile/releases/latest/download/appcast.xml" && UpdateChecker.repo == "Doithoo/Filetile", "updater uses the canonical Filetile repository feed")
 
         let host = NSHostingView(rootView: SettingsSheet(app: app1).background(Color(nsColor: .windowBackgroundColor)))
         let size = host.fittingSize
@@ -424,12 +424,12 @@ struct Regression {
     @MainActor static func runTests() async {
         // A prior failed run exits before its defer; start from the test app's
         // own clean preferences so restored test windows cannot leak across runs.
-        UserDefaults.standard.removePersistentDomain(forName: "FiletorRegression")
-        let root = fm.temporaryDirectory.appending(path: "FiletorRegression-\(UUID().uuidString)")
+        UserDefaults.standard.removePersistentDomain(forName: "FiletileRegression")
+        let root = fm.temporaryDirectory.appending(path: "FiletileRegression-\(UUID().uuidString)")
         defer {
             try? fm.removeItem(at: root)
             recoveryItems.forEach { try? fm.removeItem(at: $0) }
-            UserDefaults.standard.removePersistentDomain(forName: "FiletorRegression")
+            UserDefaults.standard.removePersistentDomain(forName: "FiletileRegression")
         }
         do {
             try fm.createDirectory(at: root, withIntermediateDirectories: false)

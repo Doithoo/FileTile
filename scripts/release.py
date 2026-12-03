@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Prepare and publish signed FileTile releases to Doithoo/FileTile."""
+"""Prepare and publish signed Filetile releases to Doithoo/Filetile."""
 import argparse
-import os
 import code_signing
 from datetime import datetime, timezone
 from email.utils import format_datetime
@@ -16,7 +15,7 @@ import urllib.request
 import urllib.parse
 import xml.etree.ElementTree as ET
 
-from build_support import APP_PATH, BUNDLE_ID, CONFIG, EXECUTABLE, PRODUCT_NAME, ROOT, sparkle
+from build_support import APP_PATH, BUNDLE_ID, CONFIG, EXECUTABLE, PRODUCT_NAME, ROOT, adhoc_build, sparkle
 
 SPARKLE_NS = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 ET.register_namespace("sparkle", SPARKLE_NS)
@@ -54,22 +53,22 @@ def make_feed(archive, signature, notes, destination, *, version=None, build=Non
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--publish", action="store_true", help="Publish the prepared release to Doithoo/FileTile")
+    parser.add_argument("--publish", action="store_true", help="Publish the prepared release to Doithoo/Filetile")
     parser.add_argument("--notes", type=Path, default=ROOT / "docs/releases" / (CONFIG["version"] + ".md"))
     args = parser.parse_args()
-    if CONFIG["repository"] != "Doithoo/FileTile":
-        raise RuntimeError("This release script is restricted to the FileTile repository")
+    if CONFIG["repository"] != "Doithoo/Filetile":
+        raise RuntimeError("This release script is restricted to the Filetile repository")
     if platform.machine() != "arm64":
         raise RuntimeError("This release channel currently targets Apple Silicon")
     if capture("git", "status", "--porcelain"):
         raise RuntimeError("Commit the intended changes before preparing or publishing a release")
-    if os.environ.get("FILETOR_ADHOC_BUILD") == "1":
+    if adhoc_build():
         raise RuntimeError("Releases require the persistent code signing identity")
     run(sys.executable, "scripts/check_release_settings.py")
     revision = capture("git", "rev-parse", "HEAD")
     output = ROOT / ".build/releases" / CONFIG["version"]
     tag = "v" + CONFIG["version"]
-    archive = output / f"FileTile-{CONFIG['version']}-arm64.zip"
+    archive = output / f"{PRODUCT_NAME}-{CONFIG['version']}-arm64.zip"
     feed = output / "appcast.xml"
     manifest = output / "release.json"
     notes = args.notes.read_text()
@@ -125,7 +124,7 @@ def main():
     # HEAD must already be pushed, so the release always points to reviewable source.
     remote = capture("gh", "api", f"repos/{repo}/commits/{revision}", "--jq", ".sha")
     if remote != revision:
-        raise RuntimeError("Push the release commit to the FileTile repository first")
+        raise RuntimeError("Push the release commit to the Filetile repository first")
     releases = json.loads(capture("gh", "api", f"repos/{repo}/releases?per_page=100"))
     for release in releases:
         if not release["draft"] and release["tag_name"] == tag:

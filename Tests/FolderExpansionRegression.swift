@@ -75,7 +75,7 @@ extension Regression {
         // locations need not belong to the folder that was open in the pane.
         let tagsPane = PaneModel(url: empty)
         defer { tagsPane.stop() }
-        tagsPane.showTag("FileTile-regression-" + UUID().uuidString)
+        tagsPane.showTag("Filetile-regression-" + UUID().uuidString)
         try await until("empty fixture tag query") { !tagsPane.tagSearching }
         let matches = [b, a, b].map { URL(fileURLWithPath: $0.path, isDirectory: false) }
         tagsPane.showTagResults(matches, finished: true)
@@ -179,7 +179,7 @@ extension Regression {
                   "disabled icon-only controls explain how to enable folder expansion")
 
         active.viewMode = 0
-        active.showTag("FileTile-disclosure-" + UUID().uuidString)
+        active.showTag("Filetile-disclosure-" + UUID().uuidString)
         try await until("tag view query ends") { !active.tagSearching }
         active.showTagResults([b], finished: true)
         func tableIn(_ view: NSView) -> NSTableView? {

@@ -138,7 +138,7 @@ extension Regression {
         try check(fm.fileExists(atPath: revisited.path) && fm.fileExists(atPath: item.path), "clearing the pane preserves real items")
         right.goBack()
 
-        let domain = "FileTile.TagLibraryTests." + UUID().uuidString
+        let domain = "Filetile.TagLibraryTests." + UUID().uuidString
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
         let store = TagStore(defaults: defaults)

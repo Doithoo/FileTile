@@ -5,7 +5,7 @@ import Foundation
 struct BrowsingBenchmark {
     static func main() throws {
         let fm = FileManager.default
-        let root = fm.temporaryDirectory.appendingPathComponent("FileTile-benchmark-" + UUID().uuidString, isDirectory: true)
+        let root = fm.temporaryDirectory.appendingPathComponent("Filetile-benchmark-" + UUID().uuidString, isDirectory: true)
         try fm.createDirectory(at: root, withIntermediateDirectories: false)
         defer { try? fm.removeItem(at: root) }
         var folders: [URL] = []

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build FileTile with a checksum-pinned Sparkle updater."""
+"""Build Filetile with a checksum-pinned Sparkle updater."""
 import hashlib
 import os
 import platform
@@ -10,7 +10,7 @@ import shutil
 import subprocess
 import tempfile
 import code_signing
-from build_support import APP_PATH, BUILD_DIR, BUNDLE_ID, CONFIG, EXECUTABLE, FEED_URL, PRODUCT_NAME, macos_sdk, sparkle
+from build_support import APP_PATH, BUILD_DIR, BUNDLE_ID, CONFIG, EXECUTABLE, FEED_URL, PRODUCT_NAME, adhoc_build, macos_sdk, sparkle
 
 root = Path(__file__).resolve().parents[1]
 out = BUILD_DIR
@@ -27,11 +27,11 @@ resources = out / "Resources" if testing else app / "Contents/Resources"
 if not testing:
     macos.mkdir(parents=True, exist_ok=True)
 resources.mkdir(parents=True, exist_ok=True)
-for source in sorted((root / "Filetor").glob("*.lproj")):
+for source in sorted((root / "Filetile").glob("*.lproj")):
     shutil.copytree(source, resources / source.name, dirs_exist_ok=True)
 sdk = macos_sdk()
 # Keep Xcode and the release build on the same first-party-distributed 7-Zip binary.
-seven = root / "Filetor/SevenZip.bundle"
+seven = root / "Filetile/SevenZip.bundle"
 if hashlib.sha256((seven / "Contents/MacOS/7zz").read_bytes()).hexdigest() != "56cf8eb2fdc6f9c0ac5d7a3cd238505814ac8ed6b88a7c64a7e3256036252c60":
     raise RuntimeError("7-Zip binary does not match the pinned upstream release")
 helper = resources / seven.name
@@ -39,14 +39,14 @@ if helper.exists():
     shutil.rmtree(helper)
 shutil.copytree(seven, helper)
 subprocess.run(["codesign", "--force", "--timestamp=none", "--sign",
-                "-" if testing or os.environ.get("FILETOR_ADHOC_BUILD") == "1" else code_signing.identity(), str(helper)], check=True)
+                "-" if testing or adhoc_build() else code_signing.identity(), str(helper)], check=True)
 sparkle_dir = sparkle()
 binary_dir = out / "Symbols" / CONFIG["version"] / str(CONFIG["build"])
 if not testing:
     binary_dir.mkdir(parents=True, exist_ok=True)
 command = ["xcrun", "swiftc", "-Onone" if testing and not benchmark else "-O", "-whole-module-optimization", "-swift-version", "5", "-default-isolation", "MainActor",
            "-target", f"{platform.machine()}-apple-macosx26.0", "-sdk", sdk, "-module-name", EXECUTABLE,
-           "-module-cache-path", str(out / "ModuleCache"), "-o", str(out / "BrowsingBenchmark" if benchmark else out / "FiletorRegression" if testing else binary_dir / EXECUTABLE)]
+           "-module-cache-path", str(out / "ModuleCache"), "-o", str(out / "BrowsingBenchmark" if benchmark else out / "FiletileRegression" if testing else binary_dir / EXECUTABLE)]
 if not testing:
     command += ["-gline-tables-only", "-debug-prefix-map", f"{root}=."]
 command += ["-F", str(sparkle_dir), "-framework", "Sparkle", "-Xlinker", "-rpath", "-Xlinker",
@@ -58,7 +58,7 @@ if (webp / "lib/libwebp.a").exists():
     module.mkdir(parents=True, exist_ok=True)
     (module / "module.modulemap").write_text('module libwebp { header "' + str(webp / "include/webp/encode.h") + '" export * }\n')
     command += ["-I", str(out / "Modules"), "-Xcc", "-I" + str(webp / "include"), str(webp / "lib/libwebp.a"), str(webp / "lib/libsharpyuv.a")]
-command += [str(p) for p in sorted((root / "Filetor").glob("*.swift")) if not (testing and p.name == "MyApp.swift")]
+command += [str(p) for p in sorted((root / "Filetile").glob("*.swift")) if not (testing and p.name == "MyApp.swift")]
 if benchmark:
     command.append(str(root / "scripts/bench/BrowsingBenchmark.swift"))
     subprocess.run(command, check=True)
@@ -68,11 +68,11 @@ if testing:
     command += [str(p) for p in sorted((root / "Tests").glob("*Regression.swift"))]
     subprocess.run(command, check=True)
     test_args = [arg for arg in sys.argv[1:] if arg != "--test"]
-    subprocess.run([str(out / "FiletorRegression"), "-AppleLanguages", "(en)"] + test_args, check=True, timeout=180)
+    subprocess.run([str(out / "FiletileRegression"), "-AppleLanguages", "(en)"] + test_args, check=True, timeout=180)
     if not test_args:
-        subprocess.run([str(out / "FiletorRegression"), "-AppleLanguages", "(en)", "--navigation-scene"], check=True, timeout=60)
-        subprocess.run([str(out / "FiletorRegression"), "-AppleLanguages", "(zh-Hans)", "--localization-only"], check=True, timeout=60)
-        subprocess.run([str(out / "FiletorRegression"), "-AppleLanguages", "(zh-Hans)", "--navigation-scene"], check=True, timeout=60)
+        subprocess.run([str(out / "FiletileRegression"), "-AppleLanguages", "(en)", "--navigation-scene"], check=True, timeout=60)
+        subprocess.run([str(out / "FiletileRegression"), "-AppleLanguages", "(zh-Hans)", "--localization-only"], check=True, timeout=60)
+        subprocess.run([str(out / "FiletileRegression"), "-AppleLanguages", "(zh-Hans)", "--navigation-scene"], check=True, timeout=60)
     sys.exit(0)
 subprocess.run(command, check=True)
 # swiftc emits the matching dSYM beside the executable. Keep it outside the app.
@@ -96,21 +96,21 @@ info = {
     "SUEnableAutomaticChecks": True, "SUAutomaticallyUpdate": True,
     "SUScheduledCheckInterval": 3600, "SUSendProfileInfo": False,
     "SUVerifyUpdateBeforeExtraction": True, "SURequireSignedFeed": True,
-    "NSHumanReadableCopyright": "© 2026 David Praznik; FileTile modifications © 2026 Doithoo.",
+    "NSHumanReadableCopyright": "© 2026 David Praznik; Filetile modifications © 2026 Doithoo.",
 }
 # Use the same native icon catalog as Xcode. The catalog name tells macOS
 # to apply the system mask once instead of framing a legacy bitmap icon.
 with tempfile.TemporaryDirectory(dir=out) as temporary:
     catalog = Path(temporary)
     metadata = catalog / "icon.plist"
-    subprocess.run(["xcrun", "actool", str(root / "Filetor/FileTile.icon"),
+    subprocess.run(["xcrun", "actool", str(root / "Filetile/Filetile.icon"),
                     "--compile", str(catalog), "--platform", "macosx", "--target-device", "mac",
-                    "--minimum-deployment-target", CONFIG["minimum_system_version"], "--app-icon", "FileTile",
+                    "--minimum-deployment-target", CONFIG["minimum_system_version"], "--app-icon", "Filetile",
                     "--output-partial-info-plist", str(metadata)], check=True)
     icon_info = plistlib.loads(metadata.read_bytes())
-    if icon_info.get("CFBundleIconName") != "FileTile":
-        raise RuntimeError("Missing native FileTile icon in the compiled asset catalog")
-    for filename in ("Assets.car", "FileTile.icns"):
+    if icon_info.get("CFBundleIconName") != "Filetile":
+        raise RuntimeError("Missing native Filetile icon in the compiled asset catalog")
+    for filename in ("Assets.car", "Filetile.icns"):
         shutil.copy2(catalog / filename, resources / filename)
     info.update(icon_info)
 (resources / "LICENSE.txt").write_text((root / "LICENSE").read_text())
@@ -124,7 +124,7 @@ framework = frameworks / "Sparkle.framework"
 if framework.exists():
     shutil.rmtree(framework)
 subprocess.run(["ditto", str(sparkle_dir / "Sparkle.framework"), str(framework)], check=True)
-if os.environ.get("FILETOR_ADHOC_BUILD") == "1":
+if adhoc_build():
     # Explicit opt-in for contributors without this product's private key.
     subprocess.run(["codesign", "--force", "--sign", "-", str(app)], check=True)
     subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)

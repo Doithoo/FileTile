@@ -4,7 +4,7 @@ import SwiftUI
 extension Regression {
     /// Opt-in real device test. Only the image created here can become the click target.
     static func volumeEjectTests(_ root: URL) async throws {
-        let name = "FileTile-Eject-" + UUID().uuidString.prefix(8)
+        let name = "Filetile-Eject-" + UUID().uuidString.prefix(8)
         let volume = URL(fileURLWithPath: "/Volumes/" + name, isDirectory: true)
         let image = root.appending(path: "eject-fixture.dmg")
         func hdi(_ args: [String]) throws {

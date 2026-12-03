@@ -1,4 +1,4 @@
-# FileTile 稳定性评估 / Stabilization
+# Filetile 稳定性评估 / Stabilization
 
 **2026-12-03 · 0.29.3 → 0.29.4 · Apple M1、macOS 27.2.1、arm64。** 当前目标是把已有的文件操作做得可预测。0.29.4 是维护版本；不同文件系统、系统版本和长时间运行仍需要实际使用验证。
 

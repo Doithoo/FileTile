@@ -4,7 +4,7 @@ import SwiftUI
 
 extension Regression {
     static func navigationTests(_ root: URL) async throws {
-        let suite = "FiletorNavigationTest." + UUID().uuidString
+        let suite = "FiletileNavigationTest." + UUID().uuidString
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         let entries = ["sidebar", "backfwd", "title", "space", "copy", "view"].map { ToolbarEntry(kind: $0) }

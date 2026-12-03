@@ -19,10 +19,10 @@ def main():
         print("PASS:", description, flush=True)
         results.append(description)
 
-    with tempfile.TemporaryDirectory(prefix="filetor-signature-") as directory:
+    with tempfile.TemporaryDirectory(prefix="filetile-signature-") as directory:
         root = Path(directory)
         bundles = []
-        bundle_id = "com.doithoo.Filetor.SignatureProbe"
+        bundle_id = "com.doithoo.Filetile.SignatureProbe"
         for version in ["1", "2"]:
             app = root / version / "Signature Probe.app"
             macos = app / "Contents/MacOS"

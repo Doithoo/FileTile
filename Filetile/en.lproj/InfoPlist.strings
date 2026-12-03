@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Filetile";
+"CFBundleName" = "Filetile";
+"NSLocalNetworkUsageDescription" = "Find nearby file servers and connect to shared folders.";

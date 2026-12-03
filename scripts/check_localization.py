@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 
-ROOT = Path(__file__).resolve().parents[1] / "Filetor"
+ROOT = Path(__file__).resolve().parents[1] / "Filetile"
 
 
 def string_end(source, start):
@@ -101,7 +101,7 @@ def main():
     chinese = read_strings(ROOT / "zh-Hans.lproj/Localizable.strings")
     assert english.keys() == chinese.keys(), "Language key sets differ"
     neutral = {"AirDrop", "PNG", "JPEG", "HEIC", "TIFF", "WebP", "PDF",
-               "FileTile {0}", "pdf, jpg, txt", "psd, ai, svg", "px", "smb://server/share", "{0} {1}"}
+               "Filetile {0}", "pdf, jpg, txt", "psd, ai, svg", "px", "smb://server/share", "{0} {1}"}
     for key, value in chinese.items():
         assert english[key] == key, f"English fallback differs from source: {key}"
         assert value.strip(), f"Empty translation: {key}"

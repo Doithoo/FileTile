@@ -4,7 +4,7 @@ import SwiftUI
 
 extension Regression {
     static func browsingTests(_ root: URL) async throws {
-        let defaultsName = "FiletorDisplayTest." + UUID().uuidString
+        let defaultsName = "FiletileDisplayTest." + UUID().uuidString
         let defaults = UserDefaults(suiteName: defaultsName)!
         defer { defaults.removePersistentDomain(forName: defaultsName) }
         defaults.set(true, forKey: "compactRows")

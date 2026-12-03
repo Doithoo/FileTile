@@ -24,7 +24,7 @@ extension Regression {
         second.active.navigate(to: folder)
         first.active.expanded.insert(folder)
         RecentItems.shared.record(file, directory: false)
-        try check(!RecentItems.shared.items.contains(where: { $0.url.path == file.path }), "vault file paths never reach FileTile Recents")
+        try check(!RecentItems.shared.items.contains(where: { $0.url.path == file.path }), "vault file paths never reach Filetile Recents")
         let snapshot = PaneSnapshot(second.active)
         try check(snapshot.path == fm.homeDirectoryForCurrentUser.path && PaneSnapshot(first.active).expanded.isEmpty, "session snapshots redact vault directories and expansions")
         try check(VaultTransfer.boundary([(file, root)]) == .exporting && VaultTransfer.boundary([(root, folder)]) == .importing, "both directions across the vault boundary are identified")
@@ -60,7 +60,7 @@ extension Regression {
         try await store.open(VaultPrompt(entry: entry, create: false, pane: second.active), password: pass, gigabytes: 1)
         try check(try Data(contentsOf: file) == content, "encrypted data survives lock and reopen with the original password")
         try await store.lock(entry)
-        // Mount a different, unencrypted test image at the old image path outside FileTile.
+        // Mount a different, unencrypted test image at the old image path outside Filetile.
         let originalImage = root.appending(path: "original.sparsebundle")
         try fm.moveItem(at: image, to: originalImage)
         func fixtureCommand(_ args: [String]) throws {
@@ -71,7 +71,7 @@ extension Regression {
             if process.terminationStatus != 0 { throw FileOperationSafety.failure("vault fixture failed") }
         }
         try fixtureCommand(["create", "-size", "64m", "-type", "SPARSEBUNDLE", "-layout", "NONE", "-fs", "HFS+", image.path])
-        let otherMount = "/Volumes/FileTile-test-" + UUID().uuidString
+        let otherMount = "/Volumes/Filetile-test-" + UUID().uuidString
         try fixtureCommand(["attach", "-nobrowse", "-noautoopen", "-mountpoint", otherMount, image.path])
         defer { if fm.fileExists(atPath: otherMount) { try? fixtureCommand(["detach", otherMount]) } }
         await store.refresh()

@@ -19,6 +19,11 @@ BUILD_DIR = ROOT / ".build/pro"
 APP_PATH = BUILD_DIR / f"{PRODUCT_NAME}.app"
 
 
+def adhoc_build():
+    # Existing contributor scripts must never accidentally select the release key.
+    return any(os.environ.get(key) == "1" for key in ("FILETILE_ADHOC_BUILD", "FILETOR_ADHOC_BUILD"))
+
+
 def macos_sdk():
     # Some CLT SDKs declare SwiftUI macros without shipping their compiler
     # plugin. Honor a caller's choice, then prefer the known local 26.5 SDK.

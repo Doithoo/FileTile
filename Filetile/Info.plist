@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array><string>en</string><string>zh-Hans</string></array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Find nearby file servers and connect to shared folders.</string>
+	<key>NSBonjourServices</key>
+	<array><string>_smb._tcp</string><string>_afp._tcp</string></array>
+	<key>SUFeedURL</key>
+	<string>https://github.com/Doithoo/Filetile/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>VybQ8H4xDI/IlwlKr78BXozNvcQfsvFauiljwT9l5zU=</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUAutomaticallyUpdate</key>
+	<true/>
+	<key>SUScheduledCheckInterval</key>
+	<integer>3600</integer>
+	<key>SUSendProfileInfo</key>
+	<false/>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
+	<key>SURequireSignedFeed</key>
+	<true/>
+</dict>
+</plist>

@@ -9,11 +9,11 @@ struct NavigationRegressionScene: App {
     @State private var started = false
 
     init() {
-        UserDefaults.standard.removePersistentDomain(forName: "FiletorRegression")
+        UserDefaults.standard.removePersistentDomain(forName: "FiletileRegression")
         UserDefaults.standard.set(true, forKey: "folderAccessAsked")
         UserDefaults.standard.set(false, forKey: "showSidebar")
         NSWindow.allowsAutomaticWindowTabbing = false
-        root = FileManager.default.temporaryDirectory.appending(path: "FiletorScene-\(UUID().uuidString)")
+        root = FileManager.default.temporaryDirectory.appending(path: "FiletileScene-\(UUID().uuidString)")
         try! FileManager.default.createDirectory(at: root.appending(path: "Projects"), withIntermediateDirectories: true)
         app = AppModel()
         app.sidebarVisibility = .detailOnly
@@ -23,7 +23,7 @@ struct NavigationRegressionScene: App {
     }
 
     var body: some Scene {
-        WindowGroup("Filetor Navigation Regression") {
+        WindowGroup("Filetile Navigation Regression") {
             ContentView(app: app)
                 .task {
                     guard !started else { return }
@@ -40,7 +40,7 @@ struct NavigationRegressionScene: App {
         func cleanup() {
             app.stop()
             try? FileManager.default.removeItem(at: root)
-            UserDefaults.standard.removePersistentDomain(forName: "FiletorRegression")
+            UserDefaults.standard.removePersistentDomain(forName: "FiletileRegression")
         }
         do {
             try await Task.sleep(for: .milliseconds(600))

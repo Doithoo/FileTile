@@ -63,11 +63,11 @@ extension Regression {
         let damagedResult = ArchiveOperations.extract([damagedStream], in: output, control: TransferControl())
         try check(!damagedResult.failures.isEmpty && before == Set(try fm.contentsOfDirectory(atPath: output.path)), "failed raw decompression removes its partial output")
         let metadataFile = try file(inputs, "Metadata.txt", "metadata")
-        try check(FileTools.run("/usr/bin/xattr", ["-w", "com.filetor.fixture", "preserved", metadataFile.path]) == nil, "create metadata fixture")
+        try check(FileTools.run("/usr/bin/xattr", ["-w", "com.filetile.fixture", "preserved", metadataFile.path]) == nil, "create metadata fixture")
         let metadataArchive = ArchiveOperations.compress([metadataFile], in: output, control: TransferControl())
         let metadataResult = ArchiveOperations.extract(metadataArchive.outputs, in: output, control: TransferControl())
         let metadataCopy = metadataResult.outputs.first
-        try check(metadataCopy != nil && FileTools.run("/usr/bin/xattr", ["-p", "com.filetor.fixture", metadataCopy!.path]) == nil,
+        try check(metadataCopy != nil && FileTools.run("/usr/bin/xattr", ["-p", "com.filetile.fixture", metadataCopy!.path]) == nil,
                   "native ZIP round trip preserves macOS extended metadata")
         let empty = inputs.appending(path: "Empty.zip")
         try Data([0x50,0x4b,0x05,0x06] + Array(repeating: 0, count: 18)).write(to: empty)
@@ -110,7 +110,7 @@ extension Regression {
         try (entry("redirect", type: 50, link: root.path) + entry("redirect/outside.txt", data: Data("replace".utf8)) + Data(repeating: 0, count: 1024)).write(to: symlink)
         let symlinkResult = ArchiveOperations.extract([symlink], in: output, control: TransferControl())
         try check(!symlinkResult.failures.isEmpty && contents(outside) == "untouched", "archive symlinks cannot redirect writes outside staging")
-        try check(!(try fm.contentsOfDirectory(atPath: output.path)).contains { $0.hasPrefix(".filetor-archive-") }, "successful and failed archive operations release their staging directories")
+        try check(!(try fm.contentsOfDirectory(atPath: output.path)).contains { $0.hasPrefix(".filetile-archive-") }, "successful and failed archive operations release their staging directories")
 
         try check(ArchiveMenuAction.available(for: [compressed.outputs[0]]) == [.compress, .encrypt, .extract, .manage], "single ZIP exposes archive management")
         try check(ArchiveMenuAction.available(for: [rawXZ]) == [.compress, .encrypt], "unsupported archives use Open With instead of product-specific actions")

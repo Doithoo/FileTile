@@ -21,7 +21,7 @@ extension Regression {
             guard let url = opened, let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
                 throw FileOperationSafety.failure("Support action did not open a URL")
             }
-            try check(success && url.scheme == "https" && url.host == "github.com" && components.path.hasPrefix("/Doithoo/FileTile"),
+            try check(success && url.scheme == "https" && url.host == "github.com" && components.path.hasPrefix("/Doithoo/Filetile"),
                       "\(link.title) opens this product's independent HTTPS repository")
             if link == .issue || link == .suggestion {
                 let body = components.queryItems?.first { $0.name == "body" }?.value ?? ""
@@ -53,7 +53,7 @@ extension Regression {
         snapshotHelp(window, name: "help-no-results")
     }
 
-    private static let rootPathForHelpTest = "/Applications/FileTile.app"
+    private static let rootPathForHelpTest = "/Applications/Filetile.app"
 
     static func helpMenuTests(workspace: NSWindow) async throws {
         guard let menu = NSApp.mainMenu?.items.first(where: { $0.title == "Help" })?.submenu else {
@@ -61,12 +61,12 @@ extension Regression {
         }
         menu.update()
         let titles = menu.items.map(\.title)
-        let expected = ["FileTile Help", "Keyboard Shortcuts"] + SupportLink.allCases.map(\.title)
+        let expected = ["Filetile Help", "Keyboard Shortcuts"] + SupportLink.allCases.map(\.title)
         try check(expected.allSatisfy(titles.contains), "native Help menu contains guide, shortcuts, feedback, suggestions, release notes and project links")
-        try check(menu.items.filter { $0.title == "FileTile Help" }.count == 1
+        try check(menu.items.filter { $0.title == "Filetile Help" }.count == 1
                   && !menu.items.contains { $0.action == NSSelectorFromString("showHelp:") },
                   "custom help replaces the unavailable system Help Book action")
-        guard let index = menu.items.firstIndex(where: { $0.title == "FileTile Help" }) else {
+        guard let index = menu.items.firstIndex(where: { $0.title == "Filetile Help" }) else {
             throw FileOperationSafety.failure("Missing guide action")
         }
         menu.performActionForItem(at: index)

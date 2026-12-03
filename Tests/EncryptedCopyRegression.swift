@@ -37,7 +37,7 @@ extension Regression {
         try check(combined.archive != receipt.archive && fm.fileExists(atPath: receipt.archive.path), "creating a second copy never replaces the first archive")
         let separate = base.appending(path: "mixed-output")
         try fm.createDirectory(at: separate, withIntermediateDirectories: false)
-        let mark = Data("0083;00000000;FileTile;".utf8)
+        let mark = Data("0083;00000000;Filetile;".utf8)
         try check(mark.withUnsafeBytes { setxattr(combined.archive.path, "com.apple.quarantine", $0.baseAddress, $0.count, 0, 0) } == 0, "mark downloaded archive for quarantine test")
         let names = try EncryptedCopy.decrypt(combined.archive, in: separate, password: secret, control: .init()).map(\.lastPathComponent)
         try check(Set(names) == Set([first.lastPathComponent, unusual.lastPathComponent]), "mixed parents and literal wildcard names round-trip without leaking enclosing paths")

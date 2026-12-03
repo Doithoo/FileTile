@@ -1,0 +1,168 @@
+import SwiftUI
+import Observation
+
+/// Flat controls in the Paths style: rounded rectangles instead of capsules.
+struct PathsButtonStyle: ButtonStyle {
+    var scale: CGFloat = 1
+    var prominent = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 7)
+        configuration.label
+            .padding(.horizontal, 12 * scale)
+            .padding(.vertical, 5 * scale)
+            .foregroundStyle(prominent ? Color.white : Color.primary)
+            .background(
+                shape.fill(prominent ? AnyShapeStyle(Color.filetile) : AnyShapeStyle(Color(nsColor: .controlBackgroundColor)))
+            )
+            .overlay(shape.strokeBorder(Color.primary.opacity(prominent ? 0 : 0.18)))
+            .overlay(shape.fill(prominent ? Color.black.opacity(configuration.isPressed ? 0.22 : 0) : Color.primary.opacity(configuration.isPressed ? 0.12 : 0)))
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
+    }
+}
+
+struct PathsCheckboxStyle: ToggleStyle {
+    var scale: CGFloat = 1
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            HStack(spacing: 8 * scale) {
+                RoundedRectangle(cornerRadius: 4)
+                    .strokeBorder(Color.primary.opacity(0.35), lineWidth: 1)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Color(nsColor: .controlBackgroundColor)))
+                    .frame(width: 15 * scale, height: 15 * scale)
+                    .overlay {
+                        if configuration.isOn {
+                            Image(systemName: "checkmark").font(.system(size: 10 * scale, weight: .semibold))
+                        }
+                    }
+                configuration.label
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Segmented control with a light track and a white selected segment.
+struct SegmentedChoice: View {
+    let options: [String]
+    @Binding var selection: Int
+    var scale: CGFloat = 1
+    var width: CGFloat? = nil
+    var accent = false
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(options.indices, id: \.self) { i in
+                Text(options[i])
+                    .foregroundStyle(accent && selection == i ? Color.filetile : Color.primary)
+                    .padding(.horizontal, 12 * scale)
+                    .padding(.vertical, 4 * scale)
+                    .frame(minWidth: 34 * scale, maxWidth: width == nil ? nil : .infinity)
+                    .background {
+                        if selection == i {
+                            RoundedRectangle(cornerRadius: 6)
+                                .fill(Color(nsColor: .controlBackgroundColor))
+                                .shadow(color: .black.opacity(0.12), radius: 0.8, y: 0.5)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture { selection = i }
+            }
+        }
+        .padding(3)
+        .frame(width: width)
+        .background(RoundedRectangle(cornerRadius: 9).fill(Color.primary.opacity(0.07)))
+        .fixedSize(horizontal: width == nil, vertical: true)
+    }
+}
+
+struct PathsTextFieldStyle: TextFieldStyle {
+    var scale: CGFloat = 1
+
+    func _body(configuration: TextField<Self._Label>) -> some View {
+        configuration
+            .textFieldStyle(.plain)
+            .padding(.horizontal, 10 * scale)
+            .padding(.vertical, 6 * scale)
+            .background(RoundedRectangle(cornerRadius: 7).fill(Color(nsColor: .textBackgroundColor)))
+            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.primary.opacity(0.18)))
+    }
+}
+
+// MARK: - Accent colour and click-outside panels
+
+/// Observable copy of the accent choice, so every view that reads Color.filetile redraws when it changes.
+@Observable
+final class AccentStore {
+    static let shared = AccentStore()
+    var index = UserDefaults.standard.integer(forKey: "accent")
+}
+
+extension Color {
+    /// The accent chosen in Settings.
+    static var filetile: Color {
+        let i = AccentStore.shared.index
+        return SettingsSheet.accents[min(max(i, 0), SettingsSheet.accents.count - 1)]
+    }
+}
+
+/// Wraps the close action so the environment value is not a bare closure (avoids @Entry warning).
+struct PanelCloser {
+    let action: () -> Void
+    func callAsFunction() { action() }
+}
+
+private struct PanelCloserKey: EnvironmentKey {
+    static let defaultValue = PanelCloser(action: {})
+}
+
+extension EnvironmentValues {
+    var closePanel: PanelCloser {
+        get { self[PanelCloserKey.self] }
+        set { self[PanelCloserKey.self] = newValue }
+    }
+}
+
+private struct FloatingPanel<Panel: View>: ViewModifier {
+    @Binding var isPresented: Bool
+    @ViewBuilder var panel: () -> Panel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            ZStack {
+                if isPresented {
+                    Color.black.opacity(0.25)
+                        .ignoresSafeArea()
+                        .onTapGesture { isPresented = false }
+                        .transition(.opacity)
+                    panel()
+                        .environment(\.closePanel, PanelCloser(action: { isPresented = false }))
+                        // Child views can paint opaque rectangular backgrounds.
+                        // Clip those too, leaving the outer shadow unclipped.
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .background {
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(Color(nsColor: .windowBackgroundColor))
+                                .shadow(color: .black.opacity(0.3), radius: 24, y: 8)
+                        }
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.12)))
+                        // Opens softly, closes quickly. With Reduce Motion only the fade stays.
+                        .transition(reduceMotion
+                            ? .opacity
+                            : .asymmetric(insertion: .opacity.combined(with: .scale(scale: 0.97)), removal: .opacity))
+                }
+            }
+            .animation(isPresented ? .easeOut(duration: 0.16) : .easeIn(duration: 0.10), value: isPresented)
+        }
+    }
+}
+
+extension View {
+    /// Like .sheet, but a click on the dimmed area outside the panel closes it too.
+    func floatingPanel<Panel: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Panel) -> some View {
+        modifier(FloatingPanel(isPresented: isPresented, panel: content))
+    }
+}

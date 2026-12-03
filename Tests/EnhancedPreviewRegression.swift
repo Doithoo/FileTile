@@ -70,7 +70,7 @@ extension Regression {
         try check(ZipPreviewTree.build(deep).limited, "excessively deep archive paths report a preview limit")
 
         let code = try file(root, "Example.swift", "// Greeting\nlet name = \"你好\"\nprint(name)\n")
-        let markdown = try file(root, "Readme.md", "# FileTile\n\n**Native** previews with *readable* text.\n\n- Folder contents\n- ZIP contents\n\n> Local files stay local.\n\n```swift\nlet message = \"你好\"\n```\n[Documentation](https://example.invalid)\n![Remote image](https://example.invalid/image.png)\n")
+        let markdown = try file(root, "Readme.md", "# Filetile\n\n**Native** previews with *readable* text.\n\n- Folder contents\n- ZIP contents\n\n> Local files stay local.\n\n```swift\nlet message = \"你好\"\n```\n[Documentation](https://example.invalid)\n![Remote image](https://example.invalid/image.png)\n")
         let json = try file(root, "Data.json", "{\"large\":123456789012345678901234567890,\"greeting\":\"你好\",\"items\":[1,true,null]}")
         let jsonDocument = try TextPreviewReader.read(json, kind: .json)
         try check(jsonDocument.formatted.contains("\n") && jsonDocument.formatted.contains("123456789012345678901234567890"),
@@ -101,7 +101,7 @@ extension Regression {
                       "legacy and Unicode line endings respect the preview line limit")
         }
         let plist = root.appending(path: "Settings.plist")
-        try PropertyListSerialization.data(fromPropertyList: ["name": "FileTile", "enabled": true], format: .binary, options: 0).write(to: plist)
+        try PropertyListSerialization.data(fromPropertyList: ["name": "Filetile", "enabled": true], format: .binary, options: 0).write(to: plist)
         try check(try TextPreviewReader.read(plist, kind: .plist).formatted.contains("<true/>"), "binary property lists render as readable XML")
         let link = root.appending(path: "Link.swift")
         try fm.createSymbolicLink(at: link, withDestinationURL: code)
@@ -117,7 +117,7 @@ extension Regression {
         try check(styled.attribute(.foregroundColor, at: keyword.location, effectiveRange: nil) as? NSColor == .systemPurple,
                   "native code preview highlights language keywords")
         let formattedMarkdown = TextPreviewStyle.markdown(contents(markdown))
-        try check(formattedMarkdown.string.hasPrefix("FileTile\n") && !formattedMarkdown.string.contains("**Native**"),
+        try check(formattedMarkdown.string.hasPrefix("Filetile\n") && !formattedMarkdown.string.contains("**Native**"),
                   "Markdown renders headings and inline emphasis")
         try check(TextPreviewStyle.markdown("# Title\r\nParagraph").string == "Title\nParagraph\n",
                   "Windows Markdown line endings do not introduce extra blank paragraphs")
@@ -157,7 +157,7 @@ extension Regression {
         try check(preview.textPreview?.scroll.isFindBarVisible == true, "text preview exposes the native find interface")
         preview.nextItem()
         try await until("Markdown loads") { !preview.loading }
-        try check(preview.textPreview?.textView.string.hasPrefix("FileTile") == true, "Markdown opens in reading mode")
+        try check(preview.textPreview?.textView.string.hasPrefix("Filetile") == true, "Markdown opens in reading mode")
         try snapshot("builtin-markdown-preview")
         preview.textPreview?.mode.selectedSegment = 1
         preview.textPreview?.changeReadingMode()

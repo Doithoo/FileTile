@@ -165,7 +165,7 @@ extension Regression {
 
         let package = try folder(destination, "Example.app")
         let packageContents = try folder(package, "Contents")
-        let info = try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "com.filetor.fixture", "CFBundlePackageType": "APPL"], format: .xml, options: 0)
+        let info = try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "com.filetile.fixture", "CFBundlePackageType": "APPL"], format: .xml, options: 0)
         try info.write(to: packageContents.appendingPathComponent("Info.plist"))
         right.reloadKeepingSelection()
         try await until("package fixture appears") { !right.loading && right.items.contains { $0.url == package } }

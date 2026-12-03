@@ -51,7 +51,7 @@ extension Regression {
                   "reordered placeholders never reinterpret filenames or percent characters")
         let filename = "报告{0}%@.txt"
         try check(L10n.tr("Could not expand \(filename): \("denied")").contains(filename), "typed interpolation preserves exact user data")
-        let suite = "FiletorLanguageTest-\(UUID().uuidString)"
+        let suite = "FiletileLanguageTest-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(["goTo", "info"], forKey: "toolbar-fixture")
@@ -124,10 +124,10 @@ extension Regression {
         app.sidebarVisibility = .all
         try await Task.sleep(for: .milliseconds(300))
         snapshotLocalization(window, name: "workspace-zh-Hans")
-        let help = NSApp.mainMenu?.items.compactMap(\.submenu).first { $0.item(withTitle: "FileTile 帮助") != nil }
+        let help = NSApp.mainMenu?.items.compactMap(\.submenu).first { $0.item(withTitle: "Filetile 帮助") != nil }
         try check(help?.item(withTitle: "报告问题…") != nil && help?.item(withTitle: "键盘快捷键") != nil,
                   "real native Help menu contains translated help and feedback actions")
-        if let index = help?.items.firstIndex(where: { $0.title == "FileTile 帮助" }) { help?.performActionForItem(at: index) }
+        if let index = help?.items.firstIndex(where: { $0.title == "Filetile 帮助" }) { help?.performActionForItem(at: index) }
         try await until("Chinese Help menu opens") { HelpCenter.shared.window?.isVisible == true }
         if let helpWindow = HelpCenter.shared.window { snapshotLocalization(helpWindow, name: "help-zh-Hans") }
         HelpCenter.shared.window?.close()
@@ -145,7 +145,7 @@ extension Regression {
             }
             settings.orderOut(nil); settings.contentView = nil; settings.close()
         }
-        try check(app.active.currentURL.lastPathComponent.hasPrefix("FiletorScene-"), "opening every translated settings page preserves the current directory")
+        try check(app.active.currentURL.lastPathComponent.hasPrefix("FiletileScene-"), "opening every translated settings page preserves the current directory")
     }
 
     static func snapshotLocalization(_ window: NSWindow, name: String) {
@@ -153,7 +153,7 @@ extension Regression {
         // Optional compositor capture includes vibrancy/Metal-backed regions
         // that AppKit's offscreen cache cannot render. Never require screen
         // recording permission for the ordinary regression suite.
-        if ProcessInfo.processInfo.environment["FILETOR_CAPTURE_SCREENSHOTS"] == "1" {
+        if ProcessInfo.processInfo.environment["FILETILE_CAPTURE_SCREENSHOTS"] == "1" {
             let capture = Process()
             capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
             capture.arguments = ["-x", "-l", String(window.windowNumber), url.path]

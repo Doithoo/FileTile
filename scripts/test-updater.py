@@ -17,7 +17,7 @@ import uuid
 
 from build_support import ROOT, CONFIG, macos_sdk, sparkle
 
-spec = importlib.util.spec_from_file_location("release_filetor", ROOT / "scripts/release.py")
+spec = importlib.util.spec_from_file_location("release_filetile", ROOT / "scripts/release.py")
 release = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release)
 
@@ -50,7 +50,7 @@ def run_tests(root, dependency):
     executable = root / "UpdateProbe"
     subprocess.run(["xcrun", "swiftc", "-swift-version", "5", "-default-isolation", "MainActor", "-sdk", sdk,
                     "-parse-as-library", "-F", str(dependency), "-framework", "Sparkle", "-Xlinker", "-rpath", "-Xlinker",
-                    "@executable_path/../Frameworks", str(ROOT / "Filetor/AutomaticUpdateSettings.swift"),
+                    "@executable_path/../Frameworks", str(ROOT / "Filetile/AutomaticUpdateSettings.swift"),
                     str(ROOT / "Tests/UpdateProbe.swift"), "-o", str(executable)], check=True)
     class QuietHandler(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *_):
@@ -62,19 +62,24 @@ def run_tests(root, dependency):
     account = CONFIG["signing_account"]
     results = []
     try:
-        for mode in ["valid", "signature_migration", "renamed", "automatic", "tampered_archive", "tampered_feed", "no_update", "unreachable"]:
+        for mode in ["valid", "signature_migration", "renamed", "spelling", "automatic", "tampered_archive", "tampered_feed", "no_update", "unreachable"]:
             case = root / mode
             case.mkdir()
-            bundle_id = "com.doithoo.Filetor.UpdateProbe." + uuid.uuid4().hex
+            bundle_id = "com.doithoo.Filetile.UpdateProbe." + uuid.uuid4().hex
             log = case / "probe.log"
             feed = case / "appcast.xml"
-            renamed = mode == "renamed"
-            app = case / "installed" / ("Filetor Pro.app" if renamed else "Filetor Update Probe.app")
-            candidate = case / "candidate" / ("FileTile.app" if renamed else "Filetor Update Probe.app")
+            # Exercise both an older renamed bundle and a case-only rename on APFS.
+            rename_from = {"renamed": ("Filetor Pro", "FiletorPro", "0.15.8"),
+                           "spelling": ("FileTile", "FileTile", "0.29.4")}.get(mode)
+            current = CONFIG["product_name"]
+            old_name, old_exe, old_version = rename_from or ("Filetile Update Probe", "UpdateProbe", "1")
+            new_name, new_exe = (current, CONFIG["executable"]) if rename_from else (old_name, old_exe)
+            app = case / "installed" / (old_name + ".app")
+            candidate = case / "candidate" / (new_name + ".app")
             for bundle, build in [(app, "1"), (candidate, "2")]:
-                executable_name = ("FiletorPro" if build == "1" else "FileTile") if renamed else "UpdateProbe"
-                product_name = ("Filetor Pro" if build == "1" else "FileTile") if renamed else "Filetor Update Probe"
-                version = ("0.15.8" if build == "1" else "0.17.0") if renamed else build
+                executable_name = old_exe if build == "1" else new_exe
+                product_name = old_name if build == "1" else new_name
+                version = old_version if build == "1" else CONFIG["version"] if rename_from else build
                 macos = bundle / "Contents/MacOS"
                 macos.mkdir(parents=True)
                 shutil.copy2(executable, macos / executable_name)
@@ -98,7 +103,7 @@ def run_tests(root, dependency):
             archive = case / "update.zip"
             subprocess.run(["ditto", "-c", "-k", "--keepParent", "--norsrc", "--noextattr", str(candidate), str(archive)], check=True)
             signature = subprocess.check_output([sign, "--account", account, "-p", str(archive)], text=True).strip()
-            release.make_feed(archive, signature, "Native updater integration fixture", feed, version="0.17.0" if renamed else "2", build=1 if mode == "no_update" else 2,
+            release.make_feed(archive, signature, "Native updater integration fixture", feed, version=CONFIG["version"] if rename_from else "2", build=1 if mode == "no_update" else 2,
                               download_url=base_url + f"/{mode}/update.zip")
             subprocess.run([sign, "--account", account, str(feed)], check=True, capture_output=True)
             if mode == "tampered_archive":
@@ -107,7 +112,7 @@ def run_tests(root, dependency):
                 feed.write_text(feed.read_text().replace("Native updater integration fixture", "Modified untrusted release notes"))
             elif mode == "unreachable":
                 feed.unlink()
-            process = subprocess.Popen([str(app / "Contents/MacOS" / ("FiletorPro" if renamed else "UpdateProbe"))], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            process = subprocess.Popen([str(app / "Contents/MacOS" / old_exe)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             deadline = time.monotonic() + 75
             reopened = False
             try:
@@ -125,7 +130,7 @@ def run_tests(root, dependency):
                     time.sleep(0.2)
                 else:
                     raise RuntimeError(f"{mode} timed out: {text}")
-                if mode in ["valid", "signature_migration", "renamed", "automatic"]:
+                if mode in ["valid", "signature_migration", "renamed", "spelling", "automatic"]:
                     if mode == "automatic":
                         assert "COMBINED_SETTINGS_VERIFIED" in text, text
                         assert "INSTALL_ON_QUIT" in text, text
@@ -137,12 +142,13 @@ def run_tests(root, dependency):
                     info = plistlib.loads((installed[0] / "Contents/Info.plist").read_bytes())
                     assert info["CFBundleVersion"] == "2"
                     assert info["CFBundleIdentifier"] == bundle_id
-                    if renamed:
-                        assert info["CFBundleDisplayName"] == "FileTile"
-                        assert info["CFBundleShortVersionString"] == "0.17.0"
-                        assert info["CFBundleExecutable"] == "FileTile"
-                        assert "LAUNCHED: FileTile" in text, text
-                        assert not (installed[0] / "Contents/MacOS/FiletorPro").exists()
+                    if rename_from:
+                        assert info["CFBundleDisplayName"] == new_name
+                        assert info["CFBundleShortVersionString"] == CONFIG["version"]
+                        assert info["CFBundleExecutable"] == new_exe
+                        assert ("LAUNCHED: " + new_exe) in text, text
+                        # exists() alone cannot verify spelling on case-insensitive disks.
+                        assert [p.name for p in (installed[0] / "Contents/MacOS").iterdir()] == [new_exe]
                 elif mode == "no_update":
                     assert "NO_UPDATE" in text, text
                 else:
