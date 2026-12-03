@@ -155,6 +155,8 @@ private struct WorkspaceCommands: Commands {
                     .disabled(app.active.selection.isEmpty)
                 CompressionFormatMenu { app.compress(app.active.selection, as: $0) }
                     .disabled(app.active.selection.isEmpty)
+                Button(L10n.tr("Create Encrypted Copy…")) { app.encryptionDialog(app.active.selection, in: app.active) }
+                    .disabled(app.active.selection.isEmpty)
                 ExtractionMenu { app.decompress(app.active.selection, choice: $0) }
                     .disabled(app.active.selection.isEmpty || !app.active.selection.allSatisfy(FileTools.isArchive))
                 Divider()

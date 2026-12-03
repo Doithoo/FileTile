@@ -112,10 +112,10 @@ extension Regression {
         try check(!symlinkResult.failures.isEmpty && contents(outside) == "untouched", "archive symlinks cannot redirect writes outside staging")
         try check(!(try fm.contentsOfDirectory(atPath: output.path)).contains { $0.hasPrefix(".filetor-archive-") }, "successful and failed archive operations release their staging directories")
 
-        try check(ArchiveMenuAction.available(for: [compressed.outputs[0]]) == [.compress, .extract, .manage], "single ZIP exposes archive management")
-        try check(ArchiveMenuAction.available(for: [rawXZ]) == [.compress], "unsupported archives use Open With instead of product-specific actions")
-        try check(ArchiveMenuAction.available(for: [original, compressed.outputs[0]]) == [.compress], "mixed files are not partially extracted")
-        try check(ArchiveMenuAction.available(for: [notArchive]) == [.compress], "archive-named folders remain compression targets")
+        try check(ArchiveMenuAction.available(for: [compressed.outputs[0]]) == [.compress, .encrypt, .extract, .manage], "single ZIP exposes archive management")
+        try check(ArchiveMenuAction.available(for: [rawXZ]) == [.compress, .encrypt], "unsupported archives use Open With instead of product-specific actions")
+        try check(ArchiveMenuAction.available(for: [original, compressed.outputs[0]]) == [.compress, .encrypt], "mixed files are not partially extracted")
+        try check(ArchiveMenuAction.available(for: [notArchive]) == [.compress, .encrypt], "archive-named folders remain compression targets")
         let appA = try folder(root, "A Archive.app"), appB = try folder(root, "B Archive.app")
         let missing = root.appending(path: "Uninstalled.app")
         let lookup: (URL) -> [URL] = { $0 == empty ? [appA, appB, appA, missing] : [appB] }

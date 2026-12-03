@@ -670,7 +670,7 @@ struct FileTableView: NSViewRepresentable {
         @objc func doubleClicked() {
             lastClickRow = -1
             guard let table, table.clickedRow >= 0, table.clickedRow < items.count else { return }
-            parent.pane.open([items[table.clickedRow].url])
+            parent.app.openItems([items[table.clickedRow].url], in: parent.pane)
         }
 
         // A slow second click on the name of an already selected item starts renaming, as in Finder.
@@ -768,7 +768,7 @@ struct FileTableView: NSViewRepresentable {
                 menu.addItem(item(L10n.tr("Open in New Window")) { [weak self] in self?.parent.app.openWindow?(url) })
                 menu.addItem(.separator())
             }
-            menu.addItem(item(L10n.tr("Open")) { [weak self] in self?.parent.pane.open(urls) })
+            menu.addItem(item(L10n.tr("Open")) { [weak self] in guard let self else { return }; self.parent.app.openItems(urls, in: self.parent.pane) })
             if urls.count == 1, let url = urls.first, FileItem(url: url).canShowPackageContents {
                 menu.addItem(item(L10n.tr("Show Package Contents")) { [weak self] in
                     guard let self else { return }
@@ -824,6 +824,11 @@ struct FileTableView: NSViewRepresentable {
                         formats.addItem(item(format.rawValue) { app.compress(urls, as: format) })
                     }
                     entry.submenu = formats
+                case .encrypt, .decrypt:
+                    entry = item(action.title) { [weak self] in
+                        guard let self else { return }
+                        app.encryptionDialog(urls, in: self.parent.pane, decrypt: action == .decrypt)
+                    }
                 case .manage:
                     entry = item(action.title) { app.managedArchive = urls.first }
                 case .extract:

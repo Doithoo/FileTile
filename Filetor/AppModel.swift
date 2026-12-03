@@ -135,6 +135,7 @@ final class AppModel {
     }
     var showPalette = false
     var showConnect = false
+    var encryptedCopyRequest: EncryptedCopyRequest?
     var vaultPrompt: VaultPrompt?
     let favorites = FavoritesStore()
     let network = NetworkBrowser()
@@ -359,7 +360,7 @@ final class AppModel {
         return false
     }
 
-    func openSelection() { active.open(active.selection) }
+    func openSelection() { openItems(active.selection, in: active) }
 
     func newFile(_ kind: NewFileKind = .text, in targetPane: PaneModel? = nil, directory: URL? = nil) {
         let pane = targetPane ?? active
@@ -611,7 +612,7 @@ final class AppModel {
 
     @ObservationIgnored var playTrashSound: (FileOperationSound) -> Void = { $0.play() }
 
-    func trash(_ urls: Set<URL>, from pane: PaneModel? = nil, completion: ((Set<URL>) -> Void)? = nil) {
+    func trash(_ urls: Set<URL>, from pane: PaneModel? = nil, allowPermanentFallback: Bool = true, completion: ((Set<URL>) -> Void)? = nil) {
         // Off the main thread: on a network disk trashItem can take a while before it fails, which showed the spinning wheel.
         // The toolbar progress ring only shows up when it takes longer than a moment, so quick trashing causes no flicker.
         guard !urls.isEmpty else { completion?([]); return }
@@ -630,7 +631,8 @@ final class AppModel {
             let moved = Set(r.moved.map(\.original))
             if let pane, pane === active { selection?.apply(to: pane, moved: moved) }
             if !moved.isEmpty, r.failed.isEmpty, r.noTrash.isEmpty, !job.control.cancelled { playTrashSound(.moveToTrash) }
-            finishTrash(failed: r.failed, noTrash: r.noTrash, moved: r.moved)
+            finishTrash(failed: r.failed + (!allowPermanentFallback && !r.noTrash.isEmpty ? [L10n.tr("Trash is unavailable. The originals were kept.")] : []),
+                        noTrash: allowPermanentFallback ? r.noTrash : [], moved: r.moved)
             completion?(moved)
         }
     }
@@ -793,6 +795,9 @@ final class AppModel {
         let vault = VaultLibrary.shared.owner(of: root)?.id
         let tree = FileOperationSafety.RelativeRoot(root)
         for app in liveModels.allObjects {
+            if let request = app.encryptedCopyRequest, (request.sources + [request.directory]).contains(where: { tree.relative($0) != nil }) {
+                app.encryptedCopyRequest = nil
+            }
             app.dropStack.removeAll { tree.relative($0) != nil }
             for tab in app.groups.flatMap(\.tabs) { tab.leaveVault(root) }
             // Opaque undo closures can refer to a now-detached destination.

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build FileTile with a checksum-pinned Sparkle updater."""
+import hashlib
 import os
 import platform
 import sys
@@ -30,6 +31,16 @@ sdk = subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()
 stable_sdk = Path("/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk")
 sdk = os.environ.get("SDKROOT", str(stable_sdk) if stable_sdk.exists() else sdk)
 testing = "--test" in sys.argv
+# Keep Xcode and the release build on the same first-party-distributed 7-Zip binary.
+seven = root / "Filetor/SevenZip.bundle"
+if hashlib.sha256((seven / "Contents/MacOS/7zz").read_bytes()).hexdigest() != "56cf8eb2fdc6f9c0ac5d7a3cd238505814ac8ed6b88a7c64a7e3256036252c60":
+    raise RuntimeError("7-Zip binary does not match the pinned upstream release")
+helper = (out / "Resources" if testing else resources) / seven.name
+if helper.exists():
+    shutil.rmtree(helper)
+shutil.copytree(seven, helper)
+subprocess.run(["codesign", "--force", "--timestamp=none", "--sign",
+                "-" if testing or os.environ.get("FILETOR_ADHOC_BUILD") == "1" else code_signing.identity(), str(helper)], check=True)
 sparkle_dir = sparkle()
 binary_dir = out / "Symbols" / CONFIG["version"] / str(CONFIG["build"])
 if not testing:

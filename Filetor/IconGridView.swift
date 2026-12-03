@@ -37,7 +37,7 @@ struct IconGridView: View {
                     .dragConfiguration(.init(operationsWithinApp: .init(allowMove: true),
                                              operationsOutsideApp: .init(allowMove: true)))
                     .contextMenu { FileItemMenu(item: item, pane: pane, app: app) }
-                    .onTapGesture(count: 2) { pane.open([item.url]) }
+                    .onTapGesture(count: 2) { app.openItems([item.url], in: pane) }
                     .onTapGesture {
                         fileListFocused = true
                         app.activate(pane)

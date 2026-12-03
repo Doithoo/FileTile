@@ -8,7 +8,7 @@ struct FileItemMenu: View {
     private var targets: Set<URL> { pane.selection.contains(item.url) ? pane.selection : [item.url] }
 
     var body: some View {
-        Button(L10n.tr("Open")) { app.activate(pane); pane.open(targets) }
+        Button(L10n.tr("Open")) { app.activate(pane); app.openItems(targets, in: pane) }
         if targets.count == 1 && item.canShowPackageContents {
             Button(L10n.tr("Show Package Contents")) { app.activate(pane); pane.showPackageContents(item.url) }
         }

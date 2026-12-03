@@ -3,10 +3,12 @@ import UniformTypeIdentifiers
 
 /// Shared action availability and labels for AppKit and SwiftUI context menus.
 enum ArchiveMenuAction: String, CaseIterable, Identifiable {
-    case compress, extract, manage
+    case compress, encrypt, decrypt, extract, manage
     var id: String { rawValue }
     var title: String {
         switch self {
+        case .encrypt: return L10n.tr("Create Encrypted Copy…")
+        case .decrypt: return L10n.tr("Decrypt Archive…")
         case .manage: return L10n.tr("Manage Archive Contents…")
         case .compress: return L10n.tr("Compress To")
         case .extract: return L10n.tr("Extract")
@@ -14,6 +16,8 @@ enum ArchiveMenuAction: String, CaseIterable, Identifiable {
     }
     var help: String {
         switch self {
+        case .encrypt: return L10n.tr("Create a password-protected 7z copy and keep the originals.")
+        case .decrypt: return L10n.tr("Open with a password and save the decrypted files.")
         case .manage: return L10n.tr("Browse the archive and remove selected items.")
         case .compress: return L10n.tr("Create an archive beside the selected items.")
         case .extract: return L10n.tr("Extract the contents beside each archive or into a folder you choose.")
@@ -21,7 +25,8 @@ enum ArchiveMenuAction: String, CaseIterable, Identifiable {
     }
     static func available(for urls: Set<URL>) -> [Self] {
         guard !urls.isEmpty else { return [] }
-        var actions: [Self] = [.compress]
+        if urls.count == 1, let url = urls.first, EncryptedCopy.protectedHeader(url) { return [.decrypt] }
+        var actions: [Self] = [.compress, .encrypt]
         if urls.allSatisfy(FileTools.isArchive) { actions.append(.extract) }
         if urls.count == 1, let archive = urls.first, ArchiveAddition.format(archive) != nil,
            (try? ArchiveAddition.info(archive)) != nil { actions.append(.manage) }
@@ -71,6 +76,8 @@ struct ArchiveContextActions: View {
             switch action {
             case .compress:
                 CompressionFormatMenu { format in app.activate(pane); app.compress(urls, as: format) }
+            case .encrypt, .decrypt:
+                Button(action.title) { app.encryptionDialog(urls, in: pane, decrypt: action == .decrypt) }.help(action.help)
             case .manage:
                 Button(action.title) { app.activate(pane); app.managedArchive = urls.first }.help(action.help)
             case .extract:
@@ -133,6 +140,11 @@ extension AppModel {
         case .folder:
             guard let chosen = chooseFolder(first.deletingLastPathComponent()) else { return }
             directory = chosen
+        }
+        if urls.contains(where: EncryptedCopy.protectedHeader) {
+            guard urls.count == 1 else { alert = L10n.tr("Open one encrypted archive at a time."); return }
+            encryptionDialog(urls, in: active, decrypt: true, destination: directory)
+            return
         }
         startArchiveOperation(urls, operation: .extract(directory))
     }

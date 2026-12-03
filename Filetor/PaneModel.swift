@@ -41,7 +41,7 @@ final class PaneModel: Identifiable {
     var revision = 0
     var criteria = SearchCriteria() { didSet { invalidateRows(); if !treeActive { cancelExpandAll() }; if searchSubfolders { restartSearch() } } }
     var hasSearchFilters: Bool { !filter.isEmpty || !criteria.isEmpty }
-    @ObservationIgnored private var pendingSelection: URL?
+    @ObservationIgnored private var pendingSelection: Set<URL>?
     var filter = "" { didSet { invalidateRows(); if !treeActive { cancelExpandAll() }; if searchSubfolders { restartSearch() } } }
     /// Search the filter text in all subfolders instead of only filtering the current folder.
     var searchSubfolders = UserDefaults.standard.bool(forKey: "searchSubfolders") {
@@ -365,18 +365,25 @@ final class PaneModel: Identifiable {
     }
 
     func navigateSelecting(_ url: URL) {
+        navigateSelecting([url])
+    }
+
+    func navigateSelecting(_ urls: Set<URL>) {
+        let targets = Set(urls.map(\.standardizedFileURL))
+        guard let parent = targets.first?.deletingLastPathComponent(),
+              targets.allSatisfy({ $0.deletingLastPathComponent().path == parent.path }) else { return }
         clearSearch()
         clearTag()
-        let revealHidden = !showHidden && url.lastPathComponent.hasPrefix(".")
-        let sameFolder = currentURL == url.deletingLastPathComponent().standardizedFileURL
+        let revealHidden = !showHidden && targets.contains { $0.lastPathComponent.hasPrefix(".") }
+        let sameFolder = currentURL.path == parent.path
         if revealHidden { showHidden = true }
-        navigate(to: url.deletingLastPathComponent())
+        navigate(to: parent)
         if revealHidden && sameFolder { load() }
-        if !loading, items.contains(where: { $0.url == url.standardizedFileURL }) {
-            selection = [url.standardizedFileURL]
+        if !loading, targets.isSubset(of: Set(items.map(\.url))) {
+            selection = targets
         } else {
             if !loading { load() }
-            pendingSelection = url.standardizedFileURL
+            pendingSelection = targets
         }
     }
 
@@ -677,8 +684,8 @@ final class PaneModel: Identifiable {
                 if self.tagFilter == nil && !self.searchActive {
                     self.selection = self.selection.intersection(present)
                 }
-                if let pending = self.pendingSelection, pending.deletingLastPathComponent() == root {
-                    self.selection = present.contains(pending) ? [pending] : []
+                if let pending = self.pendingSelection, pending.first?.deletingLastPathComponent().path == root.path {
+                    self.selection = present.intersection(pending)
                     self.pendingSelection = nil
                 }
                 self.revision += 1

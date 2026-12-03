@@ -117,6 +117,7 @@ struct ContentView: View {
             app.network.start()
         }
         .modifier(ToolPanels(app: app))
+        .sheet(item: $model.encryptedCopyRequest) { EncryptedCopySheet(app: app, request: $0) }
         .sheet(item: $model.vaultPrompt) { VaultSheet(prompt: $0) }
         .sheet(isPresented: $model.showConnect) {
             ConnectSheet(app: app)

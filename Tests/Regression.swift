@@ -462,6 +462,8 @@ struct Regression {
             } else if CommandLine.arguments.contains("--trash-only") {
                 try await trashDeletionTests(root)
                 try await trashFeedbackTests(root)
+            } else if CommandLine.arguments.contains("--encrypted-copy-only") {
+                try await encryptedCopyTests(root)
             } else if CommandLine.arguments.contains("--vault-only") {
                 try await vaultTests(root)
             } else if CommandLine.arguments.contains("--server-connect-only") {
@@ -497,6 +499,7 @@ struct Regression {
                 try archiveTests(root)
                 try await archiveActionsTests(root)
                 try await archiveDropTests(root)
+                try await encryptedCopyTests(root)
                 try await vaultTests(root)
                 try serverConnectionTests()
                 try await archiveManagerTests(root)
