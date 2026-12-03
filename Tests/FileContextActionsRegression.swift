@@ -144,6 +144,23 @@ extension Regression {
         try check(["Cut", "Copy", "Paste", "Rename…"].allSatisfy { menu.item(withTitle: $0) != nil }, "file context menu exposes Cut Copy Paste alongside Rename")
         try check(menu.item(withTitle: "Expand Folder") == nil && menu.item(withTitle: "Collapse Folder") == nil, "context menu keeps redundant expansion actions removed")
 
+        func presentation(_ menu: NSMenu, _ command: FileMenuCommand, key: String, modifiers: NSEvent.ModifierFlags = []) -> Bool {
+            guard let item = menu.item(withTitle: command.title), item.image != nil, item.keyEquivalent == key else { return false }
+            return key.isEmpty || item.keyEquivalentModifierMask == modifiers
+        }
+        let iconMenu = NSHostingMenu(rootView: FileItemMenu(item: FileItem(url: newest), pane: right, app: app))
+        iconMenu.update()
+        for (context, rendered) in [("list", menu), ("icon", iconMenu as NSMenu)] {
+            try check(presentation(rendered, .copy, key: "c", modifiers: .command)
+                      && presentation(rendered, .info, key: "i", modifiers: .command),
+                      "\(context) menu exposes native images and Command shortcuts")
+            try check(presentation(rendered, .preview, key: " ")
+                      && presentation(rendered, .rename, key: String(KeyEquivalent.f2.character)),
+                      "\(context) preview and rename carry unmodified Space and F2")
+            try check(presentation(rendered, .openWith, key: "") && rendered.item(withTitle: FileMenuCommand.openWith.title)?.submenu != nil,
+                      "\(context) Open With keeps its submenu and has no invented shortcut")
+        }
+        try check(menu.items.filter { !$0.isSeparatorItem }.allSatisfy { $0.image != nil }, "every native file action including dynamic Undo has a symbol")
         NSApp.sendAction(staleUndo.action!, to: staleUndo.target, from: staleUndo)
         try check(!app.historyBusy && FileTools.exists(newest), "a stale menu never undoes a newer step even when both titles match")
         guard let rowUndo = menu.item(withTitle: "Undo New File"), rowUndo.isEnabled else {

@@ -94,7 +94,7 @@ struct ContentView: View {
                 Button(L10n.tr("Forward ")) { app.active.goForward() }.keyboardShortcut("]", modifiers: .command)
                 Button(L10n.tr("Enclosing")) { app.active.goUp() }.keyboardShortcut(.upArrow, modifiers: .command)
                 Button(L10n.tr("Hidden")) { app.active.toggleHidden() }.keyboardShortcut(".", modifiers: [.command, .shift])
-                Button(L10n.tr("Reload")) { app.active.load() }.keyboardShortcut("r", modifiers: [.command, .option])
+                Button(L10n.tr("Reload")) { app.active.load() }.keyboardShortcut(FileMenuCommand.refresh.shortcut)
                 if app.showPalette {
                     Button(L10n.tr("Close Palette")) { app.showPalette = false }.keyboardShortcut(.escape, modifiers: [])
                 } else if app.showShortcuts {

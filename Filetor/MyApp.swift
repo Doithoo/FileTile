@@ -74,7 +74,7 @@ private struct WorkspaceCommands: Commands {
             }
             CommandGroup(replacing: .undoRedo) {
                 Button(app.undoTitle ?? L10n.tr("Undo")) { app.undo() }
-                    .keyboardShortcut("z", modifiers: .command)
+                    .keyboardShortcut(FileMenuCommand.undo.shortcut)
                     .disabled(app.historyBusy)
                 Button(app.redoTitle ?? L10n.tr("Redo")) { app.redo() }
                     .keyboardShortcut("z", modifiers: [.command, .shift])
@@ -120,7 +120,7 @@ private struct WorkspaceCommands: Commands {
                 .disabled(app.active.selection.isEmpty)
                 Divider()
                 Button(L10n.tr("New Folder")) { app.newFolder() }
-                    .keyboardShortcut("n", modifiers: [.command, .shift])
+                    .keyboardShortcut(FileMenuCommand.folder.shortcut)
                 Menu(L10n.tr("New File")) {
                     ForEach(NewFileKind.allCases) { kind in
                         Button(kind.title) { app.newFile(kind) }
@@ -129,29 +129,29 @@ private struct WorkspaceCommands: Commands {
                 .disabled(app.active.searchActive || app.active.tagFilter != nil || !FileCreation.canCreate(in: app.active.currentURL))
                 Button(L10n.tr("New Project Folder…")) { app.projectDialog = true }
                 Button(L10n.tr("Rename…")) { app.beginRename(app.active.selection) }
-                    .keyboardShortcut(.f2, modifiers: [])
+                    .keyboardShortcut(FileMenuCommand.rename.shortcut)
                 Divider()
                 Button(L10n.tr("Duplicate")) { app.duplicate(app.active.selection) }
-                    .keyboardShortcut("d", modifiers: .command)
+                    .keyboardShortcut(FileMenuCommand.duplicate.shortcut)
                     .disabled(app.active.selection.isEmpty)
                 Button(L10n.tr("Copy to…")) { app.chooseFolderAndTransfer(app.active.selection, move: false) }
                     .disabled(app.active.selection.isEmpty)
                 Button(L10n.tr("Move to…")) { app.chooseFolderAndTransfer(app.active.selection, move: true) }
                     .disabled(app.active.selection.isEmpty)
                 Button(L10n.tr("Move to Trash")) { app.trash(app.active.selection, from: app.active) }
-                    .keyboardShortcut(.delete, modifiers: .command)
+                    .keyboardShortcut(FileMenuCommand.trash.shortcut)
                     .disabled(app.active.selection.isEmpty)
                 Button(L10n.tr("Delete Immediately…")) { app.deleteImmediately(app.active.selection) }
-                    .keyboardShortcut(.delete, modifiers: [.command, .option])
+                    .keyboardShortcut(FileMenuCommand.deleteNow.shortcut)
                     .disabled(app.active.selection.isEmpty)
                 Divider()
                 Button(L10n.tr("Copy to Other Pane")) { app.transfer(app.active.selection, move: false) }
-                    .keyboardShortcut(.f5, modifiers: [])
+                    .keyboardShortcut(FileMenuCommand.copyPane.shortcut)
                 Button(L10n.tr("Move to Other Pane")) { app.transfer(app.active.selection, move: true) }
-                    .keyboardShortcut(.f6, modifiers: [])
+                    .keyboardShortcut(FileMenuCommand.movePane.shortcut)
                 Divider()
                 Button(L10n.tr("Get Info")) { app.getInfo(app.active.selection) }
-                    .keyboardShortcut("i", modifiers: .command)
+                    .keyboardShortcut(FileMenuCommand.info.shortcut)
                     .disabled(app.active.selection.isEmpty)
                 CompressionFormatMenu { app.compress(app.active.selection, as: $0) }
                     .disabled(app.active.selection.isEmpty)

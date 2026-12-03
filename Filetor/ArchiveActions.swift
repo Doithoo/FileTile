@@ -5,15 +5,16 @@ import UniformTypeIdentifiers
 enum ArchiveMenuAction: String, CaseIterable, Identifiable {
     case compress, encrypt, decrypt, extract, manage
     var id: String { rawValue }
-    var title: String {
+    var menuCommand: FileMenuCommand {
         switch self {
-        case .encrypt: return L10n.tr("Create Encrypted Copy…")
-        case .decrypt: return L10n.tr("Decrypt Archive…")
-        case .manage: return L10n.tr("Manage Archive Contents…")
-        case .compress: return L10n.tr("Compress To")
-        case .extract: return L10n.tr("Extract")
+        case .encrypt: .encrypt
+        case .decrypt: .decrypt
+        case .manage: .manage
+        case .compress: .compress
+        case .extract: .extract
         }
     }
+    var title: String { menuCommand.title }
     var help: String {
         switch self {
         case .encrypt: return L10n.tr("Create a password-protected 7z copy and keep the originals.")
@@ -37,7 +38,7 @@ enum ArchiveMenuAction: String, CaseIterable, Identifiable {
 struct CompressionFormatMenu: View {
     let perform: (ArchiveOutputFormat) -> Void
     var body: some View {
-        Menu(ArchiveMenuAction.compress.title) {
+        FileMenuCommand.compress.menu {
             ForEach(ArchiveOutputFormat.allCases, id: \.self) { format in
                 Button(format.rawValue) { perform(format) }
             }
@@ -59,7 +60,7 @@ enum ArchiveExtractionChoice: CaseIterable {
 struct ExtractionMenu: View {
     let perform: (ArchiveExtractionChoice) -> Void
     var body: some View {
-        Menu(ArchiveMenuAction.extract.title) {
+        FileMenuCommand.extract.menu {
             ForEach(ArchiveExtractionChoice.allCases, id: \.self) { choice in
                 Button { perform(choice) } label: { Label(choice.title, systemImage: choice.symbol) }
             }
@@ -77,9 +78,9 @@ struct ArchiveContextActions: View {
             case .compress:
                 CompressionFormatMenu { format in app.activate(pane); app.compress(urls, as: format) }
             case .encrypt, .decrypt:
-                Button(action.title) { app.encryptionDialog(urls, in: pane, decrypt: action == .decrypt) }.help(action.help)
+                action.menuCommand.button { app.encryptionDialog(urls, in: pane, decrypt: action == .decrypt) }.help(action.help)
             case .manage:
-                Button(action.title) { app.activate(pane); app.managedArchive = urls.first }.help(action.help)
+                action.menuCommand.button { app.activate(pane); app.managedArchive = urls.first }.help(action.help)
             case .extract:
                 ExtractionMenu { choice in app.activate(pane); app.decompress(urls, choice: choice) }
             }
@@ -92,12 +93,12 @@ struct OpenWithContextMenu: View {
     let app: AppModel
     var body: some View {
         let applications = app.openApps(for: urls)
-        Menu(L10n.tr("Open With")) {
+        FileMenuCommand.openWith.menu {
             ForEach(applications, id: \.self) { url in
                 Button(FileManager.default.displayName(atPath: url.path)) { app.open(urls, with: url) }
             }
             if !applications.isEmpty { Divider() }
-            Button(L10n.tr("Other…")) { app.chooseApplication(for: urls) }
+            FileMenuCommand.other.button { app.chooseApplication(for: urls) }
         }
     }
 }

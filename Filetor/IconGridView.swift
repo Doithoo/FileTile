@@ -65,6 +65,16 @@ struct IconGridView: View {
         .focusable()
         .focusEffectDisabled()
         .focused($fileListFocused)
+        .onCommand(#selector(NSText.copy(_:))) {
+            app.activate(pane); FileClipboard.shared.write(pane.selection)
+        }
+        .onCommand(#selector(NSText.cut(_:))) {
+            app.activate(pane); FileClipboard.shared.write(pane.selection, cut: true)
+        }
+        .onCommand(#selector(NSText.paste(_:))) {
+            guard !pane.searchActive, pane.tagFilter == nil else { return }
+            app.activate(pane); FileClipboard.shared.paste(into: pane.currentURL, app: app)
+        }
         .onKeyPress(.space, phases: .down) { press in
             guard press.modifiers.intersection([.command, .option, .control]).isEmpty,
                   !pane.selection.isEmpty else { return .ignored }
