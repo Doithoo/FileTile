@@ -965,3 +965,7 @@
 "Yellow" = "Yellow";
 "Apply the existing tag to the selection." = "Apply the existing tag to the selection.";
 "Create and apply this tag to the selection." = "Create and apply this tag to the selection.";
+"Tag Color…" = "Tag Color…";
+"Custom Color" = "Custom Color";
+"Hex color" = "Hex color";
+"Enter six hex digits, for example #28A58D." = "Enter six hex digits, for example #28A58D.";

@@ -9,6 +9,32 @@ struct TagInfo: Identifiable, Hashable {
     var id: String { name }
 }
 
+/// An opaque sRGB colour. Store six hex digits independently of the system appearance.
+struct TagRGB: Equatable {
+    let value: Int
+
+    init?(hex: String) {
+        var digits = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+        if digits.hasPrefix("#") { digits.removeFirst() }
+        guard digits.utf8.count == 6, digits.utf8.allSatisfy({
+            (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0)
+        }), let value = Int(digits, radix: 16) else { return nil }
+        self.value = value
+    }
+
+    init?(_ color: NSColor) {
+        guard let rgb = color.usingColorSpace(.sRGB) else { return nil }
+        func byte(_ c: CGFloat) -> Int { Int((min(1, max(0, c)) * 255).rounded()) }
+        value = (byte(rgb.redComponent) << 16) | (byte(rgb.greenComponent) << 8) | byte(rgb.blueComponent)
+    }
+
+    var hex: String { String(format: "#%06X", value) }
+    var color: NSColor {
+        NSColor(srgbRed: CGFloat(value >> 16) / 255, green: CGFloat(value >> 8 & 255) / 255,
+                blue: CGFloat(value & 255) / 255, alpha: 1)
+    }
+}
+
 /// Standard Finder tags and the named tags Filetile knows about (created here or seen on files in opened folders).
 @Observable
 final class TagStore {
@@ -35,7 +61,7 @@ final class TagStore {
     }
 
     private(set) var colorRevision = 0
-    private var customColors: [String: Int]
+    private var customColors: [String: String]
     private let labels: [String]
     let standard: [TagInfo]
     private(set) var custom: [String]
@@ -49,7 +75,14 @@ final class TagStore {
         standard = Self.order.map { n in
             TagInfo(name: n < labels.count ? labels[n] : Self.english[n], color: Self.colors[n])
         }
-        customColors = defaults.dictionary(forKey: "tags.colors.v1") as? [String: Int] ?? [:]
+        if let stored = defaults.dictionary(forKey: "tags.colors.v2") {
+            customColors = stored.compactMapValues { ($0 as? String).flatMap(TagRGB.init(hex:))?.hex }
+        } else {
+            let legacy = defaults.dictionary(forKey: "tags.colors.v1") as? [String: Int] ?? [:]
+            let migrated = legacy.compactMapValues { Self.swatch($0).flatMap(TagRGB.init)?.hex }
+            customColors = migrated
+            if !legacy.isEmpty { defaults.set(migrated, forKey: "tags.colors.v2") }
+        }
         custom = defaults.stringArray(forKey: "tags.custom") ?? []
         removed = Set(defaults.stringArray(forKey: "tags.removed") ?? [])
     }
@@ -119,15 +152,17 @@ final class TagStore {
 
     private func colorKey(_ name: String) -> String { name.folding(options: .caseInsensitive, locale: nil) }
 
-    func colorIndex(for name: String) -> Int { label(for: name) ?? customColors[colorKey(name)] ?? 0 }
-    func color(for name: String) -> NSColor? { Self.swatch(colorIndex(for: name)) }
+    func color(for name: String) -> NSColor? {
+        if let n = label(for: name) { return Self.swatch(n) }
+        return customColors[colorKey(name)].flatMap(TagRGB.init(hex:))?.color
+    }
 
-    /// A presentation preference: recolouring does not rewrite tags on the user's files.
-    func setColor(_ index: Int, for name: String) {
-        guard let name = Self.validName(name), !isStandard(name), index == 0 || Self.order.contains(index),
-              colorIndex(for: name) != index else { return }
-        customColors[colorKey(name)] = index == 0 ? nil : index
-        defaults.set(customColors, forKey: "tags.colors.v1")
+    /// Changing a display preference never modifies Finder metadata on disk.
+    func setColor(_ rgb: TagRGB?, for name: String) {
+        guard let name = Self.validName(name), !isStandard(name),
+              customColors[colorKey(name)] != rgb?.hex else { return }
+        customColors[colorKey(name)] = rgb?.hex
+        defaults.set(customColors, forKey: "tags.colors.v2")
         colorRevision += 1
     }
     func isStandard(_ name: String) -> Bool { label(for: name) != nil }

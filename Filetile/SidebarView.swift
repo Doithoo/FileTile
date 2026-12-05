@@ -323,6 +323,7 @@ struct SidebarView: View {
     }
 
     @State private var creatingTag = false
+    @State private var editingTag: TagInfo?
 
     private var tagsSection: some View {
         let store = TagStore.shared
@@ -355,7 +356,7 @@ struct SidebarView: View {
                     }
                     .contextMenu {
                         if !store.isStandard(tag.name) {
-                            TagColorMenu(name: tag.name)
+                            Button(L10n.tr("Tag Color…")) { editingTag = tag }
                             Button(L10n.tr("Remove from Sidebar")) { store.remove(tag.name) }
                         }
                     }
@@ -366,6 +367,7 @@ struct SidebarView: View {
                 tagAction(L10n.tr("New Tag…"), icon: "plus") { creatingTag = true }
             }
         }
+        .sheet(item: $editingTag) { EditTagColorSheet(tag: $0) }
         .sheet(isPresented: $creatingTag) { NewSidebarTagSheet() }
     }
 

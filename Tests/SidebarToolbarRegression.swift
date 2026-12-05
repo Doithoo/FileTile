@@ -141,6 +141,7 @@ extension Regression {
         let domain = "Filetile.TagLibraryTests." + UUID().uuidString
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
+        defaults.set(["项目 alpha": 2], forKey: "tags.colors.v1")
         let store = TagStore(defaults: defaults)
         store.add("  项目 Alpha  ")
         store.add("项目 ALPHA")
@@ -149,10 +150,10 @@ extension Regression {
         store.remember(["项目 Alpha", "合同"])
         try check(store.custom == ["项目 Alpha", "合同"] && TagStore.validName("a\nb") == nil,
                   "named tags accept Chinese, trim whitespace and reject duplicate or invalid names")
-        store.setColor(2, for: "项目 ALPHA")
-        store.setColor(3, for: "Red")
+        try check(TagRGB(store.color(for: "项目 ALPHA")!)?.hex == "#34C759", "migrate existing named tag colours from palette indexes")
+        store.setColor(TagRGB(hex: "12ABEF"), for: "Red")
         try check(store.sidebar.first { $0.name == "项目 Alpha" }?.color == TagStore.swatch(2)
-                  && store.colorIndex(for: "Red") == 6, "custom colours do not redefine standard labels")
+                  && store.color(for: "Red") == TagStore.swatch(6), "custom colours do not redefine standard labels")
         let badgeView = TagBadgesView(names: ["Red", "项目 Alpha", "合同"], scale: 1, store: store)
         try check(badgeView.badges.map(\.isDot) == [true, false, false]
                   && badgeView.badges[1].tint == TagStore.swatch(2) && badgeView.badges[2].tint == nil,
@@ -169,7 +170,14 @@ extension Regression {
                   "hidden tags survive relaunch and remain searchable without reappearing in the sidebar")
         try check(restored.catalog(matching: "alpha").first?.color == TagStore.swatch(2),
                   "colour persists for hidden tags across relaunch")
-        restored.setColor(0, for: "项目 alpha")
+        let teal = TagRGB(hex: "  #1a9f85  ")
+        restored.setColor(teal, for: "项目 ALPHA")
+        let reopened = TagStore(defaults: defaults)
+        try check(teal?.hex == "#1A9F85" && reopened.catalog(matching: "alpha").first?.color.flatMap(TagRGB.init) == teal
+                  && TagRGB(hex: "#000000")?.value == 0 && TagRGB(hex: "FFFFFF")?.value == 0xffffff
+                  && ["+", "#1a9", "0x1234", "#zzzzzz", "#12345678"].allSatisfy { TagRGB(hex: $0) == nil },
+                  "arbitrary sRGB colours round-trip across launches, validate input and support black and white")
+        restored.setColor(nil, for: "项目 alpha")
         try check(TagStore(defaults: defaults).color(for: "项目 Alpha") == nil && FinderTags.read(taggedFile).contains("项目 Alpha"),
                   "clearing a colour leaves the file tag in place")
         restored.add("项目 alpha")

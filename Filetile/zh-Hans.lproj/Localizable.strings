@@ -965,3 +965,7 @@
 "Yellow" = "黄色";
 "Apply the existing tag to the selection." = "将已有标签应用到所选项目。";
 "Create and apply this tag to the selection." = "创建标签并将它应用到所选项目。";
+"Tag Color…" = "标签颜色…";
+"Custom Color" = "自定义颜色";
+"Hex color" = "十六进制色值";
+"Enter six hex digits, for example #28A58D." = "请输入六位十六进制色值，例如 #28A58D。";
