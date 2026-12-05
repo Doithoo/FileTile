@@ -65,7 +65,11 @@ final class TagStore {
     private let labels: [String]
     let standard: [TagInfo]
     private(set) var custom: [String]
+    // Old versions let users hide a tag without changing any files.
     private var removed: Set<String>
+    private(set) var deleted: Set<String>
+    private var assignedPaths: [String: [String]]
+    private var cleaning: [String: Int] = [:]
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -83,6 +87,8 @@ final class TagStore {
             customColors = migrated
             if !legacy.isEmpty { defaults.set(migrated, forKey: "tags.colors.v2") }
         }
+        deleted = Set(defaults.stringArray(forKey: "tags.deleted.v1") ?? [])
+        assignedPaths = defaults.dictionary(forKey: "tags.assignments.v1") as? [String: [String]] ?? [:]
         custom = defaults.stringArray(forKey: "tags.custom") ?? []
         removed = Set(defaults.stringArray(forKey: "tags.removed") ?? [])
     }
@@ -94,7 +100,7 @@ final class TagStore {
         var result = sidebar
         var seen = Set(result.flatMap { aliases(of: $0.name) }.map { $0.folding(options: .caseInsensitive, locale: nil) })
         for name in (Array(removed) + indexedNames).sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }) {
-            if seen.insert(name.folding(options: .caseInsensitive, locale: nil)).inserted {
+            if !isDeleted(name), seen.insert(name.folding(options: .caseInsensitive, locale: nil)).inserted {
                 result.append(TagInfo(name: name, color: color(for: name)))
             }
         }
@@ -130,6 +136,7 @@ final class TagStore {
 
     func existingName(_ name: String) -> String? {
         if let n = label(for: name), let i = Self.order.firstIndex(of: n) { return standard[i].name }
+        guard !isDeleted(name) else { return nil }
         return (custom.first { $0.caseInsensitiveCompare(name) == .orderedSame }
                 ?? removed.first { $0.caseInsensitiveCompare(name) == .orderedSame }
                 ?? indexedNames.first { $0.caseInsensitiveCompare(name) == .orderedSame })
@@ -186,7 +193,7 @@ final class TagStore {
         var seen = Set<String>()
         for n in names where seen.insert(n).inserted && !n.isEmpty && !isStandard(n)
             && !custom.contains(where: { $0.caseInsensitiveCompare(n) == .orderedSame })
-            && !removed.contains(where: { $0.caseInsensitiveCompare(n) == .orderedSame }) {
+            && !isDeleted(n) && !removed.contains(where: { $0.caseInsensitiveCompare(n) == .orderedSame }) {
             custom.append(n)
             added = true
         }
@@ -194,17 +201,122 @@ final class TagStore {
     }
 
     func add(_ name: String) {
-        guard let cleaned = Self.validName(name), !isStandard(cleaned) else { return }
+        guard let cleaned = Self.validName(name), !isStandard(cleaned), !isCleaning(cleaned) else { return }
+        let key = colorKey(cleaned)
+        if deleted.remove(key) != nil {
+            assignedPaths[key] = nil
+            defaults.set(assignedPaths, forKey: "tags.assignments.v1")
+            defaults.set(Array(deleted), forKey: "tags.deleted.v1")
+        }
         let canonical = existingName(cleaned) ?? cleaned
         removed.remove(canonical)
         if !custom.contains(canonical) { custom.append(canonical) }
         save()
     }
 
-    func remove(_ name: String) {
-        custom.removeAll { $0 == name }
-        removed.insert(name)
+    func isDeleted(_ name: String) -> Bool { deleted.contains(colorKey(name)) }
+    func isCleaning(_ name: String) -> Bool { cleaning[colorKey(name), default: 0] > 0 }
+
+    // Remember explicit assignments even on disks without a Spotlight index.
+    func recordAssignments(_ result: TagResult) {
+        var added: [String: Set<String>] = [:], removed: [String: Set<String>] = [:]
+        for (url, after) in result.after {
+            let before = result.before[url] ?? []
+            guard before != after, VaultLibrary.shared.owner(of: url) == nil else { continue }
+            let old = Set(before.map(colorKey)), new = Set(after.map(colorKey))
+            for key in new.subtracting(old) where !isStandard(key) && !isDeleted(key) {
+                added[key, default: []].insert(url.path)
+            }
+            for key in old.subtracting(new) where !isStandard(key) {
+                removed[key, default: []].insert(url.path)
+            }
+        }
+        let keys = Set(added.keys).union(removed.keys)
+        guard !keys.isEmpty else { return }
+        for key in keys {
+            var paths = Set(assignedPaths[key] ?? [])
+            paths.subtract(removed[key] ?? [])
+            paths.formUnion(added[key] ?? [])
+            assignedPaths[key] = paths.isEmpty ? nil : Array(paths)
+        }
+        defaults.set(assignedPaths, forKey: "tags.assignments.v1")
+    }
+
+    /// Only a confirmed deletion creates a tombstone. Never migrate old hide actions into deletions.
+    func beginDeletion(_ name: String) -> [URL]? {
+        guard !isStandard(name), !isDeleted(name), existingName(name) != nil else { return nil }
+        let key = colorKey(name)
+        deleted.insert(key)
+        custom.removeAll { matches($0, name) }
+        removed = removed.filter { !matches($0, name) }
+        indexedNames.removeAll { matches($0, name) }
+        setColor(nil, for: name)
+        defaults.set(Array(deleted), forKey: "tags.deleted.v1")
         save()
+        let paths = assignedPaths[key] ?? []
+        return paths.map { URL(fileURLWithPath: $0) }
+    }
+
+    /// Recheck the live metadata before writing: the index and pane snapshots may be stale.
+    func clean(_ names: Set<String>, urls: [URL]) async -> TagResult {
+        let active = names.intersection(deleted)
+        guard !active.isEmpty, !urls.isEmpty else { return TagResult(before: [:], after: [:], failed: []) }
+        for key in active { cleaning[key, default: 0] += 1 }
+        defer { for key in active { cleaning[key, default: 1] -= 1 } }
+        let result = await Task.detached(priority: .utility) {
+            let change = TagChange.remove(aliases: Array(active))
+            var batch = TagResult(before: [:], after: [:], failed: [])
+            for url in urls {
+                // Read immediately before the write, not before scanning the entire volume.
+                let item = FinderTags.apply(change, to: [url])
+                batch.after[url] = item.after[url]
+                batch.failed += item.failed
+            }
+            return batch
+        }.value
+        for key in active {
+            guard let old = assignedPaths[key] else { continue }
+            let cleaned = Set(result.after.compactMap { url, tags in tags.contains { matches($0, key) } ? nil : url.path })
+            let left = old.filter { !cleaned.contains($0) }
+            if left != old {
+                assignedPaths[key] = left.isEmpty ? nil : left
+                defaults.set(assignedPaths, forKey: "tags.assignments.v1")
+            }
+        }
+        return result
+    }
+
+    @ObservationIgnored private var mountObserver: NSObjectProtocol?
+    func startDeletionRetries() {
+        guard mountObserver == nil else { return }
+        mountObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didMountNotification, object: nil, queue: .main) { [weak self] note in
+            let volume = note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL
+            Task { @MainActor in if let volume { await self?.retryDeletions(in: volume) } }
+        }
+        Task { await retryDeletions(in: nil) }
+    }
+
+    private func retryDeletions(in volume: URL?) async {
+        for key in deleted {
+            let paths = (assignedPaths[key] ?? []).filter { path in volume.map { path.hasPrefix($0.path + "/") || path == $0.path } ?? true }
+            _ = await indexedCleanup(key, known: paths.map { URL(fileURLWithPath: $0) }, in: volume)
+        }
+    }
+
+    func indexedCleanup(_ name: String, known: [URL], in volume: URL? = nil) async -> [String] {
+        let key = colorKey(name)
+        guard isDeleted(name) else { return [] }
+        cleaning[key, default: 0] += 1
+        defer { cleaning[key, default: 1] -= 1 }
+        var urls = known
+        var errors: [String] = []
+        do { urls += try await SpotlightSearch.allTagged(name, in: volume) }
+        catch { errors.append(L10n.tr("Spotlight could not finish searching for tagged items.")) }
+        var seen = Set<String>()
+        let unique = urls.filter { seen.insert($0.path).inserted }
+        let result = await clean([key], urls: unique)
+        AppModel.updateCleanedTags(result)
+        return errors + result.failed
     }
 
     private func save() {
@@ -356,6 +468,7 @@ nonisolated enum TagChange: Sendable {
     /// Add the tag, or remove it when every file already has it.
     case toggle(aliases: [String], name: String)
     case add(aliases: [String], name: String)
+    case remove(aliases: [String])
     case removeAll
 }
 
@@ -366,12 +479,16 @@ nonisolated struct TagResult: Sendable {
 }
 
 extension FinderTags {
+    // Serialize metadata edits from concurrent windows and deferred disk cleanup.
+    private nonisolated static let editLock = NSLock()
     nonisolated private static func has(_ tag: String, _ aliases: [String]) -> Bool {
         aliases.contains { $0.caseInsensitiveCompare(tag) == .orderedSame }
     }
 
     /// Reads and writes the tags. Runs in the background: on cloud drives (Google Drive) this can take a while.
     nonisolated static func apply(_ change: TagChange, to urls: [URL]) -> TagResult {
+        editLock.lock()
+        defer { editLock.unlock() }
         var before: [URL: [String]] = [:]
         var failed: [String] = []
         for u in urls {
@@ -387,6 +504,8 @@ extension FinderTags {
             let old = before[u] ?? []
             let new: [String]
             switch change {
+            case .remove(let aliases):
+                new = old.filter { !has($0, aliases) }
             case .removeAll:
                 new = []
             case .toggle(let aliases, let name):
@@ -405,6 +524,7 @@ extension FinderTags {
 extension AppModel {
     /// Adds the tag to every selected file, or removes it when all of them already have it.
     func toggleTag(_ name: String, on urls: Set<URL>) {
+        guard !TagStore.shared.isDeleted(name) else { return }
         applyTags(.toggle(aliases: TagStore.shared.aliases(of: name), name: name), to: urls)
     }
 
@@ -417,6 +537,7 @@ extension AppModel {
     }
 
     func applyNamedTag(_ name: String, to urls: Set<URL>) {
+        guard !TagStore.shared.isDeleted(name) else { return }
         applyTags(.add(aliases: TagStore.shared.aliases(of: name), name: name), to: urls)
     }
 
@@ -429,11 +550,12 @@ extension AppModel {
         Task { [weak self] in
             let result = await Task.detached(priority: .userInitiated) { FinderTags.apply(change, to: list) }.value
             guard let self else { return }
+            TagStore.shared.recordAssignments(result)
             TagStore.shared.remember(result.after.values.flatMap { $0 })
             if result.before != result.after {
                 let restore: ([URL: [String]]) -> String? = { map in
                     var errors: [String] = []
-                    for (u, t) in map { if let e = FinderTags.write(t, to: u) { errors.append(e) } }
+                    for (u, t) in map { if let e = FinderTags.write(t.filter { !TagStore.shared.isDeleted($0) }, to: u) { errors.append(e) } }
                     return errors.first
                 }
                 let before = result.before
@@ -446,6 +568,14 @@ extension AppModel {
             }
             // Update the lists in place instead of re-reading the folders (slow on cloud drives).
             for g in self.groups { for tab in g.tabs { tab.applyTagChanges(result.after) } }
+            // A file operation can finish just after another window confirmed deletion.
+            let retired = Set(result.after.values.joined().filter(TagStore.shared.isDeleted)
+                .map { $0.folding(options: .caseInsensitive, locale: nil) })
+            if !retired.isEmpty {
+                let cleaned = await TagStore.shared.clean(retired, urls: list)
+                Self.updateCleanedTags(cleaned)
+                if let error = cleaned.failed.first { self.alert = error }
+            }
             if !result.failed.isEmpty { self.alert = result.failed.prefix(3).joined(separator: "\n") }
         }
     }

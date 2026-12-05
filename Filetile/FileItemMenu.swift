@@ -53,7 +53,7 @@ struct FileItemMenu: View {
         }
         FileMenuCommand.info.button { app.getInfo(targets) }
         FileMenuCommand.tags.menu {
-            ForEach(TagStore.shared.all) { tag in
+            ForEach(TagStore.shared.sidebar) { tag in
                 Button(tag.name) { app.activate(pane); app.toggleTag(tag.name, on: targets) }
             }
             Divider()

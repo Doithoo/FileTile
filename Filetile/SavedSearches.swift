@@ -100,20 +100,33 @@ enum SpotlightSearch {
     }
 
     nonisolated static func results(executable: URL, arguments: [String], limit: Int = 3000) async -> [URL] {
-        let worker = Task.detached(priority: .userInitiated) {
-            readResults(executable: executable, arguments: arguments, limit: limit)
-        }
-        return await withTaskCancellationHandler { await worker.value } onCancel: { worker.cancel() }
+        (try? await checkedResults(executable: executable, arguments: arguments, limit: limit)) ?? []
     }
 
-    nonisolated private static func readResults(executable: URL, arguments: [String], limit: Int) -> [URL] {
+    // Unlike the browsing query, deletion must not stop at the first 3,000 matches.
+    static func allTagged(_ name: String, in volume: URL?) async throws -> [URL] {
+        let literal = SavedSearch.escape(name).replacingOccurrences(of: "*", with: "\\*")
+        let query = "kMDItemUserTags == \"\(literal)\"c"
+        return try await checkedResults(executable: URL(filePath: "/usr/bin/mdfind"),
+                                        arguments: ["-0"] + (volume.map { ["-onlyin", $0.path] } ?? []) + [query],
+                                        limit: .max)
+    }
+
+    nonisolated private static func checkedResults(executable: URL, arguments: [String], limit: Int) async throws -> [URL] {
+        let worker = Task.detached(priority: .utility) {
+            try readResults(executable: executable, arguments: arguments, limit: limit)
+        }
+        return try await withTaskCancellationHandler { try await worker.value } onCancel: { worker.cancel() }
+    }
+
+    nonisolated private static func readResults(executable: URL, arguments: [String], limit: Int) throws -> [URL] {
         guard limit > 0, !Task.isCancelled else { return [] }
         let process = Process(), pipe = Pipe()
         process.executableURL = executable
         process.arguments = arguments
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice
-        do { try process.run() } catch { return [] }
+        try process.run()
         let handle = pipe.fileHandleForReading
         defer {
             if process.isRunning { process.terminate() }
@@ -127,10 +140,11 @@ enum SpotlightSearch {
             // A silent Spotlight query must still respond to cancellation.
             let ready = poll(&descriptor, 1, 100)
             if ready == 0 || (ready < 0 && errno == EINTR) { continue }
-            guard ready > 0 else { break }
+            guard ready > 0 else { throw CocoaError(.fileReadUnknown) }
             let count = read(descriptor.fd, &buffer, buffer.count)
             if count < 0 && errno == EINTR { continue }
-            guard count > 0 else { break }
+            guard count >= 0 else { throw CocoaError(.fileReadUnknown) }
+            if count == 0 { break }
             for byte in buffer.prefix(count) {
                 if byte == 0 {
                     if !oversized, !path.isEmpty, let name = String(bytes: path, encoding: .utf8) {
@@ -146,7 +160,10 @@ enum SpotlightSearch {
                 }
             }
         }
-        return Task.isCancelled ? [] : urls
+        try Task.checkCancellation()
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else { throw CocoaError(.fileReadUnknown) }
+        return urls
     }
 }
 

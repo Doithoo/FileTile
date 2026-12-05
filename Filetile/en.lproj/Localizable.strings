@@ -969,3 +969,9 @@
 "Custom Color" = "Custom Color";
 "Hex color" = "Hex color";
 "Enter six hex digits, for example #28A58D." = "Enter six hex digits, for example #28A58D.";
+"Delete Tag…" = "Delete Tag…";
+"Delete Tag" = "Delete Tag";
+"Delete Tag?" = "Delete Tag?";
+"Remove “{0}” from files and folders and from Filetile? Files and other tags are kept. Items on offline or unindexed disks are updated when Filetile finds them." = "Remove “{0}” from files and folders and from Filetile? Files and other tags are kept. Items on offline or unindexed disks are updated when Filetile finds them.";
+"Some items could not be checked or updated:" = "Some items could not be checked or updated:";
+"Spotlight could not finish searching for tagged items." = "Spotlight could not finish searching for tagged items.";

@@ -163,6 +163,37 @@ final class AppModel {
     var dropStack: [URL] = []
     var alert: String?
     /// Items waiting for the "Delete Immediately?" confirmation.
+    var pendingTagDeletion: String?
+
+    func deleteTag(_ name: String) {
+        let store = TagStore.shared
+        guard let assigned = store.beginDeletion(name) else { return }
+        let tabs = Self.liveModels.allObjects.flatMap { $0.groups.flatMap(\.tabs) }
+        let observed = tabs.flatMap { $0.urlsTagged(name) }
+        for tab in tabs where tab.savedSearchID == nil && tab.tagFilter.map({ store.matches($0, name) }) == true {
+            tab.clearTag()
+            tab.reloadKeepingSelection()
+        }
+        backgroundWrites += 1
+        Task {
+            defer { backgroundWrites -= 1 }
+            let errors = await store.indexedCleanup(name, known: assigned + observed)
+            if !errors.isEmpty {
+                alert = L10n.tr("Some items could not be checked or updated:") + "\n" + errors.prefix(3).joined(separator: "\n")
+            }
+        }
+    }
+
+    static func updateCleanedTags(_ result: TagResult) {
+        guard !result.after.isEmpty else { return }
+        // Spotlight paths lack the directory hint used in enumerated folder URLs.
+        let byURL = Dictionary(result.after.map { (URL(fileURLWithPath: $0.key.path), $0.value) },
+                               uniquingKeysWith: { first, _ in first })
+        for model in liveModels.allObjects {
+            for tab in model.groups.flatMap(\.tabs) { tab.applyTagChanges(byURL) }
+        }
+    }
+
     var pendingDelete: [URL]?
     var pendingTrashDeletion: TrashDeletion?
     var preparingTrashDeletion = false

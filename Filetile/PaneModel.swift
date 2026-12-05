@@ -210,7 +210,7 @@ final class PaneModel: Identifiable {
                 self.expanded.formUnion(tree.children.keys)
                 for url in tree.children.keys { self.expansionErrors[url] = nil }
                 self.expansionErrors.merge(tree.errors) { _, new in new }
-                TagStore.shared.remember(tree.children.values.flatMap { $0.flatMap(\.tags) })
+                self.observeTags(tree.children.values.flatMap { $0 })
                 if tree.limited {
                     self.errorMessage = L10n.tr("Expansion stopped at the display limit (\(limits.folders) folders, \(limits.items) items, or \(limits.depth) levels). Open a subfolder to continue.")
                 } else if !tree.errors.isEmpty {
@@ -304,7 +304,7 @@ final class PaneModel: Identifiable {
             switch result {
             case .success(let items):
                 self.children[url] = items
-                TagStore.shared.remember(items.flatMap(\.tags))
+                self.observeTags(items)
             case .failure(let error):
                 self.expanded.remove(url)
                 self.expansionErrors[url] = error.localizedDescription
@@ -512,6 +512,34 @@ final class PaneModel: Identifiable {
 
     // MARK: Tags
 
+    func urlsTagged(_ name: String) -> [URL] {
+        func matches(_ rows: [FileItem]) -> [URL] {
+            rows.compactMap { row in row.tags.contains { $0.caseInsensitiveCompare(name) == .orderedSame } ? row.url : nil }
+        }
+        return matches(items) + matches(searchResults) + matches(tagResults) + children.values.flatMap(matches)
+    }
+
+    /// Also handles volumes without a Spotlight index when their folders are browsed.
+    private func observeTags(_ rows: [FileItem]) {
+        let store = TagStore.shared
+        store.remember(rows.flatMap(\.tags))
+        guard !store.deleted.isEmpty else { return }
+        var urls: [URL] = [], names = Set<String>()
+        for row in rows {
+            let matches = row.tags.filter(store.isDeleted)
+            if !matches.isEmpty {
+                urls.append(row.url)
+                names.formUnion(matches.map { $0.folding(options: .caseInsensitive, locale: nil) })
+            }
+        }
+        guard !urls.isEmpty else { return }
+        Task { [weak self] in
+            let result = await store.clean(names, urls: urls)
+            AppModel.updateCleanedTags(result)
+            if let error = result.failed.first { self?.errorMessage = error }
+        }
+    }
+
     /// Shows new tags on files without re-reading the folder.
     func applyTagChanges(_ map: [URL: [String]]) {
         for i in items.indices { if let t = map[items[i].url] { items[i].tags = t } }
@@ -630,6 +658,7 @@ final class PaneModel: Identifiable {
             guard seen.insert(canonical.standardizedFileURL).inserted else { return nil }
             return Self.withParentFolder(FileItem(url: canonical))
         }
+        observeTags(tagResults)
         if finished { tagSearching = false }
     }
 
@@ -703,13 +732,14 @@ final class PaneModel: Identifiable {
                 }
                 // Preserve expansions completed while the root was being refreshed.
                 let completedMeanwhile = self.children.filter { !openFolders.contains($0.key) && self.expanded.contains($0.key) }
+                self.observeTags(descendants.values.flatMap { $0 })
                 self.children = descendants.filter { self.expanded.contains($0.key) }
                     .merging(completedMeanwhile) { _, newer in newer }
                 for url in Array(self.expanded) where (isQuery || url.path.hasPrefix(base)) && self.children[url] == nil && !self.loadingFolders.contains(url) {
                     self.expand(url)
                 }
                 guard let items else { self.revision += 1; return }
-                TagStore.shared.remember(items.flatMap(\.tags))
+                self.observeTags(items)
                 let pending = self.pendingSelection.flatMap { $0.first?.deletingLastPathComponent().path == root.path ? $0 : nil }
                 if pending != nil || (!self.selection.isEmpty && !isQuery && !self.searchActive) {
                     let wanted = pending ?? self.selection
@@ -765,11 +795,13 @@ final class PaneModel: Identifiable {
             for await batch in stream {
                 guard let self, !Task.isCancelled else { return }
                 let base = FileOperationSafety.RelativeRoot(root)
-                self.searchResults.append(contentsOf: batch.urls.map { url in
+                let matches = batch.urls.map { url in
                     var item = FileItem(url: url)
                     item.folder = base.relative(url.deletingLastPathComponent()) ?? url.deletingLastPathComponent().path
                     return item
-                })
+                }
+                self.observeTags(matches)
+                self.searchResults.append(contentsOf: matches)
                 self.foldersScanned = batch.folders
                 self.searchTruncated = batch.truncated
             }

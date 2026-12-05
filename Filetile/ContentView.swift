@@ -333,6 +333,14 @@ struct AppAlerts: ViewModifier {
                  ? L10n.tr("\"\(urls[0].lastPathComponent)\" will be deleted right away. You can't undo this.")
                  : L10n.tr("\(urls.count) items will be deleted right away. You can't undo this."))
         }
+        .alert(L10n.tr("Delete Tag?"), isPresented: Binding(
+            get: { app.pendingTagDeletion != nil }, set: { if !$0 { app.pendingTagDeletion = nil } }
+        ), presenting: app.pendingTagDeletion) { name in
+            Button(L10n.tr("Delete Tag"), role: .destructive) { app.deleteTag(name) }
+            Button(L10n.tr("Cancel"), role: .cancel) {}.keyboardShortcut(.defaultAction)
+        } message: { name in
+            Text(L10n.tr("Remove “\(name)” from files and folders and from Filetile? Files and other tags are kept. Items on offline or unindexed disks are updated when Filetile finds them."))
+        }
         .alert(app.pendingTrashDeletion?.title ?? L10n.tr("Empty Trash?"), isPresented: Binding(
             get: { app.pendingTrashDeletion != nil },
             set: { if !$0 { app.pendingTrashDeletion = nil } }

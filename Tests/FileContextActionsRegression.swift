@@ -196,6 +196,27 @@ extension Regression {
         try check(["Cut", "Copy", "Paste", "Rename…"].allSatisfy { menu.item(withTitle: $0) != nil }, "file context menu exposes Cut Copy Paste alongside Rename")
         try check(menu.item(withTitle: "Expand Folder") == nil && menu.item(withTitle: "Collapse Folder") == nil, "context menu keeps redundant expansion actions removed")
 
+        let regressionTag = "Filetile-menu-" + UUID().uuidString
+        TagStore.shared.add(regressionTag)
+        func hasTagChoices(_ expected: Bool) -> Bool {
+            let list = NSMenu()
+            coordinator.populateContextMenu(list, row: 0)
+            let icons = FileMenuImages.hosted { FileItemMenu(item: FileItem(url: newest), pane: right, app: app) }
+            return [list, icons].allSatisfy { menu in
+                guard let tags = menu.item(withTitle: FileMenuCommand.tags.title)?.submenu else { print("Missing Tags:", menu.items.map(\.title)); return false }
+                tags.update()
+                let decorated = FinderTags.menuTitle(regressionTag, color: nil).string
+                let found = tags.items.contains { $0.title == regressionTag || $0.attributedTitle?.string == decorated }
+                let valid = tags.item(withTitle: FileMenuCommand.newTag.title) != nil && found == expected
+                if !valid { print("Tag menu:", tags.items.map(\.title)) }
+                return valid
+            }
+        }
+        try check(hasTagChoices(true), "both file menus offer a newly created custom tag")
+        app.deleteTag(regressionTag)
+        try check(hasTagChoices(false), "both file menus drop the deleted custom tag on the next open")
+        try await until("tag deletion completes") { app.backgroundWrites == 0 }
+
         func presentation(_ menu: NSMenu, _ command: FileMenuCommand, key: String, modifiers: NSEvent.ModifierFlags = []) -> Bool {
             guard let item = menu.item(withTitle: command.title), item.image != nil, item.keyEquivalent == key else { return false }
             return key.isEmpty || item.keyEquivalentModifierMask == modifiers

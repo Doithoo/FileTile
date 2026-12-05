@@ -32,11 +32,10 @@ struct TagCatalogView: View {
             .contextMenu {
                 if !store.isStandard(tag.name) {
                     Button(L10n.tr("Tag Color…")) { editingTag = tag }
-                    if store.custom.contains(tag.name) {
-                        Button(L10n.tr("Remove from Sidebar")) { store.remove(tag.name) }
-                    } else {
+                    if !store.custom.contains(tag.name) {
                         Button(L10n.tr("Add to Sidebar")) { store.add(tag.name) }
                     }
+                    Button(L10n.tr("Delete Tag…"), role: .destructive) { app.pendingTagDeletion = tag.name }
                 }
             }
         }
@@ -152,7 +151,7 @@ struct NewSidebarTagSheet: View {
                     onApply?(canonical)
                     dismiss()
                 }
-                .disabled(name == nil || (exists && onApply == nil) || (!exists && !hex.isEmpty && TagRGB(hex: hex) == nil))
+                .disabled(name == nil || (name.map(store.isCleaning) ?? false) || (exists && onApply == nil) || (!exists && !hex.isEmpty && TagRGB(hex: hex) == nil))
                 .keyboardShortcut(.defaultAction)
             }
         }

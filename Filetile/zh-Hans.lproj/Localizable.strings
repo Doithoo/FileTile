@@ -969,3 +969,9 @@
 "Custom Color" = "自定义颜色";
 "Hex color" = "十六进制色值";
 "Enter six hex digits, for example #28A58D." = "请输入六位十六进制色值，例如 #28A58D。";
+"Delete Tag…" = "删除标签…";
+"Delete Tag" = "删除标签";
+"Delete Tag?" = "删除标签？";
+"Remove “{0}” from files and folders and from Filetile? Files and other tags are kept. Items on offline or unindexed disks are updated when Filetile finds them." = "从文件、文件夹和 Filetile 中删除“{0}”标签？文件和其他标签会保留。对于离线或未建立索引的磁盘，Filetile 会在发现相关项目时清理。";
+"Some items could not be checked or updated:" = "部分项目未能检查或更新：";
+"Spotlight could not finish searching for tagged items." = "Spotlight 未能完成带标签项目的搜索。";

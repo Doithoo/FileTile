@@ -25,6 +25,7 @@ struct WorkspaceRoot: View {
         ContentView(app: app)
             .focusedSceneValue(\.filetileWorkspace, app)
             .onAppear {
+                TagStore.shared.startDeletionRetries()
                 app.openWindow = { url in
                     let id = UUID()
                     if let url { AppModel.windowLocations[id] = url }

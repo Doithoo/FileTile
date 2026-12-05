@@ -357,7 +357,7 @@ struct SidebarView: View {
                     .contextMenu {
                         if !store.isStandard(tag.name) {
                             Button(L10n.tr("Tag Color…")) { editingTag = tag }
-                            Button(L10n.tr("Remove from Sidebar")) { store.remove(tag.name) }
+                            Button(L10n.tr("Delete Tag…"), role: .destructive) { app.pendingTagDeletion = tag.name }
                         }
                     }
                 }

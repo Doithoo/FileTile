@@ -158,7 +158,9 @@ extension Regression {
         try check(badgeView.badges.map(\.isDot) == [true, false, false]
                   && badgeView.badges[1].tint == TagStore.swatch(2) && badgeView.badges[2].tint == nil,
                   "coloured and neutral custom tags retain their names alongside standard dots")
-        store.remove("项目 Alpha")
+        // A prior release hid this tag. Upgrading must not turn that choice into a file edit.
+        defaults.set(["合同"], forKey: "tags.custom")
+        defaults.set(["项目 Alpha"], forKey: "tags.removed")
         let taggedFile = try file(folder, "tagged fixture.txt")
         try check(FinderTags.read(taggedFile).isEmpty, "creating a catalog entry does not tag files")
         let applied = FinderTags.apply(.add(aliases: ["项目 Alpha"], name: "项目 Alpha"), to: [taggedFile])
@@ -182,6 +184,37 @@ extension Regression {
                   "clearing a colour leaves the file tag in place")
         restored.add("项目 alpha")
         try check(restored.sidebar.count == 9 && restored.all.count == 9, "a hidden tag can be pinned again without duplication")
+        let deleteName = "Filetile-delete-" + UUID().uuidString
+        let taggedFolder = try self.folder(folder, "tag deletion fixture")
+        let untouched = try file(folder, "other tag only.txt")
+        restored.add(deleteName)
+        restored.setColor(teal, for: deleteName)
+        for url in [taggedFile, taggedFolder, untouched] {
+            _ = FinderTags.apply(.add(aliases: ["Keep"], name: "Keep"), to: [url])
+        }
+        let marked = FinderTags.apply(.add(aliases: [deleteName], name: deleteName), to: [taggedFile, taggedFolder])
+        restored.recordAssignments(marked)
+        let known = restored.beginDeletion(deleteName.uppercased()) ?? []
+        try check(Set(known.map(\.path)) == Set([taggedFile.path, taggedFolder.path]) &&
+                  restored.existingName(deleteName) == nil && restored.catalog(matching: deleteName).isEmpty &&
+                  restored.color(for: deleteName) == nil && restored.beginDeletion("Red") == nil,
+                  "confirming deletion retires only the custom name and includes explicitly tagged non-indexed items")
+        let failures = await restored.indexedCleanup(deleteName, known: known + [untouched])
+        let afterDelete = TagStore(defaults: defaults)
+        afterDelete.remember([deleteName.uppercased()])
+        try check(failures.isEmpty && afterDelete.existingName(deleteName) == nil &&
+                  FinderTags.read(taggedFile).sorted() == ["Keep", "项目 Alpha"].sorted() &&
+                  FinderTags.read(taggedFolder) == ["Keep"] && FinderTags.read(untouched) == ["Keep"],
+                  "deleting a tag updates real folder and file metadata without touching unrelated tags or items")
+        _ = FinderTags.write(["Keep", deleteName], to: taggedFolder)
+        let retry = await afterDelete.clean(afterDelete.deleted, urls: [taggedFolder])
+        try check(retry.failed.isEmpty && FinderTags.read(taggedFolder) == ["Keep"],
+                  "a previously unavailable item's deleted tag is cleaned after relaunch")
+        afterDelete.add(deleteName)
+        _ = FinderTags.write([deleteName], to: taggedFolder)
+        _ = await afterDelete.clean([deleteName.lowercased()], urls: [taggedFolder])
+        try check(afterDelete.existingName(deleteName) == deleteName && FinderTags.read(taggedFolder) == [deleteName],
+                  "explicit recreation ends deferred cleanup for the name")
         UserDefaults.standard.set("Tags,Favorites,Devices,Cloud,Shared,Searches", forKey: "sidebarOrder")
         UserDefaults.standard.set("Devices,Cloud,Shared,Searches", forKey: "sidebarCollapsed")
         try await until("sidebar exposes catalog and creation actions") { help("All Tags") != nil && help("New Tag…") != nil }

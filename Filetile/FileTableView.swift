@@ -930,7 +930,7 @@ struct FileTableView: NSViewRepresentable {
             let store = TagStore.shared
             let top = heading(.tags)
             let sub = NSMenu()
-            for tag in store.all {
+            for tag in store.sidebar {
                 let n = chosen.filter { f in f.tags.contains { store.matches($0, tag.name) } }.count
                 let mi = item(tag.name) { [weak self] in self?.parent.app.toggleTag(tag.name, on: urls) }
                 mi.state = n == 0 ? .off : (n == chosen.count ? .on : .mixed)
