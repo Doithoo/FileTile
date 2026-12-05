@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 import Observation
 
-/// A tag shown in the sidebar and in the Tags menu. Standard tags have a colour, named tags (#project) have none.
+/// A tag shown in the sidebar and in the Tags menu. Named tags may also have a user-selected display colour.
 struct TagInfo: Identifiable, Hashable {
     let name: String
     let color: NSColor?
@@ -15,7 +15,7 @@ final class TagStore {
     static let shared = TagStore()
 
     /// Finder label numbers in menu order: Red, Orange, Yellow, Green, Blue, Purple, Gray.
-    private static let order = [6, 7, 5, 2, 4, 3, 1]
+    static let order = [6, 7, 5, 2, 4, 3, 1]
     private static let english = ["", "Gray", "Green", "Purple", "Blue", "Yellow", "Red", "Orange"]
     private static let colors: [NSColor] = [
         .clear, rgb(0x8e8e93), rgb(0x34c759), rgb(0xaf52de), rgb(0x0683ff), rgb(0xffcc00), rgb(0xff3b30), rgb(0xf97316),
@@ -26,6 +26,16 @@ final class TagStore {
                 blue: CGFloat(hex & 0xff) / 255, alpha: 1)
     }
 
+    static func swatch(_ index: Int) -> NSColor? {
+        order.contains(index) ? colors[index] : nil
+    }
+
+    static func colorTitle(_ index: Int) -> String {
+        index == 0 ? L10n.tr("No Color") : L10n.key(english[index])
+    }
+
+    private(set) var colorRevision = 0
+    private var customColors: [String: Int]
     private let labels: [String]
     let standard: [TagInfo]
     private(set) var custom: [String]
@@ -39,19 +49,20 @@ final class TagStore {
         standard = Self.order.map { n in
             TagInfo(name: n < labels.count ? labels[n] : Self.english[n], color: Self.colors[n])
         }
+        customColors = defaults.dictionary(forKey: "tags.colors.v1") as? [String: Int] ?? [:]
         custom = defaults.stringArray(forKey: "tags.custom") ?? []
         removed = Set(defaults.stringArray(forKey: "tags.removed") ?? [])
     }
 
     private(set) var indexedNames: [String] = []
 
-    var sidebar: [TagInfo] { standard + custom.map { TagInfo(name: $0, color: nil) } }
+    var sidebar: [TagInfo] { standard + custom.map { TagInfo(name: $0, color: color(for: $0)) } }
     var all: [TagInfo] {
         var result = sidebar
         var seen = Set(result.flatMap { aliases(of: $0.name) }.map { $0.folding(options: .caseInsensitive, locale: nil) })
         for name in (Array(removed) + indexedNames).sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }) {
             if seen.insert(name.folding(options: .caseInsensitive, locale: nil)).inserted {
-                result.append(TagInfo(name: name, color: nil))
+                result.append(TagInfo(name: name, color: color(for: name)))
             }
         }
         return result
@@ -106,7 +117,19 @@ final class TagStore {
         return nil
     }
 
-    func color(for name: String) -> NSColor? { label(for: name).map { Self.colors[$0] } }
+    private func colorKey(_ name: String) -> String { name.folding(options: .caseInsensitive, locale: nil) }
+
+    func colorIndex(for name: String) -> Int { label(for: name) ?? customColors[colorKey(name)] ?? 0 }
+    func color(for name: String) -> NSColor? { Self.swatch(colorIndex(for: name)) }
+
+    /// A presentation preference: recolouring does not rewrite tags on the user's files.
+    func setColor(_ index: Int, for name: String) {
+        guard let name = Self.validName(name), !isStandard(name), index == 0 || Self.order.contains(index),
+              colorIndex(for: name) != index else { return }
+        customColors[colorKey(name)] = index == 0 ? nil : index
+        defaults.set(customColors, forKey: "tags.colors.v1")
+        colorRevision += 1
+    }
     func isStandard(_ name: String) -> Bool { label(for: name) != nil }
 
     /// Names a tag can have on disk: the localized name and the English one for standard tags.
@@ -220,30 +243,73 @@ extension TagQuery {
     }
 }
 
-/// Coloured circles of the standard tags, overlapping slightly like in Finder.
-final class TagDotsView: NSView {
-    private let colors: [NSColor]
-    private let d: CGFloat
-    private let step: CGFloat
+/// Finder's built-in labels stay compact dots; a named tag always keeps its text.
+final class TagBadgesView: NSView {
+    struct Badge {
+        let name: String
+        let tint: NSColor?
+        let isDot: Bool
+    }
 
-    init(colors: [NSColor], scale s: CGFloat) {
-        self.colors = colors
-        d = 10 * s
-        step = 7 * s
+    let badges: [Badge]
+    private let scale: CGFloat
+
+    init(names: [String], scale: CGFloat, store: TagStore = .shared) {
+        self.scale = scale
+        badges = names.map { Badge(name: $0, tint: store.color(for: $0), isDot: store.isStandard($0)) }
         super.init(frame: .zero)
+        let names = names.joined(separator: ", ")
+        toolTip = names
+        setAccessibilityElement(true)
+        setAccessibilityRole(.staticText)
+        setAccessibilityLabel(names)
     }
 
     required init?(coder: NSCoder) { nil }
-
-    var contentWidth: CGFloat { d + step * CGFloat(max(colors.count - 1, 0)) }
-
     override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func draw(_ dirtyRect: NSRect) {
-        let y = (bounds.height - d) / 2
-        for (i, c) in colors.enumerated() {
-            c.setFill()
-            NSBezierPath(ovalIn: NSRect(x: CGFloat(i) * step, y: y, width: d, height: d)).fill()
+        let font = NSFont.systemFont(ofSize: 11 * scale, weight: .medium)
+        let style = NSMutableParagraphStyle()
+        style.lineBreakMode = .byTruncatingTail
+        style.alignment = .center
+        let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.labelColor, .paragraphStyle: style]
+        let height = min(bounds.height, ceil(font.ascender - font.descender) + 3 * scale)
+        let gap = 3 * scale, padding = 6 * scale
+        var x = bounds.minX
+
+        func pill(_ text: NSString, width: CGFloat, tint: NSColor?) {
+            let rect = NSRect(x: x, y: bounds.midY - height / 2, width: width, height: height)
+            let background = NSColor.controlBackgroundColor.blended(withFraction: tint == nil ? 0.14 : 0.42,
+                                                                    of: tint ?? .secondaryLabelColor)
+            (background ?? .controlBackgroundColor).setFill()
+            NSBezierPath(roundedRect: rect, xRadius: height / 2, yRadius: height / 2).fill()
+            let textHeight = text.size(withAttributes: attrs).height
+            text.draw(in: NSRect(x: x + padding, y: bounds.midY - textHeight / 2,
+                                 width: max(0, width - 2 * padding), height: textHeight), withAttributes: attrs)
+        }
+
+        for (index, badge) in badges.enumerated() {
+            let text = badge.name as NSString
+            let desired = badge.isDot ? 9 * scale : ceil(text.size(withAttributes: attrs).width) + 2 * padding
+            let remaining = badges.count - index - 1
+            let counter = "+\(remaining)" as NSString
+            let reserved = remaining == 0 ? 0 : ceil(counter.size(withAttributes: attrs).width) + 2 * padding + gap
+            let available = bounds.maxX - x
+            let width = min(desired, available - reserved)
+            if width < min(desired, 22 * scale) {
+                let count = "+\(remaining + 1)" as NSString
+                pill(count, width: min(available, ceil(count.size(withAttributes: attrs).width) + 2 * padding), tint: nil)
+                break
+            }
+            if badge.isDot {
+                (badge.tint ?? .secondaryLabelColor).setFill()
+                NSBezierPath(ovalIn: NSRect(x: x, y: bounds.midY - width / 2, width: width, height: width)).fill()
+            } else {
+                pill(text, width: width, tint: badge.tint)
+            }
+            x += width + gap
         }
     }
 }
@@ -312,18 +378,10 @@ extension AppModel {
     }
 
     func newTag(for urls: Set<URL>) {
-        let dialog = NSAlert()
-        dialog.messageText = L10n.tr("New Tag")
-        dialog.informativeText = L10n.tr("Name of the tag, for example #project.")
-        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
-        dialog.accessoryView = field
-        dialog.addButton(withTitle: L10n.tr("Add"))
-        dialog.addButton(withTitle: L10n.tr("Cancel"))
-        dialog.window.initialFirstResponder = field
-        guard dialog.runModal() == .alertFirstButtonReturn else { return }
-        guard let input = TagStore.validName(field.stringValue) else { return }
-        let name = TagStore.shared.existingName(input) ?? input
-        TagStore.shared.add(name)
+        newTagTargets = urls
+    }
+
+    func applyNamedTag(_ name: String, to urls: Set<URL>) {
         applyTags(.add(aliases: TagStore.shared.aliases(of: name), name: name), to: urls)
     }
 

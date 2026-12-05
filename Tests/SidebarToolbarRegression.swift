@@ -149,6 +149,14 @@ extension Regression {
         store.remember(["项目 Alpha", "合同"])
         try check(store.custom == ["项目 Alpha", "合同"] && TagStore.validName("a\nb") == nil,
                   "named tags accept Chinese, trim whitespace and reject duplicate or invalid names")
+        store.setColor(2, for: "项目 ALPHA")
+        store.setColor(3, for: "Red")
+        try check(store.sidebar.first { $0.name == "项目 Alpha" }?.color == TagStore.swatch(2)
+                  && store.colorIndex(for: "Red") == 6, "custom colours do not redefine standard labels")
+        let badgeView = TagBadgesView(names: ["Red", "项目 Alpha", "合同"], scale: 1, store: store)
+        try check(badgeView.badges.map(\.isDot) == [true, false, false]
+                  && badgeView.badges[1].tint == TagStore.swatch(2) && badgeView.badges[2].tint == nil,
+                  "coloured and neutral custom tags retain their names alongside standard dots")
         store.remove("项目 Alpha")
         let taggedFile = try file(folder, "tagged fixture.txt")
         try check(FinderTags.read(taggedFile).isEmpty, "creating a catalog entry does not tag files")
@@ -159,6 +167,11 @@ extension Regression {
         restored.remember(["项目 alpha"])
         try check(restored.sidebar.count == 8 && restored.catalog(matching: "alpha").map(\.name) == ["项目 Alpha"],
                   "hidden tags survive relaunch and remain searchable without reappearing in the sidebar")
+        try check(restored.catalog(matching: "alpha").first?.color == TagStore.swatch(2),
+                  "colour persists for hidden tags across relaunch")
+        restored.setColor(0, for: "项目 alpha")
+        try check(TagStore(defaults: defaults).color(for: "项目 Alpha") == nil && FinderTags.read(taggedFile).contains("项目 Alpha"),
+                  "clearing a colour leaves the file tag in place")
         restored.add("项目 alpha")
         try check(restored.sidebar.count == 9 && restored.all.count == 9, "a hidden tag can be pinned again without duplication")
         UserDefaults.standard.set("Tags,Favorites,Devices,Cloud,Shared,Searches", forKey: "sidebarOrder")

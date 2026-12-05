@@ -146,6 +146,7 @@ struct FileListView: View {
             scale: scale,
             striped: striped,
             compact: compactRows,
+            tagColorRevision: TagStore.shared.colorRevision,
             showFolder: pane.isRecents || pane.searchActive || pane.tagFilter != nil,
             rowSize: UserDefaults.standard.object(forKey: "listRowHeight") == nil ? nil : DisplayPreferences.rowHeight(rowHeight),
             showExtensions: showExtensions, previews: previews

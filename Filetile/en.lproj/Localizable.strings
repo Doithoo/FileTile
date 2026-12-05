@@ -959,3 +959,9 @@
 "Decryption complete. The selected result is not password-protected." = "Decryption complete. The selected result is not password-protected.";
 "This archive contains unsupported linked items." = "This archive contains unsupported linked items.";
 "Could not preserve the downloaded archive’s quarantine information." = "Could not preserve the downloaded archive’s quarantine information.";
+"Tag Color" = "Tag Color";
+"No Color" = "No Color";
+"Gray" = "Gray";
+"Yellow" = "Yellow";
+"Apply the existing tag to the selection." = "Apply the existing tag to the selection.";
+"Create and apply this tag to the selection." = "Create and apply this tag to the selection.";

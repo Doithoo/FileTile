@@ -141,6 +141,7 @@ final class AppModel {
     let network = NetworkBrowser()
     /// Files being renamed together in the batch rename dialog.
     var managedArchive: URL?
+    var newTagTargets: Set<URL>?
     var batchRename: [URL]?
     /// Info panel on the right (Get Info). Persisted.
     var showInfo = UserDefaults.standard.bool(forKey: "showInfoPanel") {

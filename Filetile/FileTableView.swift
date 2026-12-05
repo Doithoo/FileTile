@@ -11,6 +11,7 @@ struct FileTableView: NSViewRepresentable {
     let scale: CGFloat
     let striped: Bool
     let compact: Bool
+    var tagColorRevision = 0
     var showFolder = false
     var rowSize: CGFloat? = nil
     var showExtensions = true
@@ -99,6 +100,7 @@ struct FileTableView: NSViewRepresentable {
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         let c = context.coordinator
+        let colorsChanged = c.parent.tagColorRevision != tagColorRevision
         c.parent = self
         guard let table = c.table else { return }
 
@@ -143,6 +145,13 @@ struct FileTableView: NSViewRepresentable {
                 c.animate(change)
             } else {
                 table.reloadData()
+            }
+        }
+        if colorsChanged, let column = table.tableColumn(withIdentifier: .init("tags")), !column.isHidden {
+            let rows = table.rows(in: table.visibleRect)
+            if rows.length > 0 {
+                table.reloadData(forRowIndexes: IndexSet(integersIn: rows.location..<NSMaxRange(rows)),
+                                 columnIndexes: IndexSet(integer: table.column(withIdentifier: column.identifier)))
             }
         }
         // Rename happens in the row. Only the pane that holds the item starts it (the active one when both do).
@@ -382,6 +391,22 @@ struct FileTableView: NSViewRepresentable {
             let font = NSFont.systemFont(ofSize: 13 * s)
             let id = col.identifier
 
+            if id.rawValue == "tags" {
+                let cell = NSTableCellView()
+                guard !item.tags.isEmpty else { return cell }
+                let badges = TagBadgesView(names: item.tags, scale: s)
+                badges.translatesAutoresizingMaskIntoConstraints = false
+                cell.addSubview(badges)
+                cell.toolTip = badges.toolTip
+                NSLayoutConstraint.activate([
+                    badges.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 4),
+                    badges.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -4),
+                    badges.topAnchor.constraint(equalTo: cell.topAnchor),
+                    badges.bottomAnchor.constraint(equalTo: cell.bottomAnchor),
+                ])
+                return cell
+            }
+
             let cell = NSTableCellView()
             let text = NSTextField(labelWithString: "")
             text.font = font
@@ -449,33 +474,6 @@ struct FileTableView: NSViewRepresentable {
                     icon.heightAnchor.constraint(equalToConstant: parent.iconSide),
                     text.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 6),
                     text.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -4),
-                    text.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
-                ])
-            case "tags":
-                var colors: [NSColor] = []
-                var names: [String] = []
-                for t in item.tags {
-                    if let c = TagStore.shared.color(for: t) { colors.append(c) } else { names.append(t) }
-                }
-                text.stringValue = names.joined(separator: " ")
-                text.textColor = .secondaryLabelColor
-                cell.toolTip = item.tags.isEmpty ? nil : item.tags.joined(separator: ", ")
-                var leading = text.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 4)
-                if !colors.isEmpty {
-                    let dots = TagDotsView(colors: colors, scale: s)
-                    dots.translatesAutoresizingMaskIntoConstraints = false
-                    cell.addSubview(dots)
-                    NSLayoutConstraint.activate([
-                        dots.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 4),
-                        dots.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
-                        dots.widthAnchor.constraint(equalToConstant: dots.contentWidth),
-                        dots.heightAnchor.constraint(equalToConstant: 14 * s),
-                    ])
-                    leading = text.leadingAnchor.constraint(equalTo: dots.trailingAnchor, constant: names.isEmpty ? 0 : 5)
-                }
-                NSLayoutConstraint.activate([
-                    leading,
-                    text.trailingAnchor.constraint(lessThanOrEqualTo: cell.trailingAnchor, constant: -8),
                     text.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
                 ])
             case "size":

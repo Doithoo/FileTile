@@ -354,7 +354,8 @@ struct SidebarView: View {
                         }
                     }
                     .contextMenu {
-                        if tag.color == nil {
+                        if !store.isStandard(tag.name) {
+                            TagColorMenu(name: tag.name)
                             Button(L10n.tr("Remove from Sidebar")) { store.remove(tag.name) }
                         }
                     }

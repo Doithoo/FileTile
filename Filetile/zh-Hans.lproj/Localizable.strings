@@ -959,3 +959,9 @@
 "Decryption complete. The selected result is not password-protected." = "解密完成。选中的结果无需密码即可读取。";
 "This archive contains unsupported linked items." = "该压缩包包含不支持的链接项目。";
 "Could not preserve the downloaded archive’s quarantine information." = "无法保留已下载压缩包的 macOS 隔离标记。";
+"Tag Color" = "标签颜色";
+"No Color" = "无颜色";
+"Gray" = "灰色";
+"Yellow" = "黄色";
+"Apply the existing tag to the selection." = "将已有标签应用到所选项目。";
+"Create and apply this tag to the selection." = "创建标签并将它应用到所选项目。";
