@@ -11,6 +11,8 @@ struct FileTableView: NSViewRepresentable {
     let scale: CGFloat
     let striped: Bool
     let compact: Bool
+    var columnLocation: String? = nil
+    var columnLayout: ListColumnLayout = .initial
     var tagColorRevision = 0
     var showFolder = false
     var rowSize: CGFloat? = nil
@@ -43,7 +45,8 @@ struct FileTableView: NSViewRepresentable {
         func add(_ id: String, _ title: String, _ width: CGFloat, min: CGFloat, right: Bool = false) {
             let col = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(id))
             col.title = L10n.key(title)
-            col.width = Coordinator.savedWidth(id) ?? width
+            col.width = width
+            c.defaultWidths[id] = Double(width)
             col.minWidth = min
             col.sortDescriptorPrototype = NSSortDescriptor(key: id, ascending: true)
             col.headerCell.alignment = right ? .right : .left
@@ -58,16 +61,9 @@ struct FileTableView: NSViewRepresentable {
         add("added", "Date Added", 150, min: 100)
         add("kind", "Kind", 130, min: 80)
         add("size", "Size", 90, min: 60, right: true)
-        let visible = Coordinator.visibleColumns()
-        for col in table.tableColumns { col.isHidden = col.identifier.rawValue != "name" && !visible.contains(col.identifier.rawValue) }
-        // Saved column order; Name always stays first.
-        let order = (UserDefaults.standard.array(forKey: "columnOrder") as? [String] ?? []).filter { $0 != "name" }
-        for (i, id) in order.enumerated() {
-            let from = table.column(withIdentifier: NSUserInterfaceItemIdentifier(id))
-            if from >= 0, from != i + 1, i + 1 < table.numberOfColumns { table.moveColumn(from, toColumn: i + 1) }
-        }
+        c.table = table
+        c.applyLayout(columnLayout, showFolder: showFolder)
         NotificationCenter.default.addObserver(c, selector: #selector(Coordinator.columnMoved(_:)), name: NSTableView.columnDidMoveNotification, object: table)
-        NotificationCenter.default.addObserver(c, selector: #selector(Coordinator.layoutChanged(_:)), name: Coordinator.layoutChangedName, object: nil)
         table.allowsColumnResizing = true
         // User resizing only: an autoresizing Name column would absorb every widening and keep the table locked to the visible width.
         for col in table.tableColumns { col.resizingMask = .userResizingMask }
@@ -90,7 +86,6 @@ struct FileTableView: NSViewRepresentable {
         scroll.hasHorizontalScroller = true
         scroll.autohidesScrollers = true
         scroll.drawsBackground = true
-        c.table = table
         // Columns can be widened freely (the list scrolls sideways); Name fills any leftover width.
         scroll.contentView.postsFrameChangedNotifications = true
         NotificationCenter.default.addObserver(c, selector: #selector(Coordinator.fillWidth), name: NSView.frameDidChangeNotification, object: scroll.contentView)
@@ -131,10 +126,7 @@ struct FileTableView: NSViewRepresentable {
             }
         }
         if sortOrder.isEmpty && !table.sortDescriptors.isEmpty { table.sortDescriptors = [] }
-        if let fc = table.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier("folder")), fc.isHidden == showFolder {
-            fc.isHidden = !showFolder
-            c.fitName(force: true)
-        }
+        c.applyLayout(columnLayout, showFolder: showFolder)
         if itemsChanged || settingsChanged || treeChanged {
             // Reloading while a name is being edited would end the edit, so it waits until the edit is over.
             if c.renaming {
@@ -179,53 +171,42 @@ struct FileTableView: NSViewRepresentable {
 
         private var lastClipWidth: CGFloat = 0
 
-        /// Widths of the columns the user dragged, kept between launches. Name is not saved, it fills the leftover width.
-        static func savedWidth(_ id: String) -> CGFloat? {
-            guard id != "name", let saved = UserDefaults.standard.dictionary(forKey: "columnWidths") as? [String: Double],
-                  let w = saved[id] else { return nil }
-            return CGFloat(w)
-        }
-
-        // MARK: Column layout shared by all lists (order, visibility, widths)
-
-        static let layoutChangedName = Notification.Name("FiletileColumnLayoutChanged")
+        var defaultWidths: [String: Double] = [:]
+        private var appliedLayout: ListColumnLayout?
+        private var appliedShowFolder = false
         private var applyingLayout = false
 
-        /// Another list changed its columns: follow it, so both panes (and all tabs) look the same.
-        @objc func layoutChanged(_ note: Notification) {
-            guard let table, (note.object as AnyObject?) !== table else { return }
-            applyLayout()
-        }
-
-        private func announceLayout() {
-            guard !applyingLayout else { return }
-            NotificationCenter.default.post(name: Self.layoutChangedName, object: table)
-        }
-
-        private func applyLayout() {
-            guard let table else { return }
+        func applyLayout(_ layout: ListColumnLayout, showFolder: Bool) {
+            guard let table, appliedLayout != layout || appliedShowFolder != showFolder else { return }
             applyingLayout = true
             defer { applyingLayout = false }
-            let visible = Self.visibleColumns()
             for col in table.tableColumns {
                 let id = col.identifier.rawValue
                 guard id != "name" else { continue }
-                // Folder is shown only while searching; the list decides that itself.
-                if id != "folder" { col.isHidden = !visible.contains(id) }
-                if let w = Self.savedWidth(id) { col.width = w }
+                let hidden = id == "folder" ? !showFolder : !layout.visible.contains(id)
+                if col.isHidden != hidden { col.isHidden = hidden }
+                if let width = layout.widths[id] ?? defaultWidths[id], col.width != width { col.width = width }
             }
-            let order = (UserDefaults.standard.array(forKey: "columnOrder") as? [String] ?? []).filter { $0 != "name" }
-            for (i, id) in order.enumerated() {
-                let from = table.column(withIdentifier: NSUserInterfaceItemIdentifier(id))
-                if from >= 0, from != i + 1, i + 1 < table.numberOfColumns { table.moveColumn(from, toColumn: i + 1) }
+            for (i, id) in layout.order.enumerated() where i < table.numberOfColumns {
+                let from = table.column(withIdentifier: .init(id))
+                if from >= 0 && from != i { table.moveColumn(from, toColumn: i) }
             }
+            appliedLayout = layout
+            appliedShowFolder = showFolder
             fitName(force: true)
         }
 
+        private func editLayout(_ edit: (inout ListColumnLayout) -> Void) {
+            guard !applyingLayout, let key = parent.columnLocation, key == parent.pane.columnLocation else { return }
+            var layout = parent.pane.columnLayout(at: key)
+            edit(&layout)
+            parent.pane.setColumnLayout(layout, at: key)
+            applyLayout(layout, showFolder: parent.showFolder)
+        }
+
         @objc func columnMoved(_ note: Notification) {
-            guard let table, !applyingLayout else { return }
-            UserDefaults.standard.set(table.tableColumns.map(\.identifier.rawValue), forKey: "columnOrder")
-            announceLayout()
+            guard let table else { return }
+            editLayout { $0.order = table.tableColumns.map(\.identifier.rawValue) }
         }
 
         /// Name cannot be moved, and nothing can be dropped in front of it.
@@ -235,11 +216,9 @@ struct FileTableView: NSViewRepresentable {
         }
 
         @objc func columnResized(_ note: Notification) {
-            guard !applyingLayout, let col = note.userInfo?["NSTableColumn"] as? NSTableColumn, col.identifier.rawValue != "name" else { return }
-            var saved = UserDefaults.standard.dictionary(forKey: "columnWidths") as? [String: Double] ?? [:]
-            saved[col.identifier.rawValue] = Double(col.width)
-            UserDefaults.standard.set(saved, forKey: "columnWidths")
-            announceLayout()
+            guard let col = note.userInfo?["NSTableColumn"] as? NSTableColumn, col.identifier.rawValue != "name" else { return }
+            let id = col.identifier.rawValue
+            editLayout { $0.widths[id] = col.width == defaultWidths[id] ? nil : Double(col.width) }
         }
 
         /// Notification entry point: only a change of the visible width re-fits Name. A scroller appearing changes the
@@ -261,19 +240,6 @@ struct FileTableView: NSViewRepresentable {
             ("modified", "Date Modified"), ("created", "Date Created"), ("lastOpened", "Date Last Opened"),
             ("added", "Date Added"), ("size", "Size"), ("kind", "Kind"), ("tags", "Tags"),
         ]
-
-        static func visibleColumns() -> Set<String> {
-            if var saved = UserDefaults.standard.array(forKey: "fileColumns") as? [String] {
-                // The Tags column is new: switch it on once for lists saved before it existed.
-                if !UserDefaults.standard.bool(forKey: "tagsColumnAdded") {
-                    UserDefaults.standard.set(true, forKey: "tagsColumnAdded")
-                    saved.append("tags")
-                    UserDefaults.standard.set(saved, forKey: "fileColumns")
-                }
-                return Set(saved)
-            }
-            return ["modified", "kind", "size", "tags"]
-        }
 
         init(_ parent: FileTableView) { self.parent = parent }
 
@@ -699,7 +665,7 @@ struct FileTableView: NSViewRepresentable {
             menu.removeAllItems()
             guard let table else { return }
             if menu === headerMenu {
-                let visible = Self.visibleColumns()
+                let visible = parent.pane.columnLayout(at: parent.columnLocation ?? parent.pane.columnLocation).visible
                 for col in Self.optionalColumns {
                     let mi = NSMenuItem(title: L10n.key(col.title), action: #selector(toggleColumn(_:)), keyEquivalent: "")
                     mi.target = self
@@ -917,13 +883,10 @@ struct FileTableView: NSViewRepresentable {
         }
 
         @objc private func toggleColumn(_ sender: NSMenuItem) {
-            guard let id = sender.representedObject as? String, let table else { return }
-            var visible = Self.visibleColumns()
-            if visible.contains(id) { visible.remove(id) } else { visible.insert(id) }
-            UserDefaults.standard.set(Array(visible), forKey: "fileColumns")
-            table.tableColumn(withIdentifier: NSUserInterfaceItemIdentifier(id))?.isHidden = !visible.contains(id)
-            fitName(force: true)
-            announceLayout()
+            guard let id = sender.representedObject as? String else { return }
+            editLayout { layout in
+                if !layout.visible.insert(id).inserted { layout.visible.remove(id) }
+            }
         }
 
         private func tagsItem(_ urls: Set<URL>, chosen: [FileItem]) -> NSMenuItem {

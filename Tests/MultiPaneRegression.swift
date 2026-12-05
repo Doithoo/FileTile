@@ -3,6 +3,7 @@ import SwiftUI
 
 extension Regression {
     static func multiPaneTests(_ root: URL) async throws {
+        try await independentColumnTests(root)
         let scratch = try folder(root, "Multi Pane")
         let a = try folder(scratch, "Source 中文"), b = try folder(scratch, "Target B"), c = try folder(scratch, "Target C")
         let original = try file(a, "note.txt", "multi-pane fixture")
@@ -177,7 +178,10 @@ extension Regression {
             guard let divider = descendants(host).compactMap({ $0 as? PaneDividerView }).first(where: { ($0.axis == .horizontal) == horizontal }) else {
                 throw FileOperationSafety.failure("Missing divider")
             }
-            let start = divider.convert(NSPoint(x: divider.bounds.midX, y: divider.bounds.midY), to: nil)
+            // Probe along the divider, away from the intersection of a nested split.
+            let probe = NSPoint(x: divider.bounds.width * (horizontal ? 0.33 : 0.5),
+                                y: divider.bounds.height * (horizontal ? 0.5 : 0.33))
+            let start = divider.convert(probe, to: nil)
             let hit = host.hitTest(host.convert(start, from: nil))
             try check(hit === divider, "divider itself receives pointer events instead of an overlapping hosting view")
             // Begin outside the divider even if the user's pointer happened to
@@ -186,6 +190,8 @@ extension Regression {
             warpPointer(window.convertPoint(toScreen: outside))
             window.sendEvent(NSEvent.mouseEvent(with: .mouseMoved, location: outside, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                 windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)!)
+            // Give AppKit a turn to process the outside crossing before moving back in.
+            try await Task.sleep(for: .milliseconds(100))
             try await until("divider exit before hover") { !divider.isHovering }
             if !window.isKeyWindow {
                 NSApp.activate(ignoringOtherApps: true)
@@ -195,7 +201,12 @@ extension Regression {
             warpPointer(window.convertPoint(toScreen: start))
             window.sendEvent(NSEvent.mouseEvent(with: .mouseMoved, location: start, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                 windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)!)
-            try await until("divider hover cursor") { divider.isHovering && NSCursor.current == divider.resizeCursor }
+            do {
+                try await until("divider hover cursor") { divider.isHovering && NSCursor.current == divider.resizeCursor }
+            } catch {
+                print("Divider hover diagnostic: key=\(window.isKeyWindow), hovering=\(divider.isHovering), current=\(NSCursor.current), target=\(divider.resizeCursor), actual=\(divider.convert(window.mouseLocationOutsideOfEventStream, from: nil)), expected=\(probe)")
+                throw error
+            }
             try check(NSCursor.current == (horizontal ? NSCursor.resizeUpDown : NSCursor.resizeLeftRight),
                       "hovering a \(horizontal ? "horizontal" : "vertical") divider shows the correct native resize cursor")
             if let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) {

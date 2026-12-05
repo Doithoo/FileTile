@@ -14,6 +14,7 @@ struct PaneSnapshot: Codable {
     var recents: Bool?
     var allTags: Bool?
     var catalogTag: String?
+    var columnLayouts: [String: ListColumnLayout]?
     let path: String
     let view: Int
     let hidden: Bool
@@ -26,6 +27,7 @@ struct PaneSnapshot: Codable {
         allTags = pane.currentURL == PaneModel.allTagsURL ? true : nil
         catalogTag = allTags == true && pane.savedSearchID == nil ? pane.tagFilter : nil
         path = !pane.currentURL.isFileURL || VaultLibrary.shared.owner(of: pane.currentURL) != nil ? FileManager.default.homeDirectoryForCurrentUser.path : pane.currentURL.path
+        columnLayouts = pane.columnLayouts.isEmpty ? nil : pane.columnLayouts
         view = pane.viewMode
         hidden = pane.showHidden
         expanded = pane.directoryExpansions.filter { VaultLibrary.shared.owner(of: $0) == nil }.map(\.path)
@@ -37,6 +39,7 @@ struct PaneSnapshot: Codable {
         let pane = PaneModel(url: allTags == true ? PaneModel.allTagsURL : recents == true ? PaneModel.recentsURL : URL(fileURLWithPath: path))
         // Legacy column-view tabs and unknown values reopen as expandable lists.
         pane.viewMode = view == 1 ? 1 : 0
+        pane.columnLayouts = columnLayouts ?? [:]
         pane.showHidden = hidden
         pane.expanded = Set(expanded.map { URL(fileURLWithPath: $0) })
         let order: SortOrder = ascending ? .forward : .reverse

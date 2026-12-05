@@ -4,6 +4,30 @@ import Observation
 @Observable
 final class PaneModel: Identifiable {
     let id = UUID()
+    var columnLayouts: [String: ListColumnLayout] = [:]
+    private var privateColumnLayouts: [String: ListColumnLayout] = [:]
+
+    var columnLocation: String {
+        if let savedSearchID { return "saved:" + savedSearchID.uuidString }
+        if let tagFilter { return "tag:" + tagFilter }
+        if !currentURL.isFileURL { return "virtual:" + currentURL.absoluteString }
+        return (searchActive ? "search:" : "folder:") + currentURL.path
+    }
+
+    func columnLayout(at key: String) -> ListColumnLayout {
+        privateColumnLayouts[key] ?? columnLayouts[key] ?? .initial
+    }
+
+    func setColumnLayout(_ layout: ListColumnLayout, at key: String) {
+        guard key == columnLocation, layout != columnLayout(at: key) else { return }
+        let override = layout == .initial ? nil : layout
+        if VaultLibrary.shared.owner(of: currentURL) != nil {
+            privateColumnLayouts[key] = override
+        } else {
+            columnLayouts[key] = override
+        }
+    }
+
     var currentURL: URL = FileManager.default.homeDirectoryForCurrentUser {
         didSet {
             if oldValue != currentURL && (!oldValue.isFileURL || !currentURL.isFileURL) {
